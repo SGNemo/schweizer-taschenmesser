@@ -3,14 +3,42 @@ import { useNavigate } from 'react-router';
 import { getPlatform } from '@/core/platform';
 import type { ShareService, ShortcutTarget } from '@/core/platform/types';
 import { offerSharedBankFile } from '@/core/handoff/bankFile';
-import { useModuleStates } from '@/core/modules/activation';
+import { loadModuleStates, useModuleStates } from '@/core/modules/activation';
+import { today } from '@/core/time/now';
 import { useUiStore } from '@/stores/ui';
 
-/** What a launcher shortcut or the quick-settings tile opens (same as the PWA shortcuts). */
+/** The screens only the home-screen widgets open, each with the module whose page it is. */
+export type WidgetTarget = 'planner' | 'weather' | 'calendar' | 'mail' | 'chat';
+const WIDGET_TARGETS: readonly WidgetTarget[] = ['planner', 'weather', 'calendar', 'mail', 'chat'];
+
+/**
+ * The route a home-screen widget's button opens: the planner's day of today, the weather page, the calendar, the
+ * inbox or a new chat – or the start page while that module is off (its route does not exist then).
+ */
+export function widgetRoute(
+  target: WidgetTarget,
+  states: Record<string, boolean> | undefined,
+  day: string,
+): string {
+  if (states?.[target] !== true) return '/';
+  if (target === 'planner') return `/planner?day=${day}`;
+  if (target === 'chat') return '/chat?new=1';
+  return `/${target}`;
+}
+
+const isWidgetTarget = (t: ShortcutTarget): t is WidgetTarget =>
+  (WIDGET_TARGETS as readonly string[]).includes(t);
+
+/** What a launcher shortcut, the quick-settings tile or a home-screen widget opens (same as the PWA shortcuts). */
 function openShortcut(target: ShortcutTarget, navigate: (to: string) => unknown): void {
   const ui = useUiStore.getState();
   if (target === 'capture') ui.setQuickAddOpen(true);
   else if (target === 'search') ui.setPaletteOpen(true);
+  else if (isWidgetTarget(target))
+    void loadModuleStates().then(
+      (states) => void navigate(widgetRoute(target, states, today())),
+      () => void navigate('/'),
+    );
   else void navigate('/');
 }
 

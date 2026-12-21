@@ -77,9 +77,10 @@ describe('chat engine', () => {
     await generateReply(thread.id, { provider: p });
 
     const second = p.seen[1]!;
-    expect(second.tools).toEqual([]);
+    // No module is visible: only the tools that carry no user data (the access layer's help and links).
+    expect(second.tools.map((t) => t.name).sort()).toEqual(['app_help', 'open']);
     expect(second.history?.map((h) => h.role)).toEqual(['user', 'assistant']);
-    expect(second.user).toBe('Zweite Frage');
+    expect(second.user).toContain('Frage: Zweite Frage');
 
     const stored = await threadRepo.get(thread.id);
     expect(stored?.title).toBe('Erste Frage'); // automatic title from the first message

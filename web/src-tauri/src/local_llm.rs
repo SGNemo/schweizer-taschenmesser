@@ -157,13 +157,69 @@ pub const MAX_CONTEXT: u32 = 16384;
 #[cfg(target_os = "android")]
 pub const MAX_CONTEXT: u32 = 4096;
 
-fn sidecar(file: &Path) -> PathBuf {
+fn with_suffix(file: &Path, suffix: &str) -> PathBuf {
     let mut name = file
         .file_name()
         .map(|n| n.to_os_string())
         .unwrap_or_default();
-    name.push(".sha256");
+    name.push(suffix);
     file.with_file_name(name)
+}
+
+/// `<name>.gguf.sha256`: the checksum the file had when it was downloaded or imported.
+fn sidecar(file: &Path) -> PathBuf {
+    with_suffix(file, ".sha256")
+}
+
+/// `<name>.gguf.verified`: size and modification time of the file when its checksum last matched
+/// (A5 of the launch review). Saves hashing gigabytes on every load; any change to the file changes
+/// the stamp, so the next load hashes it again.
+fn stamp_path(file: &Path) -> PathBuf {
+    with_suffix(file, ".verified")
+}
+
+/// Size and modification time (ns since the epoch) of `file`; `None` without a modification time.
+fn file_stamp(file: &Path) -> Option<String> {
+    let meta = std::fs::metadata(file).ok()?;
+    let mtime = meta
+        .modified()
+        .ok()?
+        .duration_since(std::time::UNIX_EPOCH)
+        .ok()?
+        .as_nanos();
+    Some(format!("{}:{mtime}", meta.len()))
+}
+
+/// Records that `file` matches its checksum as it is now (right after a check).
+fn write_stamp(file: &Path) {
+    match file_stamp(file) {
+        Some(stamp) => {
+            let _ = std::fs::write(stamp_path(file), stamp);
+        }
+        None => {
+            let _ = std::fs::remove_file(stamp_path(file));
+        }
+    }
+}
+
+/// Must `file` be hashed before it is loaded? Yes, unless its stamp shows it unchanged since the
+/// last check that matched.
+fn needs_check(file: &Path) -> bool {
+    match (file_stamp(file), std::fs::read_to_string(stamp_path(file))) {
+        (Some(now), Ok(saved)) => now != saved.trim(),
+        _ => true,
+    }
+}
+
+/// Removes a model file with its checksum and stamp (and an unfinished download of it).
+fn remove_model_files(path: &Path) -> std::io::Result<()> {
+    let _ = std::fs::remove_file(sidecar(path));
+    let _ = std::fs::remove_file(stamp_path(path));
+    let _ = std::fs::remove_file(with_suffix(path, ".part"));
+    match std::fs::remove_file(path) {
+        Err(e) if e.kind() != std::io::ErrorKind::NotFound => Err(e),
+        _ => Ok(()),
+    }
 }
 
 /// Verified model files in `dir`: `<name>.gguf` with a `<name>.gguf.sha256` sidecar.
@@ -320,7 +376,7 @@ pub fn copy_hashed(
         progress(done);
     }
     to.flush()?;
-    Ok(Some(format!("{:x}", hasher.finalize())))
+    Ok(Some(crate::exchange_store::hex(&hasher.finalize())))
 }
 
 #[cfg(local_llm_built)]
@@ -500,8 +556,12 @@ mod real {
         .await;
         *state.downloading.lock().map_err(|_| "internal")? = None;
         match result.map_err(|_| "internal".to_owned())? {
-            Ok(()) => std::fs::write(sidecar(&dest), spec.sha256.to_lowercase())
-                .map_err(|_| "io".to_owned()),
+            Ok(()) => {
+                std::fs::write(sidecar(&dest), spec.sha256.to_lowercase())
+                    .map_err(|_| "io".to_owned())?;
+                write_stamp(&dest); // just checked by the download
+                Ok(())
+            }
             Err(local_llm::DownloadError::Cancelled) => Err("cancelled".into()),
             Err(local_llm::DownloadError::ChecksumMismatch { .. }) => Err("checksum".into()),
             Err(local_llm::DownloadError::SizeMismatch { .. }) => Err("size".into()),
@@ -631,6 +691,7 @@ mod real {
                     let _ = std::fs::remove_file(&dest);
                     return Err("io".into());
                 }
+                write_stamp(&dest); // the checksum was taken from these very bytes
                 Ok(Imported {
                     file,
                     bytes,
@@ -669,11 +730,30 @@ mod real {
             }
         }
         let path = dir(&app)?.join(&file);
-        let _ = std::fs::remove_file(sidecar(&path));
-        let _ = std::fs::remove_file(path.with_file_name(format!("{file}.part")));
-        match std::fs::remove_file(&path) {
-            Ok(()) => Ok(()),
-            Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(()),
+        remove_model_files(&path).map_err(|_| "io".to_owned())
+    }
+
+    /// A5: the file must still have the checksum of its download or import. Hashed again when its
+    /// size or modification time changed since the last match; a file that no longer matches is
+    /// removed (the page says so and offers the download again).
+    fn verify_before_load(path: &Path) -> Result<(), String> {
+        if !needs_check(path) {
+            return Ok(());
+        }
+        let expected = std::fs::read_to_string(sidecar(path)).map_err(|_| "io".to_owned())?;
+        let before = file_stamp(path);
+        match local_llm::file_matches_sha256(path, &expected) {
+            Ok(true) => {
+                // Changed while it was read? Then no stamp: the next load checks again.
+                if before.is_some() && file_stamp(path) == before {
+                    write_stamp(path);
+                }
+                Ok(())
+            }
+            Ok(false) => {
+                let _ = remove_model_files(path);
+                Err("checksum".into())
+            }
             Err(_) => Err("io".into()),
         }
     }
@@ -694,6 +774,10 @@ mod real {
             return Err("not-downloaded".into());
         }
         *state.loaded.lock().map_err(|_| "internal")? = None; // free the old model first
+        let checked = path.clone();
+        tauri::async_runtime::spawn_blocking(move || verify_before_load(&checked))
+            .await
+            .map_err(|_| "internal".to_owned())??;
         let worker = tauri::async_runtime::spawn_blocking(move || {
             let gpu_layers = if gpu && local_llm::backend_devices().iter().any(|d| d.gpu) {
                 999
@@ -984,6 +1068,28 @@ mod tests {
     }
 
     #[test]
+    fn a_stamp_skips_the_check_until_the_file_changes() {
+        let dir = std::env::temp_dir().join(format!("nemo-stamp-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let file = dir.join("m.gguf");
+        std::fs::write(&file, b"weights").unwrap();
+        assert!(needs_check(&file), "never checked");
+        write_stamp(&file);
+        assert!(!needs_check(&file), "unchanged since the check");
+        std::fs::write(&file, b"weights, swapped").unwrap();
+        assert!(needs_check(&file), "changed after the check");
+        write_stamp(&file);
+        std::fs::write(stamp_path(&file), "1:2").unwrap();
+        assert!(needs_check(&file), "a stamp that does not fit");
+        std::fs::write(sidecar(&file), "x").unwrap();
+        remove_model_files(&file).unwrap();
+        assert!(!file.exists() && !sidecar(&file).exists() && !stamp_path(&file).exists());
+        assert!(remove_model_files(&file).is_ok(), "already gone is fine");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
     fn lists_only_verified_files() {
         let dir = std::env::temp_dir().join(format!("nemo-models-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
@@ -1094,7 +1200,7 @@ mod tests {
         assert_eq!(seen, 3000);
         // sha256("abc" × 1000), as `sha256sum` prints it
         use sha2::{Digest, Sha256};
-        assert_eq!(sha, format!("{:x}", Sha256::digest(&data)));
+        assert_eq!(sha, crate::exchange_store::hex(&Sha256::digest(&data)));
         assert_eq!(sha.len(), 64);
         let cancel = AtomicBool::new(false);
         cancel.store(true, Ordering::Relaxed);

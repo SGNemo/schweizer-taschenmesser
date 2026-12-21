@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { MemoryRouter, Route, Routes } from 'react-router';
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { setPlatform, type PlatformService } from '@/core/platform';
 import { createWebPlatform } from '@/core/platform/web';
@@ -31,6 +31,11 @@ function fakeNative(install = vi.fn(async () => 'restarting' as const)): Platfor
   };
   setPlatform(platform);
   return platform;
+}
+
+function LocationProbe() {
+  const l = useLocation();
+  return <p data-testid="probe">{l.pathname + l.hash}</p>;
 }
 
 describe('UpdateBanner', () => {
@@ -138,18 +143,31 @@ describe('UpdateBanner', () => {
       expect(within(screen.getByTestId('summary-top')).getAllByRole('listitem')).toHaveLength(4);
     });
 
+    it('"See all changes" is a framed button outside the scroll area, so it is always in sight and looks clickable', () => {
+      offer();
+      render(
+        <MemoryRouter>
+          <UpdateBanner />
+        </MemoryRouter>,
+      );
+      const button = screen.getByTestId('update-see-all');
+      expect(button).toHaveAttribute('data-variant', 'secondary');
+      expect(button.closest('[class*="scroll"]')).toBeNull();
+    });
+
     it('leads to all changes in Settings → Updates', async () => {
       offer();
       render(
         <MemoryRouter>
           <Routes>
             <Route path="/" element={<UpdateBanner />} />
-            <Route path="/settings/updates" element={<p>updates page</p>} />
+            <Route path="/settings/updates" element={<LocationProbe />} />
           </Routes>
         </MemoryRouter>,
       );
       await userEvent.setup().click(screen.getByTestId('update-see-all'));
-      expect(screen.getByText('updates page')).toBeInTheDocument();
+      // The hash makes the page open the patch notes; without it the person lands on a closed toggle.
+      expect(screen.getByTestId('probe')).toHaveTextContent('/settings/updates#changelog-history');
     });
   });
 

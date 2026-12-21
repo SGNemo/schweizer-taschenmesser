@@ -59,7 +59,7 @@ export default function ChatPage() {
   }, []);
   const states = useModuleStates();
   const navigate = useNavigate();
-  /** The chat a module just opened with its data attached: its composer starts prefilled, „Daten anhängen“ on. */
+  /** The chat a module just opened with its module visible: its composer starts prefilled. */
   const [attached, setAttached] = useState<string>();
   const selected = params.get('t');
   const keepDays = Number((prefs as { keepDays?: string } | undefined)?.keepDays ?? 0);
@@ -220,9 +220,7 @@ export default function ChatPage() {
             // A fresh view per chat: its entrance memory and tips belong to that chat.
             key={selected}
             threadId={selected}
-            {...(attached === selected
-              ? { initialDraft: tChat.context.attachPrefill, initialAttach: true }
-              : {})}
+            {...(attached === selected ? { initialDraft: tChat.context.attachPrefill } : {})}
             onBack={() => setParams({}, { replace: true })}
             onNewChat={() => void create()}
             onOpenThread={(id) => setParams({ t: id }, { replace: false })}

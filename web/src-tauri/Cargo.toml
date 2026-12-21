@@ -1,7 +1,7 @@
 [package]
 name = "taschenmesser"
 # Mirrors web/package.json (the single source of truth); `npm run version:sync` keeps it in step.
-version = "1.1.0"
+version = "1.2.0"
 description = "Modular, local-first everyday app"
 authors = ["SGNemo"]
 license = "MIT"
@@ -22,12 +22,12 @@ local-llm = ["dep:taschenmesser-local-llm"]
 local-llm-vulkan = ["local-llm", "taschenmesser-local-llm/vulkan"]
 
 [build-dependencies]
-tauri-build = { version = "2.7", features = [] }
+tauri-build = { version = "2.8", features = [] }
 
 [dependencies]
 # `tray-icon`: the capture tray menu (src/capture.rs). `unstable`: child webviews for the built-in
 # browser (src/browser.rs, `Window::add_child`); revisit when Tauri stabilises multiwebview.
-tauri = { version = "2.12", features = ["tray-icon", "unstable"] }
+tauri = { version = "2.13", features = ["tray-icon", "unstable"] }
 tauri-plugin-notification = "2.8"
 # The page's fetch (src/net.rs, replaces tauri-plugin-http): public addresses only, checked after
 # the name lookup and on every redirect; this device and the home network only where the user allowed.
@@ -36,8 +36,8 @@ taschenmesser-net-guard = { path = "crates/net-guard" }
 percent-encoding = "2"
 # Abort handles and the body lock of the page's fetch (src/net.rs), on every platform.
 tokio = { version = "1", features = ["sync", "rt"] }
-tauri-plugin-dialog = "2.8"
-tauri-plugin-fs = "2.7"
+tauri-plugin-dialog = "2.9"
+tauri-plugin-fs = "2.8"
 tauri-plugin-clipboard-manager = "2.5"
 tauri-plugin-opener = "2.7"
 tauri-plugin-apk-installer = { path = "plugins/apk-installer" }
@@ -56,6 +56,8 @@ tauri-plugin-screen-mode = { path = "plugins/screen-mode" }
 # Vault: clears a copied password on time even while the app is in the background (Android only; registered
 # in lib.rs for Android).
 tauri-plugin-clip-clear = { path = "plugins/clip-clear" }
+# Android home-screen widgets „Schnellzugriff“ and „Heute“ (registered in lib.rs for Android); a stub elsewhere.
+tauri-plugin-home-widgets = { path = "plugins/home-widgets" }
 # Android, home-network sync: Wi-Fi available/lost and the NsdManager search for the hub PC; a stub elsewhere.
 tauri-plugin-lan-watch = { path = "plugins/lan-watch" }
 serde = { version = "1", features = ["derive"] }
@@ -101,7 +103,7 @@ tauri-plugin-single-instance = "2"
 # "cancel" can be the default button and Escape stays a no (the plugin maps Cancel to a label).
 # Same version as tauri-plugin-dialog's. `common-controls-v6` is required: without it rfd uses
 # MessageBoxW, which knows no custom buttons, and every widening on Windows would be refused.
-rfd = { version = "0.16", default-features = false, features = ["common-controls-v6"] }
+rfd = { version = "0.18", default-features = false, features = ["common-controls-v6"] }
 # Local AI import API (loopback only, off by default; src/local_api.rs).
 taschenmesser-local-api = { path = "crates/local-api" }
 # Home-network sync hub (desktop only; package 1 = the field store, see docs/design/sync-lan).
@@ -127,7 +129,7 @@ taschenmesser-os-association = { path = "crates/os-association" }
 # Timeouts and background tasks of the torrent adapter (the runtime itself is Tauri's).
 tokio = { version = "1", features = ["time", "sync", "rt"] }
 # Checksum of an own model file while it is copied into the models folder (src/local_llm.rs).
-sha2 = "0.10"
+sha2 = "0.11"
 # Browser extension bridge (native messaging host + pipe server; src/vault_bridge.rs).
 taschenmesser-vault-bridge = { path = "crates/vault-bridge" }
 # Screenshot tool: the native snip overlay (Windows; unsupported elsewhere; src/screenshot.rs).
@@ -138,7 +140,7 @@ taschenmesser-screen-snip = { path = "crates/screen-snip" }
 # Browser tab request blocking (src/browser_win.rs): the same versions Tauri's webview layer uses.
 webview2-com = "0.39"
 windows_next = { package = "windows", version = "0.62" }
-windows = { version = "0.61", features = [
+windows = { version = "0.101", features = [
   "Win32_Foundation",
   "Win32_Globalization",
   "Win32_NetworkManagement_IpHelper",

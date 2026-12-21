@@ -1,15 +1,16 @@
 # Status – Nemo
 
-Letztes Release: `v0.3.1` am 2026-10-01 (stabil, auf `main`; `releases/latest` zeigt darauf). Alles danach liegt auf `develop` (Dev-Preview) und steht in `.changes/` → [CHANGELOG](../CHANGELOG.md). Offene PRs und was auf Sven wartet: [CHATS.md](CHATS.md). Diese Datei hält nur den Stand; Verlauf steht im Changelog, in Git und im Archiv ([bis 2026-11-10](archive/2026-11/STATUS-log-until-2026-11-10.md), [bis 0.3.1](archive/2026-10/STATUS-done-until-0.3.1.md)). Feature-PRs fassen diese Datei nicht an (jeder PR schrieb in dieselben Zeilen, das gab bei jedem Merge einen Konflikt): geändert wird sie nur in einem eigenen `docs(status)`-PR, wenn eine Runde beginnt, endet oder der Stand nachgezogen wird. Was ein PR gebracht hat, steht in seiner Änderungsnotiz und seinem Entscheidungs-Bullet.
+Letztes Release: `v1.1.0` am 2026-12-18 (stabil, auf `main`; `releases/latest` zeigt darauf; davor `v1.0.0` am 2026-12-14). Alles danach liegt auf `develop` (Dev-Preview) und steht in `.changes/` → [CHANGELOG](../CHANGELOG.md). Offene PRs und was auf Sven wartet: [CHATS.md](CHATS.md). Diese Datei hält nur den Stand; Verlauf steht im Changelog, in Git und im Archiv ([bis 2026-11-10](archive/2026-11/STATUS-log-until-2026-11-10.md), [bis 0.3.1](archive/2026-10/STATUS-done-until-0.3.1.md)). Stand 2026-12-19. Feature-PRs fassen diese Datei nicht an (jeder PR schrieb in dieselben Zeilen, das gab bei jedem Merge einen Konflikt): geändert wird sie nur in einem eigenen `docs(status)`-PR, wenn eine Runde beginnt, endet oder der Stand nachgezogen wird. Was ein PR gebracht hat, steht in seiner Änderungsnotiz und seinem Entscheidungs-Bullet.
 
 ## Nächste eine Sache
 
-UI-Audit 4.0 und Lebendige Bilder sind abgeschlossen. Als Nächstes die Dependabot-Triage (11 offene Dependabot-PRs). Danach in Svens Reihenfolge: U41 Kopfbandhöhen, „Werte ausblenden“ für alle Geld-Karten, Mail-Reste, Uhr 03/04, offene Punkte aus [LAUNCH-REVIEW-2026-11](security/LAUNCH-REVIEW-2026-11.md), Website-Bilder, README + Social Preview (Prompt in #845).
+UI-Audit 4.0, Lebendige Bilder und U41 Kopfbandhöhen (#1230) sind abgeschlossen. Als Nächstes die Dependabot-Triage (rund 35 offene Dependabot-PRs, viele rot: Lizenzliste, Unit-Shards, APK, `windows`-Crate). Danach in Svens Reihenfolge: „Werte ausblenden“ für alle Geld-Karten, Mail-Reste, Uhr 03/04, Kalender-ICS-Export (ROADMAP M2), große Seiten aufteilen (Maps, Mail, ToDos), offene Punkte aus [LAUNCH-REVIEW-2026-11](security/LAUNCH-REVIEW-2026-11.md), Website-Bilder, README + Social Preview (Prompt in #845).
 
 ## Laufende Runden
 
-- **QA-Runde 8** ([PLAN](qa/round-8/PLAN.md)): acht Berichte (T1–T7, T9) ausgewertet und nachgestellt; 9 Pakete „vor dem Zeigen“, 5 danach, 4 Fable-Design-Aufträge; wartet auf Svens vier Antworten. Tempo (T8) kommt als eigener Chat.
-- **QA-Runde 7** ([PLAN](qa/round-7/PLAN.md)): Paket 7 Übersicht zusammen mit H1 ([qa7-home](design/qa7-home/PLAN.md)) in `fix/qa7-home`; H2, H3 folgen. Paket 10 (kleine Modulfunde ohne M9, M11) in `fix/qa7-modules-small`; offen daraus: M3 rechtes Feld zeigt ohne Wahl die erste Gewohnheit, E4 Finanzen leer („0,00 € frei“).
+- **In Arbeit (2026-12-19, Stand `npm run chats:sync`):** KI-Zugriff auf die ganze App (Konzept, #1670). Gestartet, noch ohne PR: Einstellungen Module/Werkzeugkasten vereinheitlichen, Dependabot-Triage, Kalender-ICS-Export, Seiten-Splits (Maps, Mail, ToDos), Übersicht-Flakes und Barrierefreiheit. Offene PRs ohne laufenden Chat: #542 (Signierschlüssel), #1181 (Zahlungsbenachrichtigungen, wartet auf Beispieltexte), #29–#33 (alte Code-Scanning-Vorschläge).
+- **QA-Runde 8** ([PLAN](qa/round-8/PLAN.md)): acht Berichte (T1–T7, T9) ausgewertet und nachgestellt; 9 Pakete „vor dem Zeigen“, 5 danach, 4 Fable-Design-Aufträge; D1–D5 und die Wörter-Pakete W1–W4 (#1458, #1459, #1462, #1470) auf `develop`; Tempo (T8) kam mit den Performance-PRs vom 13.12. (#1557, #1563, #1564, #1567).
+- **QA-Runde 7** ([PLAN](qa/round-7/PLAN.md)): Pakete weitgehend auf `develop` (u. a. #1256, #1258, #1296; Übersicht danach P5/P5b/P5c, #1634–#1658). Ob H2/H3 und der Rest von Paket 10 durch sind, in PLAN prüfen; offen waren: M3 rechtes Feld zeigt ohne Wahl die erste Gewohnheit, E4 Finanzen leer („0,00 € frei“).
 - **Mail „Tiefe & Politur“** ([decisions/features-mail.md](decisions/features-mail.md)): #926, #959, #965 und „Mail finden“ (#1082) auf `develop`. Offen: Modul-Kürzel in der `?`-Übersicht, PDF-Vorschau (CSP; heute wird ein PDF gespeichert, `ThreadView.tsx`).
 - **Fernsteuerung des PCs vom Handy** ([design/remote-control/PACKAGES.md](design/remote-control/PACKAGES.md), Regel [rules/remote-control.md](rules/remote-control.md), Nutzer-Doku [user/remote-control.de.md](user/remote-control.de.md)): Pakete 0–5 sind auf `develop`. Modul und Einstellungs-Abschnitt bleiben `preview`, bis die Handtests FB1–FB19 (ohne FB13: Latenz am 2026-11-11 bestanden, `design/remote-control/CONCEPT.md` §3; die übrigen sind noch nicht gelaufen) in [MANUAL-TESTS.md](MANUAL-TESTS.md) auf echtem Handy und Windows-PC bestanden sind.
 - **Fernsteuerung: PC ausschalten, Präsentation, Programme** ([PLAN](design/remote-power-deep/PLAN.md)): #920–#972 auf `develop`; Handtests FS-P0–FS-P7 stehen aus.
@@ -43,7 +44,7 @@ Was nur du tun kannst, dauerhaft bis zum Launch. Offene PRs, Entscheidungen und 
 
 1. **Repo-Auftritt setzen (kein API-Zugriff durch Sessions):** Beschreibung (Englisch), Website, Topics, Social Preview (`docs/brand/social-preview.png`, jetzt mit englischem Claim) und Sponsor-Button: Texte zum Einfügen in [meta/REPO-SETTINGS.md](meta/REPO-SETTINGS.md).
 2. Kontakt-Adresse in [`CODE_OF_CONDUCT.md`](../CODE_OF_CONDUCT.md) eintragen (Platzhalter).
-3. Release `v0.3.1` kurz prüfen: Checkliste RL-R1 in [MANUAL-TESTS.md](MANUAL-TESTS.md) (Download, Start, Version im Über-Dialog).
+3. Release `v1.1.0` kurz prüfen: Checkliste RL-R1 in [MANUAL-TESTS.md](MANUAL-TESTS.md) (Download, Start, Version im Über-Dialog).
 4. Fehlerberichte ([howto/bug-reports.md](howto/bug-reports.md)): echte Adresse als `REPORT_MAIL` in `web/src/core/diagnostics/config.ts` eintragen (mit `.invalid` bleibt „Per Mail melden“ ausgeblendet).
 5. **TODO Rechtliches vor dem Launch** ([Checkliste](legal/LAUNCH-LEGAL-CHECKLIST.md)): Name und Anschrift stehen als Cloudflare-Pages-Variablen `IMPRESSUM_NAME`/`IMPRESSUM_STREET`/`IMPRESSUM_POSTCODE_CITY` (Production seit 04.11.; **auch in Preview setzen**, sonst bleibt `main` rot; nicht im Repo; `cd web && npm run check:legal` prüft den Rest), `[[RECHTSGRUNDLAGE]]` in [DATA-FLOWS](legal/DATA-FLOWS.md) füllen; der Release-Workflow bricht das Veröffentlichen ab, solange welche offen sind. Markenname „Nemo“ prüfen.
 6. **Sicherheitskontrolle 2 (2026-11-21):** Urteil je Kanal und Blocker in `docs/security/LAUNCH-REVIEW-2026-11.md` (Windows, Android, Website „no“, bis SC1 zu ist; danach Auflagen). Handtests SEC-1 bis SEC-14 in [MANUAL-TESTS.md](MANUAL-TESTS.md), sie ersetzen LR1–LR3.
@@ -77,7 +78,7 @@ Was nur du tun kannst, dauerhaft bis zum Launch. Offene PRs, Entscheidungen und 
 - Release-Dateinamen: Die Rust-/TS-Allowlists (`PORTABLE_ASSETS`, `APK_ASSET_PAIRS`) nennen den Altnamen noch, harmlos, später entfernbar. Optional: MCP-Variablen `NEMO_TOKEN/NEMO_URL` als Alias zu `TASCHENMESSER_*`.
 - Vorschlag offen (aus PR #3): ToDo-Board mit Listen als Spalten.
 - Vor dem nächsten Release: Docker-Image des Sync-Servers einmal bauen und starten (Node 26 als Toolchain, [decisions/distribution.md](decisions/distribution.md)).
-- Versionsnummern (Stand 2026-12-01): Git-Tags und `releases/latest` enden bei `v0.3.1`; `web/package.json` und `CHANGELOG.md` nennen `1.0.0` (1.0.0 ist seit 2026-10-07/08 auf `main` gemergt, aber ohne Tag und ohne Release). Vor dem nächsten Release klären, welche Nummer gilt.
+- Versionsnummern (Stand 2026-12-19): Tags, `releases/latest`, `web/package.json` und `CHANGELOG.md` stehen einheitlich auf `1.1.0`.
 
 ## Modul-Review 2026-10-01
 
@@ -91,5 +92,7 @@ Neben CHATS „Wartet auf Sven“ und der Liste oben: Kaltstart/Precache weiter 
 
 - `v0.2.0` (2026-09-30): Phasen 1–13 (Fundament bis Passwort-Tresor, Sync/Backup, KI-Assistent + Router, Tauri-Shell, Releases, Selbst-Update), KI-Import (JSON, lokale Import-API, `mcp/`).
 - `v0.3.0-beta.1` (2026-09-30) / `v0.3.0` (2026-10-01): Nemo-Rebranding, Einrichtungsassistent, Schnell erfassen, Datenträger/Systeminfo (Windows), Vorrat, Zeiterfassung, Geschenkideen, Werkzeuge, flaches Design „Klar“, Übersicht + Widgets, Dev-Preview, MIT.
-- `v0.3.1` (2026-10-01, aktuell): neue Wortmarke, Clownfisch-Icon, Sicherheits-/Abhängigkeitskorrekturen.
-- Seit `v0.3.1` auf `develop`: siehe „Abgeschlossene Runden“ oben und [CHANGELOG](../CHANGELOG.md).
+- `v0.3.1` (2026-10-01): neue Wortmarke, Clownfisch-Icon, Sicherheits-/Abhängigkeitskorrekturen.
+- `v1.0.0` (2026-12-14): Release 1.0 mit neuem Updater-Schlüssel und Android-Zertifikat (#1599, #1632).
+- `v1.1.0` (2026-12-18, aktuell): Übersicht in Endgröße, Planer-Erinnerungen und Wochenziele, Einrichtung ohne Supporter-Schritt (#1666).
+- Seit `v1.1.0` auf `develop`: siehe „Abgeschlossene Runden“ oben und [CHANGELOG](../CHANGELOG.md).

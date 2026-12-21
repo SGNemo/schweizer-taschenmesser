@@ -38,5 +38,12 @@
   "src/core/ai/local/prompts/plan.ts": "AI prompt of the planner's local stage: German example sentences and the German frame the model reads (stage 1)",
   "src/modules/planner/localStage.ts": "parser vocabulary: German filler words that never name a thing of the plan (stage 1 gate)",
   "src/modules/planner/pastePlan.ts": "parser vocabulary for „Plan einfügen“: day and section headings of a pasted plan (German, a few English)",
-  "src/core/time/cities.ts": "place names in German and English (search data for the offline place search, not UI text)"
+  "src/core/time/cities.ts": "place names in German and English (search data for the offline place search, not UI text)",
+  "src/core/ai/access/help.ts": "app_help topics of the chat tool layer: text sent to the model, not UI",
+  "src/core/ai/access/lookups.ts": "lookup result lines of the chat tool layer sent to the model (failure line)",
+  "src/core/ai/local/prompts/lookup.ts": "model-facing prompt rules of the local lookup flow: German example words the model maps to fields (never shown)",
+  "src/core/ai/access/localWrite.ts": "parser vocabulary: German first words and verbs that tell an instruction from a question (never shown)",
+  "src/core/ai/access/loop.ts": "marker line of the quoted data block sent to the model",
+  "src/modules/weather/chatContext.ts": "model-facing data lines of the chat's lookups (German like core/ai/access), not UI text",
+  "src/modules/music/chatContext.ts": "model-facing data lines of the chat's lookups (German like core/ai/access), not UI text"
 }

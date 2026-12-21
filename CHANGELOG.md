@@ -2,6 +2,45 @@
 
 Generated from the change notes (`.changes/`) at release time; German version: [CHANGELOG.de.md](CHANGELOG.de.md). What came after the latest release lives as notes in `.changes/`.
 
+## [1.2.0] – 2026-12-21
+
+### Added
+- **App:** Android: two home-screen widgets – 'Quick access' (capture, planner, weather, search) and 'Today' with your next entries; titles can be hidden.
+- **App:** Android: new home-screen widgets 'Weather', 'Calendar' (next appointments), 'Email' (unread count only) and 'AI chat' (a new chat with one tap).
+- **Calendar:** Calendar: „Export events (.ics)“ in the „⋯“ menu saves all your own events with series and reminders as a file for any other calendar.
+- **Chat:** AI chat: under the message field you choose per chat which modules the AI may see (default: none). The AI then looks things up itself and shows what it found.
+- **Chat:** AI chat: before anything goes to a provider you see it and decide: Send or Don’t send. Suggested entries are only saved after you tap “Apply”, with undo.
+- **Chat:** AI chat: with the local model, an instruction the fixed rules cannot read also becomes a change card; nothing is written before "Apply".
+- **Chat:** AI chat with the local model: a clear sentence such as “Aufgabe Zahnarzt anrufen” becomes an action card; nothing is saved before “Apply”.
+- **Chat:** Chat: weather and music can be attached as context. The chat then reads the forecast stored on the device or what is playing, only what is switched on for the connection.
+
+### Changed
+- **App:** Checksums for downloads, models, device drop and home-network sync use an updated library; nothing changes in how you use it.
+- **App:** The Windows app uses updated system libraries; nothing changes in how you use it.
+- **Chat:** AI chat with the local model: when it looks something up, it only searches for words from your question and no longer makes up names.
+- **Chat:** AI chat with the local model: when you ask for entries, it looks up the entries rather than only a count and no longer mixes up tasks with lists.
+- **Interface:** Module library: modules now appear as a calm list with the switch on the right, as in Settings; “Import” is on the module's Details page.
+- **Mail:** The Mail page was reorganised internally; nothing changes for you.
+- **Maps:** The Maps page was reorganised internally; nothing changes for you.
+- **Settings:** Settings: Modules and Toolbox now look the same (one list, switch on the right). Modules can be switched on and off right there; “Settings” leads to the module's page.
+- **Sync:** Home-network sync uses updated libraries; nothing changes in how you use it.
+- **Sync:** The PC announces itself on the home network with an updated library; paired devices find it as before.
+- **Sync:** Home-network encryption uses updated crypto libraries; paired devices connect as before.
+- **Todos:** The Tasks page was reorganised internally; nothing changes for you.
+
+### Fixed
+- **Chat:** Chat: an answer finished after a reload knows the first round's data again; more lookup cards stay visible; the action card can be confirmed again once writing is back on.
+- **Chat:** AI chat with the local model: contradicting filters no longer lead to an empty answer; the lookup reads broader instead.
+- **Chat:** AI chat: appointments without a kind count as appointments again in lookups; the local model looks for what you name and invents no filters.
+- **Settings:** Settings → Modules: 'Settings' is now a quiet text link without a frame.
+- **Settings:** Update notice: 'See all changes' now opens the patch notes in Settings → Updates right away instead of landing on a page with a collapsed list.
+- **Settings:** Update notice: 'See all changes' is now a framed button, always in sight below the list, and opens the patch notes on every tap.
+
+### Security
+- **AI:** A local AI model is checked again before it loads if the file changed since its last check; a damaged file is removed and can be downloaded again.
+- **App:** The app's, the desktop shell's and the sync server's libraries are up to date, including several security fixes.
+- **App:** Every new version carries a build attestation: with the GitHub CLI you can check that the Windows file and the Android app come from the official build.
+
 ## [1.1.0] – 2026-12-18
 
 ### Added

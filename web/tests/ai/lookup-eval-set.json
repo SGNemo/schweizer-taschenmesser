@@ -1,0 +1,303 @@
+{
+  "version": 4,
+  "today": "2026-09-29",
+  "note": "Invented German questions for the local two-step lookup flow (core/ai/local/lookupPlanner.ts). visible = the chat's modules; expect = the module the pick step should name and the read call the call step should write (tool, plus collection for run_query or name for run_computed), or none = answer without a lookup. Optional details are checked too (core/ai/local/lookupEval.ts): filters = exactly these non-date filters (field alternatives with |, text values as a word), range = the date bounds (relative name, from/to, null = none), sort, aggregate (null = none: the question asks for the entries), text = a word of the search. Measured with npm run ai:eval -- --lookups; pinned for validity by core/ai/local/lookupEvalSet.test.ts.",
+  "cases": [
+    {
+      "id": "lk-01",
+      "input": "Was ist diese Woche noch offen?",
+      "visible": ["todos", "calendar", "finance", "notes", "subscriptions", "invoices"],
+      "tags": ["query"],
+      "expect": {
+        "module": "todos",
+        "tool": "run_query",
+        "collection": "task",
+        "filters": [
+          {
+            "field": "done",
+            "op": "eq",
+            "value": false
+          }
+        ],
+        "range": "this_week",
+        "aggregate": null
+      }
+    },
+    {
+      "id": "lk-02",
+      "input": "Welche Aufgaben sind überfällig?",
+      "visible": ["todos", "calendar", "finance", "notes", "subscriptions", "invoices"],
+      "tags": ["query"],
+      "expect": {
+        "module": "todos",
+        "tool": "run_query",
+        "collection": "task",
+        "filters": [
+          {
+            "field": "done",
+            "op": "eq",
+            "value": false
+          }
+        ],
+        "range": "overdue",
+        "aggregate": null
+      }
+    },
+    {
+      "id": "lk-03",
+      "input": "Hab ich morgen Termine?",
+      "visible": ["todos", "calendar", "finance", "notes", "subscriptions", "invoices"],
+      "tags": ["query", "relative-date"],
+      "expect": {
+        "module": "calendar",
+        "tool": "run_query",
+        "collection": "event",
+        "filters": [],
+        "range": "tomorrow",
+        "aggregate": null
+      }
+    },
+    {
+      "id": "lk-04",
+      "input": "Wann ist der nächste Zahnarzttermin?",
+      "visible": ["todos", "calendar", "finance", "notes", "subscriptions", "invoices"],
+      "tags": ["query"],
+      "expect": {
+        "module": "calendar",
+        "tool": "run_query",
+        "collection": "event",
+        "filters": [
+          {
+            "field": "title",
+            "op": "contains",
+            "value": "Zahnarzt"
+          }
+        ],
+        "range": {
+          "from": "2026-09-29"
+        },
+        "sort": "asc",
+        "aggregate": null
+      }
+    },
+    {
+      "id": "lk-05",
+      "input": "Wie viel hab ich im August für Lebensmittel ausgegeben?",
+      "visible": ["todos", "calendar", "finance", "notes", "subscriptions", "invoices"],
+      "tags": ["query", "aggregate"],
+      "expect": {
+        "module": "finance",
+        "tool": "run_query",
+        "collection": "transaction",
+        "filters": [
+          {
+            "field": "payee|note",
+            "op": "contains",
+            "value": "Lebensmittel"
+          },
+          {
+            "field": "kind",
+            "op": "eq",
+            "value": "expense"
+          }
+        ],
+        "range": {
+          "from": "2026-08-01",
+          "to": "2026-08-31"
+        },
+        "aggregate": "sum:amountMinor"
+      }
+    },
+    {
+      "id": "lk-06",
+      "input": "Wie ist mein Kontostand?",
+      "visible": ["todos", "calendar", "finance", "notes", "subscriptions", "invoices"],
+      "tags": ["computed"],
+      "expect": {
+        "module": "finance",
+        "tool": "run_computed",
+        "name": "balance"
+      }
+    },
+    {
+      "id": "lk-07",
+      "input": "Was kosten meine Abos im Monat?",
+      "visible": ["todos", "calendar", "finance", "notes", "subscriptions", "invoices"],
+      "tags": ["computed"],
+      "expect": {
+        "module": "subscriptions",
+        "tool": "run_computed",
+        "name": "costs"
+      }
+    },
+    {
+      "id": "lk-08",
+      "input": "Welche Rechnungen sind noch offen?",
+      "visible": ["todos", "calendar", "finance", "notes", "subscriptions", "invoices"],
+      "tags": ["computed"],
+      "expect": {
+        "module": "invoices",
+        "tool": "run_computed",
+        "name": "open"
+      }
+    },
+    {
+      "id": "lk-09",
+      "input": "Wo hab ich mir das Rezept für Linsensuppe notiert?",
+      "visible": ["todos", "calendar", "finance", "notes", "subscriptions", "invoices"],
+      "tags": ["search"],
+      "expect": {
+        "module": "notes",
+        "tool": "search",
+        "text": "Linsensuppe"
+      }
+    },
+    {
+      "id": "lk-10",
+      "input": "Steht irgendwo was zu Gartenplan?",
+      "visible": ["todos", "calendar", "finance", "notes", "subscriptions", "invoices"],
+      "tags": ["search"],
+      "expect": {
+        "module": "notes",
+        "tool": "search",
+        "text": "Gartenplan"
+      }
+    },
+    {
+      "id": "lk-11",
+      "input": "Was steht heute an",
+      "visible": ["todos", "calendar", "finance", "notes", "subscriptions", "invoices"],
+      "tags": ["query", "typo"],
+      "expect": {
+        "module": "calendar",
+        "tool": "run_query",
+        "collection": "event",
+        "filters": [],
+        "range": "today",
+        "aggregate": null
+      }
+    },
+    {
+      "id": "lk-12",
+      "input": "hab ich noch was zu erledigen",
+      "visible": ["todos", "calendar", "finance", "notes", "subscriptions", "invoices"],
+      "tags": ["query", "slang"],
+      "expect": {
+        "module": "todos",
+        "tool": "run_query",
+        "collection": "task",
+        "filters": [
+          {
+            "field": "done",
+            "op": "eq",
+            "value": false
+          }
+        ],
+        "aggregate": null
+      }
+    },
+    {
+      "id": "lk-13",
+      "input": "Wie viele Aufgaben hab ich erledigt?",
+      "visible": ["todos", "calendar", "finance", "notes", "subscriptions", "invoices"],
+      "tags": ["query", "aggregate"],
+      "expect": {
+        "module": "todos",
+        "tool": "run_query",
+        "collection": "task",
+        "filters": [
+          {
+            "field": "done",
+            "op": "eq",
+            "value": true
+          }
+        ],
+        "range": null,
+        "aggregate": "count"
+      }
+    },
+    {
+      "id": "lk-14",
+      "input": "Wann läuft Netflix aus?",
+      "visible": ["todos", "calendar", "finance", "notes", "subscriptions", "invoices"],
+      "tags": ["query"],
+      "expect": {
+        "module": "subscriptions",
+        "tool": "run_query",
+        "collection": "subscription",
+        "filters": [
+          {
+            "field": "name",
+            "op": "contains",
+            "value": "Netflix"
+          }
+        ],
+        "aggregate": null
+      }
+    },
+    {
+      "id": "lk-15",
+      "input": "Was ist offen?",
+      "visible": ["todos"],
+      "tags": ["single-module"],
+      "expect": {
+        "module": "todos",
+        "tool": "run_query",
+        "collection": "task",
+        "filters": [
+          {
+            "field": "done",
+            "op": "eq",
+            "value": false
+          }
+        ],
+        "aggregate": null
+      }
+    },
+    {
+      "id": "lk-16",
+      "input": "Hallo, wie geht's?",
+      "visible": ["todos", "calendar", "finance", "notes", "subscriptions", "invoices"],
+      "tags": ["negative", "chatter"],
+      "expect": {
+        "none": true
+      }
+    },
+    {
+      "id": "lk-17",
+      "input": "Erklär mir kurz, was ein Dauerauftrag ist.",
+      "visible": ["todos", "calendar", "finance", "notes", "subscriptions", "invoices"],
+      "tags": ["negative", "general"],
+      "expect": {
+        "none": true
+      }
+    },
+    {
+      "id": "lk-18",
+      "input": "Danke!",
+      "visible": ["todos"],
+      "tags": ["negative", "single-module"],
+      "expect": {
+        "none": true
+      }
+    },
+    {
+      "id": "lk-19",
+      "input": "Wie wird das Wetter?",
+      "visible": ["todos", "calendar"],
+      "tags": ["negative", "not-visible"],
+      "expect": {
+        "none": true
+      }
+    },
+    {
+      "id": "lk-20",
+      "input": "Was hab ich letzte Woche ausgegeben?",
+      "visible": ["todos", "calendar"],
+      "tags": ["negative", "not-visible"],
+      "expect": {
+        "none": true
+      }
+    }
+  ]
+}

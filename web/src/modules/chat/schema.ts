@@ -70,6 +70,64 @@ export const threadSchema = z.object({
 });
 export type Thread = z.output<typeof threadSchema>;
 
+/** Characters of one stored lookup result (the layer's own cap per lookup). */
+export const LOOKUP_TEXT_MAX = 2000;
+/** Lookups stored per round (an answer's round or a pending round). */
+export const LOOKUPS_MAX = 40;
+/** Lookups stored per answer: `LOOKUPS_MAX` for each of the layer's `MAX_ROUNDS` (2) rounds. */
+export const ANSWER_LOOKUPS_MAX = LOOKUPS_MAX * 2;
+
+/**
+ * One lookup of the chat tool layer as stored for its card: what ran, which modules it read, its result text and
+ * whether that text went to the engine (`sent`). Never re-sent with a later question (see `toTurns`).
+ */
+export const lookupSchema = z.object({
+  /** Round of the question it belongs to (1, 2). */
+  round: z.number().int().min(1),
+  tool: z.string().max(60),
+  modules: z.array(z.string().max(60)).max(40),
+  text: z.string().max(LOOKUP_TEXT_MAX),
+  more: z.number().int().nonnegative().optional(),
+  link: z.string().max(500).optional(),
+  failed: z.boolean().optional(),
+  sent: z.boolean(),
+});
+export type StoredLookup = z.output<typeof lookupSchema>;
+
+/** A proposal of `propose_actions`: the validated write intent (JSON) and what the person did with its card. */
+export const proposalSchema = z.object({
+  intent: z.unknown(),
+  state: z.enum(['open', 'confirmed', 'cancelled']),
+  /** Operations written on confirm. */
+  confirmed: z.number().int().nonnegative().optional(),
+});
+export type StoredProposal = z.output<typeof proposalSchema>;
+
+/** A round of lookups waiting for the person's „Senden“ / „Nicht senden“ (survives a reload). */
+export const pendingRoundSchema = z.object({
+  /** The engine the preview is for: the results go only there. */
+  engine: engineSchema,
+  /** The assistant turn that stands for the round's tool calls (the model's words and calls only). */
+  turn: z.string().max(10_000),
+  lookups: z.array(lookupSchema).max(LOOKUPS_MAX),
+  round: z.number().int().min(1),
+  /**
+   * Rounds of the same question already sent to this engine, in order (round 2 waiting: round 1). A round finished
+   * after a reload sends them again, so the model still has their data; a lookup whose modules are no longer visible
+   * is left out then.
+   */
+  earlier: z
+    .array(
+      z.object({
+        turn: z.string().max(10_000),
+        lookups: z.array(lookupSchema).max(LOOKUPS_MAX),
+      }),
+    )
+    .max(1)
+    .optional(),
+});
+export type PendingRound = z.output<typeof pendingRoundSchema>;
+
 export const messageSchema = z.object({
   threadId: z.string(),
   role: z.enum(['user', 'assistant']),
@@ -120,6 +178,23 @@ export const messageSchema = z.object({
    * without it counts as `local` (an older one never goes to the cloud again).
    */
   contextEngine: engineSchema.optional(),
+  /** Questions: a round of lookups waiting for the person's decision (cleared on decision or a new message). */
+  pendingRound: pendingRoundSchema.optional(),
+  /** Answers: the lookups of the chat tool layer, per round, for the cards. */
+  lookups: z.array(lookupSchema).max(ANSWER_LOOKUPS_MAX).optional(),
+  /**
+   * Answers built on app data: the engine that data went to. When the history goes to another engine the answer is
+   * replaced by a fixed marker (`toTurns`).
+   */
+  dataEngine: engineSchema.optional(),
+  /** Answers: a proposal of `propose_actions` (nothing is written before its card is confirmed). */
+  proposal: proposalSchema.optional(),
+  /** Answers: the model proposed writes that did not pass validation. */
+  invalidProposal: z.boolean().optional(),
+  /** Answers: which cap ended the lookups. */
+  capped: z.enum(['rounds', 'chars']).optional(),
+  /** Answers: the person did not send a round's results. */
+  declined: z.boolean().optional(),
   editedAt: z.number().optional(),
 });
 export type Message = z.output<typeof messageSchema>;

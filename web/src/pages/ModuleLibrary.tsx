@@ -4,9 +4,7 @@ import { useModuleStates } from '@/core/modules/activation';
 import { availableManifests, pcOnlyManifests, useCatalogManifests } from '@/core/modules/available';
 import { libraryBadges, markLibrarySeen } from '@/core/modules/librarySeen';
 import { normalize } from '@/core/text/normalize';
-import { hasStartData } from '@/core/dataapi/onboarding';
-import { StartDataButton } from '@/core/importer/StartDataButton';
-import { AREAS, type AreaId, type ModuleManifest } from '@/core/modules/types';
+import type { AreaId, ModuleManifest } from '@/core/modules/types';
 import { SetupLink } from '@/layout/setup/SetupLink';
 import { t } from '@/strings';
 import { tComfort } from '@/strings.comfort';
@@ -14,50 +12,28 @@ import { tLibraryV3 } from '@/strings.libraryV3';
 import {
   Badge,
   Button,
-  LibraryCard,
+  ListSurface,
   SelectField,
   Segmented,
-  Switch,
   TextField,
   Toolbar,
   useHashTarget,
 } from '@/ui';
 import { useUiStore } from '@/stores/ui';
 import { SettingsTitle } from './settings/components/SettingsTitle';
+import { LibraryRow } from './library/LibraryRow';
+import { libraryGroups } from './library/libraryGroups';
 import { useModuleSwitch } from './library/useModuleSwitch';
 import library from './library/Library.module.css';
+import tools from './tools/ToolLibrary.module.css';
 import styles from './Page.module.css';
 
 type Filter = 'all' | 'active' | 'off' | 'news';
 type AreaFilter = AreaId | 'other' | 'all';
 
-interface LibraryGroup {
-  id: string;
-  area: AreaId | undefined;
-  label: string;
-  manifests: ModuleManifest[];
-}
-
 /** What a search matches: name, description and the settings words of the module. */
 const haystack = (m: ModuleManifest) =>
   normalize([m.name, m.description, ...(m.settings.keywords ?? [])].join(' '));
-
-/** The available modules grouped by navigation area (same order and names as the sidebar); modules without an area come last. */
-function libraryGroups(catalog: readonly ModuleManifest[]): LibraryGroup[] {
-  const groups: LibraryGroup[] = AREAS.map((id) => ({
-    id,
-    area: id,
-    label: t.nav.areas[id],
-    manifests: catalog.filter((m) => m.area === id),
-  }));
-  groups.push({
-    id: 'other',
-    area: undefined,
-    label: t.library.other,
-    manifests: catalog.filter((m) => !m.area),
-  });
-  return groups.filter((g) => g.manifests.length > 0);
-}
 
 export function ModuleLibrary() {
   const states = useModuleStates();
@@ -67,7 +43,7 @@ export function ModuleLibrary() {
   const [filter, setFilter] = useState<Filter>('all');
   const [areaFilter, setAreaFilter] = useState<AreaFilter>('all');
   const sw = useModuleSwitch();
-  // Cards the person just switched: they stay in the list until a filter or the search changes, so the card
+  // Rows the person just switched: they stay in the list until a filter or the search changes, so the row
   // (and the keyboard focus on its switch) does not vanish mid-action under the "Aktiv" / "Aus" filter.
   const [held, setHeld] = useState<ReadonlySet<string>>(new Set());
   const release = () => setHeld(new Set());
@@ -76,13 +52,13 @@ export function ModuleLibrary() {
   // The marks shown now; the library counts as looked at when it is left.
   const badges = useMemo(() => libraryBadges(availableManifests()), []);
   useEffect(() => () => markLibrarySeen(availableManifests()), []);
-  // `/library#module-<id>` (from the palette or a link) scrolls to that card and marks it.
+  // `/library#module-<id>` (from the palette or a link) scrolls to that row and marks it.
   useHashTarget(states !== undefined);
 
   const isOn = (m: ModuleManifest) => states?.[m.id] ?? false;
   const activeCount = catalog.filter(isOn).length;
   const newsCount = catalog.filter((m) => badges[m.id]).length;
-  // A preview module that was just switched off leaves the catalogue; its card stays until a filter changes.
+  // A preview module that was just switched off leaves the catalogue; its row stays until a filter changes.
   const pool = [
     ...catalog,
     ...availableManifests().filter((m) => held.has(m.id) && !catalog.includes(m)),
@@ -204,102 +180,106 @@ export function ModuleLibrary() {
           </Button>
         ) : null}
       </div>
-      {groups.map((g) => {
-        const total = allGroups.find((x) => x.id === g.id)?.manifests ?? [];
-        return (
-          <section
-            key={g.id}
-            className={library.groupPlain}
-            data-area={g.area}
-            aria-labelledby={`lib-${g.id}`}
-          >
-            <h2 id={`lib-${g.id}`} className={library.groupHead}>
-              {g.label}
-              {total.length > 0 ? (
-                <span className={library.groupCount}>
-                  {v3.section(total.filter(isOn).length, total.length)}
-                </span>
-              ) : null}
-            </h2>
-            <ul className={library.cards}>
-              {g.manifests.map((m) => {
-                if (isPcOnly(m)) {
+      {/* Per area a heading and one surface of rows: the same group and row as Einstellungen → Module and /tools. */}
+      <div className={library.groups}>
+        {groups.map((g) => {
+          const total = allGroups.find((x) => x.id === g.id)?.manifests ?? [];
+          return (
+            <section
+              key={g.id}
+              className={tools.group}
+              data-area={g.area}
+              aria-labelledby={`lib-${g.id}`}
+            >
+              <h2 id={`lib-${g.id}`} className={tools.groupHead}>
+                {g.label}
+                {total.length > 0 ? (
+                  <span className={tools.groupCount}>
+                    {v3.section(total.filter(isOn).length, total.length)}
+                  </span>
+                ) : null}
+              </h2>
+              <ListSurface>
+                {g.manifests.map((m) => {
+                  if (isPcOnly(m)) {
+                    return (
+                      <li
+                        key={m.id}
+                        id={`module-${m.id}`}
+                        // Not `module-…`: that test id names a row with its switch, this one has none.
+                        data-testid={`pc-only-${m.id}`}
+                        data-hue={m.identity.hue}
+                        className={tools.item}
+                      >
+                        <LibraryRow
+                          hue={m.identity.hue}
+                          icon={m.icon}
+                          name={m.name}
+                          description={m.description}
+                          plate="lg"
+                          clamp
+                          note={t.library.pcOnlyHint}
+                          badges={<Badge>{t.library.pcOnly}</Badge>}
+                        />
+                      </li>
+                    );
+                  }
+                  const enabled = isOn(m);
                   return (
-                    <LibraryCard
+                    <li
                       key={m.id}
                       id={`module-${m.id}`}
-                      // Not `module-…`: that test id names a card with its switch, this one has none.
-                      testId={`pc-only-${m.id}`}
-                      icon={m.icon}
-                      name={m.name}
-                      description={m.description}
-                      hue={m.identity.hue}
-                      plainHead
-                      badges={<Badge>{t.library.pcOnly}</Badge>}
+                      data-testid={`module-${m.id}`}
+                      data-hue={m.identity.hue}
+                      className={tools.item}
                     >
-                      <span className={library.pcOnly}>{t.library.pcOnlyHint}</span>
-                    </LibraryCard>
-                  );
-                }
-                const enabled = isOn(m);
-                return (
-                  <LibraryCard
-                    key={m.id}
-                    id={`module-${m.id}`}
-                    testId={`module-${m.id}`}
-                    icon={m.icon}
-                    name={m.name}
-                    description={m.description}
-                    hue={m.identity.hue}
-                    plainHead
-                    badges={
-                      <>
-                        {enabled ? <Badge>{t.library.active}</Badge> : null}
-                        {badges[m.id] ? (
-                          <Badge>
-                            {badges[m.id] === 'new' ? text.badgeNew : text.badgeUpdated}
-                          </Badge>
-                        ) : null}
-                        {m.devOnly ? <Badge>{t.library.devOnly}</Badge> : null}
-                        {m.maturity === 'preview' ? (
-                          <Badge>{t.settings.maturity.badge}</Badge>
-                        ) : null}
-                      </>
-                    }
-                  >
-                    <Link
-                      to={`/library/${m.id}`}
-                      className={library.details}
-                      aria-label={v3.detailsOf(m.name)}
-                    >
-                      {v3.details}
-                    </Link>
-                    {enabled && hasStartData(m) ? (
-                      <span className={library.startData}>
-                        <StartDataButton moduleId={m.id} setupLink={false} />
-                      </span>
-                    ) : null}
-                    {/* U32: the switch always has its own row under "Details" (and "Importieren"), so every
-                        card's foot has the same two rows. */}
-                    <span className={library.switchRow}>
-                      <Switch
-                        tone="neutral"
-                        label={text.toggle(m.name, enabled)}
-                        checked={enabled}
+                      <LibraryRow
+                        hue={m.identity.hue}
+                        icon={m.icon}
+                        name={m.name}
+                        description={m.description}
+                        plate="lg"
+                        clamp
+                        badges={
+                          <>
+                            {badges[m.id] ? (
+                              <Badge>
+                                {badges[m.id] === 'new' ? text.badgeNew : text.badgeUpdated}
+                              </Badge>
+                            ) : null}
+                            {m.devOnly ? <Badge>{t.library.devOnly}</Badge> : null}
+                            {m.maturity === 'preview' ? (
+                              <Badge>{t.settings.maturity.badge}</Badge>
+                            ) : null}
+                          </>
+                        }
+                        on={enabled}
+                        switchLabel={m.name}
+                        switchTone="neutral"
                         disabled={!states}
-                        onChange={(on) => {
+                        onToggle={(on) => {
                           setHeld((h) => new Set(h).add(m.id));
                           sw.set(m, on);
                         }}
+                        // "Details" also for a module that is off: reading about it first is the library's point.
+                        link={
+                          <Link
+                            to={`/library/${m.id}`}
+                            className={library.details}
+                            aria-label={v3.detailsOf(m.name)}
+                          >
+                            {v3.details}
+                          </Link>
+                        }
                       />
-                    </span>
-                  </LibraryCard>
-                );
-              })}
-            </ul>
-          </section>
-        );
-      })}
+                    </li>
+                  );
+                })}
+              </ListSurface>
+            </section>
+          );
+        })}
+      </div>
       {sw.node}
     </>
   );

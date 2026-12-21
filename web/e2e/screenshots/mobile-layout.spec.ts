@@ -1,5 +1,6 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
+import { pageSettled } from '../helpers';
 import { bootDev, seedApp } from '../seed/helpers';
 
 /**
@@ -60,7 +61,7 @@ test('mobile layout tour', async ({ browser }) => {
     for (const [name, path] of PAGES) {
       await page.goto(path);
       await expect(page.locator('main h1')).toBeVisible();
-      await page.waitForTimeout(700);
+      await pageSettled(page);
       await page.screenshot({ path: `${OUT}/${name}-${vp.width}.png` });
       report[`${name}-${vp.width}`] = await measure(page);
     }
@@ -81,7 +82,7 @@ test('welcome card on an empty app and a running focus round', async ({ browser 
     await bootDev(page);
     await page.goto('/');
     await expect(page.locator('main h1')).toBeVisible();
-    await page.waitForTimeout(700);
+    await pageSettled(page);
     await page.screenshot({ path: `${OUT}/welcome-${vp.width}.png` });
     await context.close();
   }

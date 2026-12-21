@@ -35,7 +35,7 @@ const executablePath = process.env.PW_CHROMIUM_PATH ?? '/opt/pw-browsers/chromiu
 const browser = await chromium.launch({ executablePath }).catch(() => chromium.launch());
 const page = await browser.newPage({ viewport: { width: Number(width), height: 600 } });
 await page.setContent(html);
-await page.waitForTimeout(300);
+await page.waitForFunction(() => [...globalThis.document.images].every((i) => i.complete));
 await page.screenshot({ path: out, fullPage: true });
 await browser.close();
 console.log(`${out}: ${files.length} pictures`);

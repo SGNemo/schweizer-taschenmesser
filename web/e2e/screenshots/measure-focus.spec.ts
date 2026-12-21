@@ -1,5 +1,6 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
+import { pageSettled } from '../helpers';
 import { bootDev, seedApp } from '../seed/helpers';
 
 /**
@@ -55,7 +56,7 @@ for (const [vpName, viewport] of Object.entries(VIEWPORTS)) {
     for (const [name, url] of Object.entries(PAGES)) {
       await page.goto(url);
       await expect(page.locator('main h1')).toBeVisible();
-      await page.waitForTimeout(1500);
+      await pageSettled(page);
       result[name] = await measure(page);
       mkdirSync(OUT, { recursive: true });
       await page.screenshot({ path: `${OUT}/${TAG}-${vpName}-${name}.png`, fullPage: true });

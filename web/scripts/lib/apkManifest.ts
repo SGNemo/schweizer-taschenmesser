@@ -93,6 +93,16 @@ export const APK_ALLOW_LIST: ManifestAllowList = {
     // Payment notifications as suggestions (finance package 5); only the system binds it, after the user's own
     // grant on Android's page; its first statement drops every app that is not ticked (empty by default)
     'io.github.sgnemo.taschenmesser.paymentnotes.PaymentNoteListener (android.permission.BIND_NOTIFICATION_LISTENER_SERVICE)',
+    // Home-screen widgets „Schnellzugriff“, „Heute“, „Wetter“, „Kalender“, „E-Mail“, „KI-Chat“ (plugins/home-widgets,
+    // Sven's yes 2026-12-20/21): a widget provider
+    // must be exported for the launcher's APPWIDGET_UPDATE. Both read nothing from the broadcast; they redraw from the
+    // app's private snapshot and fixed resources, and a tap only starts the app with a fixed screen name.
+    'io.github.sgnemo.taschenmesser.homewidgets.QuickWidget',
+    'io.github.sgnemo.taschenmesser.homewidgets.TodayWidget',
+    'io.github.sgnemo.taschenmesser.homewidgets.WeatherWidget',
+    'io.github.sgnemo.taschenmesser.homewidgets.CalendarWidget',
+    'io.github.sgnemo.taschenmesser.homewidgets.MailWidget',
+    'io.github.sgnemo.taschenmesser.homewidgets.ChatWidget',
   ],
   filters: [
     'MainActivity SEND * text/plain', // shared text and links (quick capture)

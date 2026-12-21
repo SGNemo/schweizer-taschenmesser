@@ -1,0 +1,3 @@
+[default]
+description = "Hand the Android home-screen widgets „Heute“, „Wetter“, „Kalender“ and „E-Mail“ their snapshots, already worded by the web app: short texts only."
+permissions = ["allow-set-today", "allow-set-weather", "allow-set-calendar", "allow-set-mail"]

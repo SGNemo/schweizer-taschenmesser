@@ -260,31 +260,14 @@ export const chat: Strings['chat'] & ChatStrings = {
   },
   context: {
     title: 'Data from modules',
-    hint: 'By default, the chat sees no data from the app. Choose modules it may use to answer questions; you see exactly what will be sent beforehand.',
-    none: 'None',
-    attach: 'Attach data',
-    attachHint: 'Sends data of the chosen modules after you confirm.',
-    previewTitle: 'This will be sent',
-    previewIntro: (cloud: boolean) =>
-      cloud
-        ? 'This text goes to your provider together with your question.'
-        : 'This text stays on this device.',
-    previewSend: 'Send with data',
-    previewWithout: 'Send without data',
-    nothing: 'No data for this question was found in the chosen modules.',
+    hint: 'By default the AI sees no data from the app. Tick the modules it may look things up in.',
     attached: 'With data from the app',
     notSent: 'Data not sent',
     editNoData: 'The attached data does not go along. To attach fresh data, ask again below.',
-    estimateCloud: (n: string, cost: string) =>
-      `About ${n} tokens · ${cost} to send (answer not included)`,
-    estimate: (n: string) => `About ${n} tokens`,
-    estimateLocal: (n: string) => `About ${n} tokens · stays on this device, costs nothing`,
-    dropped: (what: string) => `Left out to fit: ${what}`,
-    failed: (name: string) => `${name} could not be read just now.`,
     earlierData:
       'Earlier answers may quote data from the app; those answers go to your provider too.',
     cloudModules:
-      'What you tick here goes to your provider with your question, only after you confirm.',
+      'You see everything that was looked up before it goes to your provider, every time.',
     proposalTitle: (name: string) => `Proposal for: ${name}`,
     proposalBody: 'Nothing has changed yet. The preview shows what goes where.',
     proposalOpen: 'Open preview',
@@ -292,6 +275,64 @@ export const chat: Strings['chat'] & ChatStrings = {
     proposalGo: (name: string) => `Open ${name}`,
     writeOff: 'Writing by the AI is switched off in the settings.',
     attachPrefill: 'Help me lay out my next days.',
+  },
+  access: {
+    noData: 'no data',
+    count: (n: number) => (n === 1 ? '1 module' : `${n} modules`),
+    buttonLabel: (state: string) => `AI sees: ${state}`,
+    title: 'What the AI sees in this chat',
+    local: 'Everything stays on this device.',
+    router: (provider: string) =>
+      `The AI only looks things up in ticked modules. You see every result before it goes to ${provider}.`,
+    providerFallback: 'your provider',
+    all: 'All',
+    none: 'None',
+    leftOut: 'Not part of “All”. Tick it by itself if the AI should see it.',
+    empty: 'No active module offers data for the chat.',
+    done: 'Done',
+    visible: (names: string) => `Visible: ${names}`,
+    visibleNone: 'Visible: no data',
+    lookedUp: (names: string) => `Looked up: ${names}`,
+    moreNames: (n: number) => `+ ${n}`,
+    help: 'App help',
+    notLookedUp: 'Not looked up',
+    link: 'Link',
+    moreRows: (n: number) => `+ ${n} more. Narrow your question to see them.`,
+    lookupFailed: (code: string) =>
+      code === 'not-visible'
+        ? 'This module is not visible in this chat.'
+        : code === 'budget'
+          ? 'The limit for this question was reached.'
+          : 'Looking this up did not work just now.',
+    open: (path: string) => `Open: ${path}`,
+    declined: 'Not sent. The answer was written without this data.',
+    sentTo: (provider: string) => `Sent to ${provider}.`,
+    stayed: 'Stayed on this device.',
+    capped: 'Nothing more could be looked up for this question. Narrow your question.',
+    hidden: 'Module is hidden now. No longer sent.',
+    previewTitle: 'Looked up, not sent yet',
+    previewRegion: 'Data found',
+    previewBody: (provider: string) =>
+      `Nemo found this on this device. It only goes to ${provider} when you tap “Send”.`,
+    previewLast: 'Last follow-up for this question.',
+    previewAnnounce: 'Nemo looked something up. Nothing sent yet.',
+    send: 'Send',
+    dontSend: 'Don’t send',
+    withoutData: 'Without the data the AI can only answer in general terms.',
+    newDiscards: 'A new message discards this follow-up.',
+    engineChanged: 'This chat now runs on a different AI. Please ask again.',
+    actionTitle: (n: number) => (n === 1 ? 'Suggestion: 1 change' : `Suggestion: ${n} changes`),
+    actionNothing: 'Nothing changed yet.',
+    apply: 'Apply',
+    applyDelete: 'Apply and delete',
+    discard: 'Discard',
+    appliedToast: (n: number) => (n === 1 ? '1 change applied' : `${n} changes applied`),
+    undo: 'Undo',
+    applied: (n: number) => (n === 1 ? 'Applied: 1 change' : `Applied: ${n} changes`),
+    discarded: 'Discarded. Nothing changed.',
+    stale: 'The suggestion no longer fits your data. Please ask the AI again.',
+    proposalChanged: 'Your data has changed. Please check the suggestion again.',
+    invalid: 'The AI’s suggestion could not be read. Please rephrase your request.',
   },
   setup: {
     sentence: 'The chat needs an AI. You set it up once.',
@@ -367,8 +408,6 @@ export const chat: Strings['chat'] & ChatStrings = {
       `Short question, big setup: ${setup} is usually more than a simple question needs.`,
     priceySetup: (model: string, level?: string) => (level ? `${model} at ${level} effort` : model),
     priceyAction: 'Answer for less',
-    bigBody: (tokens: string) =>
-      `That is about ${tokens} tokens. Attached data stays in the history; it is sent only with the question you attached it to, not with later ones.`,
   },
   aiOff: 'AI is turned off. You can turn it back on under Settings → AI.',
   errorCard: {

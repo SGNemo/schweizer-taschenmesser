@@ -485,11 +485,13 @@ for (const s of SCENARIOS)
       await page
         .locator('[data-testid="weather-scene"][data-motion="rest"]')
         .waitFor({ timeout: 30_000 });
+      // fixed wait on purpose: the scene runs on wall-clock time (rest/run phases, 61 s offset); the window is the measurement
       await page.waitForTimeout(6500);
       await setHidden(page, true);
       await page.evaluate(() => {
         (globalThis as unknown as { __wsOffset: number }).__wsOffset += 61_000;
       });
+      // fixed wait on purpose: the scene runs on wall-clock time (rest/run phases, 61 s offset); the window is the measurement
       await page.waitForTimeout(300);
       await page.evaluate(() => performance.mark('ws-replay'));
       await setHidden(page, false);
@@ -499,6 +501,7 @@ for (const s of SCENARIOS)
       await page
         .locator('[data-testid="weather-scene"][data-motion="rest"]')
         .waitFor({ timeout: 30_000 });
+      // fixed wait on purpose: the scene runs on wall-clock time (rest/run phases, 61 s offset); the window is the measurement
       await page.waitForTimeout(6500);
     });
     // WS_TRACE=1: the raw trace (Chrome trace event format, opens in DevTools → Performance).
@@ -555,9 +558,11 @@ for (const s of SCENARIOS)
     await page
       .locator('[data-testid="weather-scene"][data-motion="run"]')
       .waitFor({ timeout: 30_000 });
+    // fixed wait on purpose: the scene runs on wall-clock time (rest/run phases, 61 s offset); the window is the measurement
     await page.waitForTimeout(1000);
     const runningBefore = await animationStates(page);
     await setHidden(page, true);
+    // fixed wait on purpose: the scene runs on wall-clock time (rest/run phases, 61 s offset); the window is the measurement
     await page.waitForTimeout(500);
     const hidden = {
       before: runningBefore,
@@ -565,14 +570,17 @@ for (const s of SCENARIOS)
       paused: await page.getAttribute('[data-testid="weather-scene"]', 'data-paused'),
     };
     await setHidden(page, false);
+    // fixed wait on purpose: the scene runs on wall-clock time (rest/run phases, 61 s offset); the window is the measurement
     await page.waitForTimeout(300);
     const shown = await animationStates(page);
     await page
       .locator('[data-testid="weather-scene"][data-motion="rest"]')
       .waitFor({ timeout: 30_000 });
+    // fixed wait on purpose: the scene runs on wall-clock time (rest/run phases, 61 s offset); the window is the measurement
     await page.waitForTimeout(500);
     const afterRest = await animationStates(page);
     await setHidden(page, true);
+    // fixed wait on purpose: the scene runs on wall-clock time (rest/run phases, 61 s offset); the window is the measurement
     await page.waitForTimeout(300);
     result.hidden = {
       ...hidden,
@@ -595,25 +603,31 @@ for (const s of SCENARIOS)
       layouts: b.LayoutCount! - a.LayoutCount!,
       styleRecalcs: b.RecalcStyleCount! - a.RecalcStyleCount!,
     });
+    // fixed wait on purpose: the scene runs on wall-clock time (rest/run phases, 61 s offset); the window is the measurement
     await page.waitForTimeout(2000);
     await setHidden(page, true);
     await page.evaluate(() => {
       (globalThis as unknown as { __wsOffset: number }).__wsOffset += 61_000;
     });
+    // fixed wait on purpose: the scene runs on wall-clock time (rest/run phases, 61 s offset); the window is the measurement
     await page.waitForTimeout(300);
     await setHidden(page, false);
     await page
       .locator('[data-testid="weather-scene"][data-motion="run"]')
       .waitFor({ timeout: 10_000 });
+    // fixed wait on purpose: the scene runs on wall-clock time (rest/run phases, 61 s offset); the window is the measurement
     await page.waitForTimeout(1000);
     const r0 = await metric();
+    // fixed wait on purpose: the scene runs on wall-clock time (rest/run phases, 61 s offset); the window is the measurement
     await page.waitForTimeout(3900);
     const r1 = await metric();
     await page
       .locator('[data-testid="weather-scene"][data-motion="rest"]')
       .waitFor({ timeout: 30_000 });
+    // fixed wait on purpose: the scene runs on wall-clock time (rest/run phases, 61 s offset); the window is the measurement
     await page.waitForTimeout(1000);
     const q0 = await metric();
+    // fixed wait on purpose: the scene runs on wall-clock time (rest/run phases, 61 s offset); the window is the measurement
     await page.waitForTimeout(4000);
     const q1 = await metric();
     result.metricsNoTrace = { motionSec1to5: delta(r0, r1), rest4s: delta(q0, q1) };
@@ -625,6 +639,7 @@ for (const s of SCENARIOS)
       await page
         .locator('[data-testid="sky"] [data-testid="weather-scene"]')
         .waitFor({ timeout: 30_000 });
+      // fixed wait on purpose: the scene runs on wall-clock time (rest/run phases, 61 s offset); the window is the measurement
       await page.waitForTimeout(11_500);
       // The same return after a long absence as above: without motion there is no new round, so this window is
       // what the page itself does on coming back (the baseline of `replayMotionWindow`).
@@ -632,9 +647,11 @@ for (const s of SCENARIOS)
       await page.evaluate(() => {
         (globalThis as unknown as { __wsOffset: number }).__wsOffset += 61_000;
       });
+      // fixed wait on purpose: the scene runs on wall-clock time (rest/run phases, 61 s offset); the window is the measurement
       await page.waitForTimeout(300);
       await page.evaluate(() => performance.mark('ws-replay'));
       await setHidden(page, false);
+      // fixed wait on purpose: the scene runs on wall-clock time (rest/run phases, 61 s offset); the window is the measurement
       await page.waitForTimeout(6500);
     });
     const stillReplay = markTs(still.events, 'ws-replay');
@@ -656,6 +673,7 @@ for (const s of SCENARIOS)
     // 1, 3, 4 – the overview: porthole + widget, lazy after the first paint, shifts, idle main thread.
     await page.goto('/');
     await page.getByTestId('scene-porthole').first().waitFor({ timeout: 30_000 });
+    // fixed wait on purpose: the scene runs on wall-clock time (rest/run phases, 61 s offset); the window is the measurement
     await page.waitForTimeout(3000);
     const overviewNow = async () => ({
       portholes: await svgStats(page, '[data-testid="scene-porthole"] svg'),
@@ -681,6 +699,7 @@ for (const s of SCENARIOS)
     const idle = async () => {
       await cdp.send('Performance.enable');
       const m0 = await cdp.send('Performance.getMetrics');
+      // fixed wait on purpose: the scene runs on wall-clock time (rest/run phases, 61 s offset); the window is the measurement
       await page.waitForTimeout(5000);
       const m1 = await cdp.send('Performance.getMetrics');
       const td = (m: typeof m0) => m.metrics.find((x) => x.name === 'TaskDuration')!.value;
@@ -693,6 +712,7 @@ for (const s of SCENARIOS)
       await page.getByTestId('weather-widget').waitFor({ timeout: 30_000 });
       await page.goto('/');
       await page.getByTestId('weather-widget').waitFor({ timeout: 30_000 });
+      // fixed wait on purpose: the scene runs on wall-clock time (rest/run phases, 61 s offset); the window is the measurement
       await page.waitForTimeout(3000);
     }
     result.overview = {

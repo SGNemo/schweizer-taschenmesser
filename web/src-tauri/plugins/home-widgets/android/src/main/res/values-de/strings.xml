@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Home-screen widgets (German). Button labels stay around 10 characters; escape apostrophes (\'). -->
+<resources>
+    <string name="nemo_widget_quick_label">Nemo: Schnellzugriff</string>
+    <string name="nemo_widget_quick_description">Erfassen, Planer, Wetter und Suchen mit einem Tipp.</string>
+    <string name="nemo_widget_today_label">Nemo: Heute</string>
+    <string name="nemo_widget_today_description">Deine nächsten Einträge von heute. Aktualisiert sich, wenn Nemo offen war.</string>
+    <string name="nemo_widget_capture">Erfassen</string>
+    <string name="nemo_widget_planner">Planer</string>
+    <string name="nemo_widget_weather">Wetter</string>
+    <string name="nemo_widget_search">Suchen</string>
+    <string name="nemo_widget_today_heading">Heute</string>
+    <string name="nemo_widget_today_waiting">Öffne Nemo einmal, dann erscheint hier dein Tag.</string>
+    <string name="nemo_widget_weather_label">Nemo: Wetter</string>
+    <string name="nemo_widget_weather_description">Temperatur, Himmel und Regen an deinem Ort. Aktualisiert sich, wenn Nemo offen war.</string>
+    <string name="nemo_widget_weather_waiting">Öffne Nemo einmal, dann erscheint hier das Wetter.</string>
+    <string name="nemo_widget_calendar">Kalender</string>
+    <string name="nemo_widget_calendar_label">Nemo: Kalender</string>
+    <string name="nemo_widget_calendar_description">Deine nächsten Termine der kommenden Tage. Aktualisiert sich, wenn Nemo offen war.</string>
+    <string name="nemo_widget_calendar_waiting">Öffne Nemo einmal, dann erscheinen hier deine Termine.</string>
+    <string name="nemo_widget_mail">Posteingang</string>
+    <string name="nemo_widget_mail_label">Nemo: E-Mail</string>
+    <string name="nemo_widget_mail_description">Wie viele E-Mails ungelesen sind – nie Absender oder Betreff.</string>
+    <string name="nemo_widget_mail_waiting">Öffne Nemo einmal</string>
+    <string name="nemo_widget_chat_label">Nemo: KI-Chat</string>
+    <string name="nemo_widget_chat_description">Startet mit einem Tipp einen neuen Chat.</string>
+    <string name="nemo_widget_chat_ask">Nemo fragen</string>
+</resources>

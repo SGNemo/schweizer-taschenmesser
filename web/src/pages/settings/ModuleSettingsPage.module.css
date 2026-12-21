@@ -15,17 +15,11 @@
   background: color-mix(in srgb, var(--module-color) 18%, var(--surface));
   color: var(--text);
 }
-.headText {
+/* Einstellungen → Module: the groups of rows (the tool page's look), then the link to the library. */
+.list {
   display: flex;
   flex-direction: column;
   min-width: 0;
-  flex: 1;
-}
-.listHint,
-.listDesc {
-  margin: 0;
-  color: var(--text-3);
-  font-size: var(--text-meta);
 }
 .libraryLink {
   display: inline-flex;
@@ -55,54 +49,20 @@
 .foldBody {
   padding: 0 var(--space-4) var(--space-3);
 }
-.listTitle {
-  margin: 0 0 var(--space-1);
-  font-size: var(--text-lg);
-  font-weight: var(--weight-semibold);
-}
-/* The modules are the rows of one raised surface (`ListSurface`, Identity 4.0): no frame, a hairline between the
-   rows, the hue in the plate alone. One column on every width: a list to read down, not a wall of tiles. */
-/* The gap above the list is the hint's (the surface sets its own margin; two modules would race for it). */
-.listHint {
-  margin-bottom: var(--space-3);
-}
-/* One line per module on the desktop (44 px: plate, name, its state at the end); on a narrow column the state goes
-   under the name. */
-.listLink {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  min-height: var(--touch);
-  padding: var(--space-hair) var(--space-1);
-  border-radius: var(--radius-sm);
-  color: var(--text);
-  text-decoration: none;
-}
-.listLink:hover {
-  background: var(--surface-2);
-}
-.listLink .headText {
-  flex-direction: row;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: var(--space-3);
-}
-@container page (max-width: 36rem) {
-  .listLink {
-    padding-block: var(--space-2);
-  }
-  .listLink .headText {
-    flex-direction: column;
-    align-items: stretch;
-    gap: 0;
-  }
-}
-.listName {
-  font-weight: var(--weight-medium);
-}
 /* The one link of a "not found" state: 44 px to hit. */
 .emptyLink {
   display: inline-flex;
   align-items: center;
   min-height: var(--touch);
+}
+
+/* The row action of the module list: a quiet text link, no frame. */
+.rowLink {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--touch);
+  padding: 0 var(--space-2);
+  color: var(--text);
+  text-decoration: underline;
 }

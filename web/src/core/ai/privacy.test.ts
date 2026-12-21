@@ -16,12 +16,14 @@ import { setPlatform } from '@/core/platform';
 import { createFakeLocalModel } from '@/core/platform/fakeLocalModel';
 import { createWebPlatform } from '@/core/platform/web';
 import { setNow } from '@/core/time/now';
-import { buildAttachment, contextModules, MAX_TOKENS_LOCAL_CONTEXT } from '@/modules/chat/context';
+import { contextModules, MAX_TOKENS_LOCAL_CONTEXT } from '@/modules/chat/context';
 import {
   addQuestion,
   chooseProvider,
   dropLastAnswer,
   generateReply,
+  messagesOf,
+  resumeReply,
   summarizeToNewChat,
 } from '@/modules/chat/engine';
 import { CONTEXT_NOT_REPEATED } from '@/modules/chat/logic';
@@ -29,6 +31,8 @@ import { messageRepo, profileRepo, threadRepo } from '@/modules/chat/repo';
 import { PLAN_INSTRUCTIONS } from '@/modules/planner/chatContext';
 import plannerManifest from '@/modules/planner/manifest';
 import { assignmentRepo, dayRepo, itemRepo } from '@/modules/planner/repo';
+import { DATA_HEADER, DECLINED } from './access/loop';
+import { chatContextBudget } from './access/visible';
 import { ask } from './assistant';
 import type { AiProvider, CompletionRequest } from './providers/types';
 import { createProviderFor, entryFromPreset, type ProviderEntry } from './config';
@@ -272,7 +276,8 @@ describe.each(CASES)('$name', ({ preset, patch, answer, keyHeader }) => {
       const { body } = sent[0]!;
       expect(body).toContain(QUESTION);
       expect(body).toContain('propose_actions');
-      expect(body).not.toMatch(/planner/);
+      // The `module_context` tool's fixed description names the planner as an example (weather is visible): no data.
+      expect(body.replaceAll("(e.g. the planner's next days)", '')).not.toMatch(/planner/);
       for (const secret of [...DATA, ...PLANNER_DATA]) expect(body, secret).not.toContain(secret);
     },
   );
@@ -357,15 +362,13 @@ describe('pin (4): the planner in a chat is an opt-in per chat, shown text, no e
       .filter((id) => id !== 'planner');
   /** Planner text is recognisable by its own format lines. */
   const PLAN_SHAPE = /frei: \d+ Min|Heute: \w+ \d{4}-|Noch offen:|Nächste Wochen:/;
+  /** The planner's own chat text within its engine's budget (what a question once took along, or a lookup returns). */
   const planAttached = async (options: string[], engine: 'local' | 'router') => {
-    const attachment = await buildAttachment('Plane meine Woche', ['planner'], {
-      manifests: [...visibleManifests],
-      known: visibleManifests,
-      today: TODAY,
-      engine,
-      options: { planner: options },
-    });
-    return attachment!.text;
+    const source = (await loadChatContext(plannerManifest))!;
+    const budget = chatContextBudget(engine);
+    const built = await source.build({ today: TODAY, options, budget, visible: ['planner'] });
+    const text = built!.text.trim();
+    return text.length > budget ? `${text.slice(0, budget)} …` : text;
   };
   const newThread = (engine: 'local' | 'router', contextModulesOf: string[]) =>
     threadRepo.create({
@@ -386,10 +389,14 @@ describe('pin (4): the planner in a chat is an opt-in per chat, shown text, no e
     await useLocalModel.getState().refresh();
   });
 
-  async function useFakeLocal() {
+  /** The chat's local model: its grammar-bound pick step names `pick` (default `none`), its answer is fixed. */
+  /** A distinct string only the fake local answer carries (built on looked-up data). */
+  const LOCAL_ANSWER_SECRET = 'Lokalgeheimnis Kranichfeder-7';
+
+  async function useFakeLocal(pick = 'none', answer = 'Das weiß ich nicht.') {
     const fake = createFakeLocalModel({
       models: [{ file: MODEL.file, bytes: MODEL.bytes }],
-      answer: () => 'Das weiß ich nicht.',
+      answer: (r) => (r.grammar ? JSON.stringify({ module: pick }) : answer),
     });
     setPlatform({ ...createWebPlatform(), localModel: fake });
     writeLocalPrefs({ file: MODEL.file, first: true, autoLoad: true, gpu: true });
@@ -404,27 +411,22 @@ describe('pin (4): the planner in a chat is an opt-in per chat, shown text, no e
     const allowed = NO_PLANNER();
     expect(allowed).not.toContain('planner');
     const thread = await newThread('local', allowed);
+    // Even switches stored for the planner open nothing while it is not visible.
+    await threadRepo.update(thread.id, { contextOptions: { planner: ['blockers', 'notes'] } });
     const question = 'Was steht diese Woche im Plan und was blockt den Donnerstag?';
-    const attachment = await buildAttachment(question, allowed, {
-      manifests: [...visibleManifests],
-      known: visibleManifests,
-      today: TODAY,
-      engine: 'local',
-      // Even switches stored for the planner open nothing while it is not attached.
-      options: { planner: ['blockers', 'notes'] },
-    });
-    for (const secret of PLANNER_DATA) expect(attachment?.text ?? '', secret).not.toContain(secret);
-    expect(attachment?.text ?? '').not.toMatch(PLAN_SHAPE);
-    await addQuestion(thread.id, question, attachment?.text);
+    await addQuestion(thread.id, question);
     const local = await generateReply(thread.id, {});
     expect(local.ok).toBe(true);
-    expect(fake.requests).toHaveLength(1);
-    const prompt = fake.requests[0]!.prompt;
-    for (const secret of [...DATA, ...PLANNER_DATA]) expect(prompt, secret).not.toContain(secret);
-    expect(prompt).not.toMatch(/planner/);
-    expect(prompt).not.toMatch(PLAN_SHAPE);
-    expect(prompt).not.toContain(PLAN_INSTRUCTIONS);
-    expect(fake.requests[0]!.maxTokens).not.toBe(MAX_TOKENS_LOCAL_CONTEXT);
+    // The local flow: the pick step (the visible modules' index, no planner) and one answer.
+    const answers = fake.requests.filter((r) => !r.grammar);
+    expect(answers).toHaveLength(1);
+    for (const { prompt } of fake.requests) {
+      for (const secret of [...DATA, ...PLANNER_DATA]) expect(prompt, secret).not.toContain(secret);
+      expect(prompt).not.toMatch(/planner/);
+      expect(prompt).not.toMatch(PLAN_SHAPE);
+      expect(prompt).not.toContain(PLAN_INSTRUCTIONS);
+    }
+    expect(answers[0]!.maxTokens).not.toBe(MAX_TOKENS_LOCAL_CONTEXT);
 
     // The same chat, switched to the router: every adapter gets the conversation and nothing else.
     await threadRepo.update(thread.id, { engine: 'router' });
@@ -442,7 +444,8 @@ describe('pin (4): the planner in a chat is an opt-in per chat, shown text, no e
       expect(sent, c.name).toHaveLength(1);
       const { body } = sent[0]!;
       expect(body).toContain('Und morgen?');
-      expect(body).not.toMatch(/planner/);
+      // The `module_context` tool's fixed description names the planner as an example (weather is visible): no data.
+      expect(body.replaceAll("(e.g. the planner's next days)", '')).not.toMatch(/planner/);
       expect(body, c.name).not.toMatch(PLAN_SHAPE);
       expect(body, c.name).not.toContain(JSON.stringify(PLAN_INSTRUCTIONS).slice(1, -1));
       for (const secret of [...DATA, ...PLANNER_DATA])
@@ -450,7 +453,10 @@ describe('pin (4): the planner in a chat is an opt-in per chat, shown text, no e
     }
   });
 
-  it('(b) with the planner attached the text is in the user message only; blocker labels and day notes only with their switches', async () => {
+  /** The model asks the planner once (`module_context`), then answers in prose. */
+  const PLANNER_CALL = { name: 'module_context', input: { module: 'planner' } };
+
+  it('(b) with the planner visible its text reaches the router only after approve said yes, in the quoted data block of a user turn, never in system; blocker labels and day notes only with their switches', async () => {
     const [off, on] = [
       await planAttached([], 'router'),
       await planAttached(['blockers', 'notes'], 'router'),
@@ -464,86 +470,194 @@ describe('pin (4): the planner in a chat is an opt-in per chat, shown text, no e
     const only = await planAttached(['blockers'], 'router');
     expect(only).toContain('Zahnarzt Dr. Fuchsbauer');
     expect(only).not.toContain('Nachmittags Werkstatt aufräumen');
-
-    // Cloud: a recording provider shows what is system and what is user.
-    await enableModule(plannerManifest);
-    const seen: CompletionRequest[] = [];
-    const recorder: AiProvider = {
-      id: 'router',
-      model: 'm',
-      async complete(req) {
-        seen.push(req);
-        return {
-          toolCalls: [],
-          text: 'ok',
-          usage: { inputTokens: 1, outputTokens: 1 },
-          model: 'm',
-          providerId: 'p1',
-          costUsd: 0,
-        };
-      },
-    };
-    const cloud = await newThread('router', ['planner']);
-    await chooseProvider(cloud.id, { id: 'p1', label: 'P1' });
-    await addQuestion(cloud.id, 'Plane meine Woche', off, 'router');
-    expect((await generateReply(cloud.id, { provider: recorder })).ok).toBe(true);
-    const req = seen[0]!;
-    expect(req.user).toContain(off);
-    expect(req.system).toContain(PLAN_INSTRUCTIONS); // instructions only, no data
-    expect(req.system.replace(PLAN_INSTRUCTIONS, '')).not.toMatch(PLAN_SHAPE);
-    for (const secret of PLANNER_DATA) expect(req.system, secret).not.toContain(secret);
-    expect(req.user).not.toContain('Zahnarzt Dr. Fuchsbauer');
-    expect(req.user).not.toContain('Nachmittags Werkstatt aufräumen');
-    expect(req.history ?? []).toEqual([]);
-    expect(req.tools).toEqual([]);
-
-    // Local: the text is in the prompt once (the person's message), and the switches hold there too.
-    const fake = await useFakeLocal();
-    const local = await newThread('local', ['planner']);
-    await addQuestion(local.id, 'Plane meine Woche', await planAttached([], 'local'));
-    expect((await generateReply(local.id, {})).ok).toBe(true);
-    const prompt = fake.requests[0]!.prompt;
     const firstLine = off.split('\n')[0]!;
-    expect(prompt.split(firstLine)).toHaveLength(2);
-    expect(prompt).not.toContain('Zahnarzt Dr. Fuchsbauer');
-    expect(prompt).not.toContain('Nachmittags Werkstatt aufräumen');
-    expect(fake.requests[0]!.maxTokens).toBe(MAX_TOKENS_LOCAL_CONTEXT);
+
+    // Cloud: a recording provider shows what is system and what is user, and when approve was asked.
+    await enableModule(plannerManifest);
+    const run = async (options: string[] | undefined, answer: boolean) => {
+      const seen: CompletionRequest[] = [];
+      const asked: number[] = [];
+      const recorder: AiProvider = {
+        id: 'router',
+        model: 'm',
+        async complete(req) {
+          seen.push(req);
+          return {
+            toolCalls: seen.length === 1 ? [PLANNER_CALL] : [],
+            text: seen.length === 1 ? '' : 'ok',
+            usage: { inputTokens: 1, outputTokens: 1 },
+            model: 'm',
+            providerId: 'p1',
+            costUsd: 0,
+          };
+        },
+      };
+      await db.table('chat_message').clear();
+      const cloud = await newThread('router', ['planner']);
+      if (options) await threadRepo.update(cloud.id, { contextOptions: { planner: options } });
+      await chooseProvider(cloud.id, { id: 'p1', label: 'P1' });
+      // Data attached to the question never goes to the router: the layer looks it up.
+      await addQuestion(cloud.id, 'Plane meine Woche', off, 'router');
+      const res = await generateReply(cloud.id, {
+        provider: recorder,
+        approve: (round) => {
+          asked.push(seen.length);
+          expect(round.lookups.map((l) => l.text).join('\n')).toContain(firstLine);
+          return Promise.resolve(answer);
+        },
+      });
+      expect(res.ok).toBe(true);
+      return { seen, asked };
+    };
+
+    const sent = await run(undefined, true);
+    expect(sent.seen).toHaveLength(2);
+    // Asked once, after the first request (the model's call) and before the second one.
+    expect(sent.asked).toEqual([1]);
+    const [first, second] = sent.seen as [CompletionRequest, CompletionRequest];
+    // Before the person said yes nothing of the plan went out (the attached copy neither).
+    for (const req of [first]) {
+      const all = JSON.stringify([req.system, req.history ?? [], req.user]);
+      expect(all).not.toContain(firstLine);
+      expect(all.replace(JSON.stringify(PLAN_INSTRUCTIONS).slice(1, -1), '')).not.toMatch(
+        PLAN_SHAPE,
+      );
+    }
+    expect(first.tools.map((t) => t.name)).toContain('module_context');
+    // After approve: in the quoted data block of the user turn only, never in system or an earlier turn.
+    expect(second.user.startsWith(DATA_HEADER)).toBe(true);
+    expect(second.user).toContain(firstLine);
+    expect(second.system).toContain(PLAN_INSTRUCTIONS); // instructions only, no data
+    expect(second.system.replace(PLAN_INSTRUCTIONS, '')).not.toMatch(PLAN_SHAPE);
+    expect(second.system).not.toContain(firstLine);
+    for (const turn of second.history ?? []) expect(turn.content).not.toContain(firstLine);
+    for (const secret of PLANNER_DATA) {
+      expect(first.system, secret).not.toContain(secret);
+      expect(second.system, secret).not.toContain(secret);
+    }
+    expect(second.user).not.toContain('Zahnarzt Dr. Fuchsbauer');
+    expect(second.user).not.toContain('Nachmittags Werkstatt aufräumen');
+
+    // Declined: nothing of the plan ever goes, the model only hears „declined“.
+    const declined = await run(undefined, false);
+    expect(declined.asked).toEqual([1]);
+    expect(declined.seen).toHaveLength(2);
+    expect(declined.seen[1]!.user).toBe(DECLINED);
+    for (const req of declined.seen) {
+      const all = JSON.stringify([req.system, req.history ?? [], req.user]);
+      expect(all).not.toContain(firstLine);
+      for (const secret of PLANNER_DATA) expect(all, secret).not.toContain(secret);
+    }
+
+    // The switches hold for the lookup too: blocker labels and day notes only when switched on.
+    const withSwitches = await run(['blockers', 'notes'], true);
+    expect(withSwitches.seen[1]!.user).toContain('Zahnarzt Dr. Fuchsbauer');
+    expect(withSwitches.seen[1]!.user).toContain('Nachmittags Werkstatt aufräumen');
+    expect(withSwitches.seen[1]!.system).not.toContain('Zahnarzt Dr. Fuchsbauer');
+    expect(withSwitches.seen[1]!.system).not.toContain('Nachmittags Werkstatt aufräumen');
+
+    // Local: the looked-up text is in the answer prompt once (its quoted data block), and the switches hold there too.
+    const fake = await useFakeLocal('planner');
+    const local = await newThread('local', ['planner']);
+    await addQuestion(local.id, 'Plane meine Woche');
+    expect((await generateReply(local.id, {})).ok).toBe(true);
+    const answer = fake.requests.find((r) => !r.grammar)!;
+    expect(answer.prompt.split(firstLine)).toHaveLength(2);
+    expect(answer.prompt.indexOf(firstLine)).toBeGreaterThan(answer.prompt.indexOf(DATA_HEADER));
+    for (const { prompt } of fake.requests) {
+      expect(prompt).not.toContain('Zahnarzt Dr. Fuchsbauer');
+      expect(prompt).not.toContain('Nachmittags Werkstatt aufräumen');
+    }
+    expect(answer.maxTokens).toBe(MAX_TOKENS_LOCAL_CONTEXT);
   });
 
-  it('(b) every router adapter gets the planner text in its body, never the blocker or the note while the switches are off', async () => {
+  /** A recording fetch whose answers come one by one (the last one repeats). */
+  function recordingSeq(answers: (() => unknown)[]) {
+    const sent: Sent[] = [];
+    const fetchFn = (async (input: RequestInfo | URL, init?: RequestInit) => {
+      sent.push({ url: String(input), headers: {}, body: String(init?.body ?? '') });
+      const answer = answers[Math.min(sent.length - 1, answers.length - 1)]!;
+      return new Response(JSON.stringify(answer()), {
+        status: 200,
+        headers: { 'content-type': 'application/json' },
+      });
+    }) as typeof fetch;
+    return { sent, fetchFn };
+  }
+
+  it('(b) every router adapter gets the planner text only in the user message after approve, never the blocker or the note while the switches are off, and not at all when approve says no', async () => {
+    await enableModule(plannerManifest);
     const text = await planAttached([], 'router');
     const escaped = JSON.stringify(text.split('\n')[0]!).slice(1, -1);
+    const header = JSON.stringify(DATA_HEADER).slice(1, -1);
     for (const c of CASES) {
-      const { sent, fetchFn } = recording(textAnswer(c.answer));
-      const e: ProviderEntry = { ...entryFromPreset(c.preset), ...c.patch, keySet: true };
-      const provider = createRouter({
-        members: [{ entry: e, provider: createProviderFor(e, KEY, fetchFn) }],
-      });
-      await db.table('chat_message').clear();
-      const thread = await newThread('router', ['planner']);
-      await chooseProvider(thread.id, { id: e.id, label: e.label });
-      await addQuestion(thread.id, 'Plane meine Woche', text, 'router');
-      expect((await generateReply(thread.id, { provider })).ok, c.name).toBe(true);
-      const { body } = sent[0]!;
-      expect(body, c.name).toContain(escaped);
-      for (const secret of [...DATA, 'Zahnarzt Dr. Fuchsbauer', 'Nachmittags Werkstatt aufräumen'])
-        expect(body, `${c.name}: ${secret}`).not.toContain(secret);
+      for (const answer of [true, false]) {
+        const { sent, fetchFn } = recordingSeq([
+          () => c.answer(PLANNER_CALL),
+          textAnswer(c.answer),
+        ]);
+        const e: ProviderEntry = { ...entryFromPreset(c.preset), ...c.patch, keySet: true };
+        const provider = createRouter({
+          members: [{ entry: e, provider: createProviderFor(e, KEY, fetchFn) }],
+        });
+        await db.table('chat_message').clear();
+        const thread = await newThread('router', ['planner']);
+        await chooseProvider(thread.id, { id: e.id, label: e.label });
+        // The copy attached to the question is never what goes: only the looked-up round after approve.
+        await addQuestion(thread.id, 'Plane meine Woche', text, 'router');
+        let askedAt = -1;
+        const res = await generateReply(thread.id, {
+          provider,
+          approve: () => {
+            askedAt = sent.length;
+            return Promise.resolve(answer);
+          },
+        });
+        const name = `${c.name} ${answer ? 'approved' : 'declined'}`;
+        expect(res.ok, name).toBe(true);
+        expect(askedAt, name).toBe(1);
+        expect(sent, name).toHaveLength(2);
+        expect(sent[0]!.body, name).not.toContain(escaped);
+        if (answer) {
+          // Once, inside the quoted data block of the last user message.
+          expect(sent[1]!.body.split(escaped), name).toHaveLength(2);
+          const at = sent[1]!.body.indexOf(escaped);
+          const block = sent[1]!.body.lastIndexOf(header, at);
+          expect(block, name).toBeGreaterThan(-1);
+          expect(sent[1]!.body.indexOf(header, block + 1), name).toBe(-1);
+        } else {
+          // The model only hears „declined“ (the access prompt names the header, no data block follows).
+          expect(sent[1]!.body, name).not.toContain(escaped);
+          expect(sent[1]!.body, name).toContain(DECLINED);
+        }
+        for (const body of sent.map((x) => x.body))
+          for (const secret of [
+            ...DATA,
+            'Zahnarzt Dr. Fuchsbauer',
+            'Nachmittags Werkstatt aufräumen',
+          ])
+            expect(body, `${name}: ${secret}`).not.toContain(secret);
+      }
     }
   });
 
   it('(e) data attached to an earlier question on the local engine is never re-sent: not to any router adapter, not in a summary', async () => {
     // The planner stays attached, so its answer-format instructions go along; its day lines and data never do.
     const DAY_LINES = /frei: \d+ Min|Heute: \w+ \d{4}-/;
-    const fake = await useFakeLocal();
+    // The local answer built on the looked-up data quotes it: that answer must not reach the router either.
+    const fake = await useFakeLocal('planner', `Dein Plan: ${LOCAL_ANSWER_SECRET}`);
     const text = await planAttached(['blockers', 'notes'], 'local');
     // The fixture really reaches the text (else the absence checks below would prove nothing).
     expect(text).toContain('Zahnarzt Dr. Fuchsbauer');
     expect(text).toContain('Nachmittags Werkstatt aufräumen');
     const thread = await newThread('local', ['planner']);
+    await threadRepo.update(thread.id, { contextOptions: { planner: ['blockers', 'notes'] } });
+    // An older question carries its attached copy; the local answer looks the planner up itself.
     await addQuestion(thread.id, 'Plane meine Woche', text);
     expect((await generateReply(thread.id, {})).ok).toBe(true);
-    // The local engine did get it (the preview the person confirmed was for that engine).
-    expect(fake.requests[0]!.prompt).toContain('Zahnarzt Dr. Fuchsbauer');
+    // The local engine did get it (looked up on the device).
+    expect(fake.requests.find((r) => !r.grammar)!.prompt).toContain('Zahnarzt Dr. Fuchsbauer');
+    expect((await messagesOf(thread.id)).at(-1)!.content).toContain(LOCAL_ANSWER_SECRET);
 
     await threadRepo.update(thread.id, { engine: 'router' });
     for (const c of CASES) {
@@ -559,7 +673,7 @@ describe('pin (4): the planner in a chat is an opt-in per chat, shown text, no e
       expect(body, c.name).toContain('Und morgen?');
       expect(body, c.name).toContain(CONTEXT_NOT_REPEATED.slice(0, 20));
       expect(body, c.name).not.toMatch(DAY_LINES);
-      for (const secret of [...DATA, ...PLANNER_DATA])
+      for (const secret of [...DATA, ...PLANNER_DATA, LOCAL_ANSWER_SECRET])
         expect(body, `${c.name}: ${secret}`).not.toContain(secret);
     }
 
@@ -574,7 +688,7 @@ describe('pin (4): the planner in a chat is an opt-in per chat, shown text, no e
     await summarizeToNewChat(thread.id, { provider });
     expect(sent).toHaveLength(1);
     expect(sent[0]!.body).not.toMatch(DAY_LINES);
-    for (const secret of [...DATA, ...PLANNER_DATA])
+    for (const secret of [...DATA, ...PLANNER_DATA, LOCAL_ANSWER_SECRET])
       expect(sent[0]!.body, secret).not.toContain(secret);
   });
 
@@ -596,14 +710,16 @@ describe('pin (4): the planner in a chat is an opt-in per chat, shown text, no e
 
   it('(f) data previewed for the LOCAL engine never reaches a router adapter later: not on regenerate, not on retry, not in a summary', async () => {
     const DAY_LINES = /frei: \d+ Min|Heute: \w+ \d{4}-/;
-    const fake = await useFakeLocal();
+    const fake = await useFakeLocal('planner', `Dein Plan: ${LOCAL_ANSWER_SECRET}`);
     const text = await planAttached(['blockers', 'notes'], 'local');
     expect(text).toContain('Zahnarzt Dr. Fuchsbauer');
     const thread = await newThread('local', ['planner']);
-    // The preview named the local engine: this is what the chat stores.
+    await threadRepo.update(thread.id, { contextOptions: { planner: ['blockers', 'notes'] } });
+    // An older question whose preview named the local engine: this is what the chat stores.
     await addQuestion(thread.id, 'Plane meine Woche', text, 'local');
     expect((await generateReply(thread.id, {})).ok).toBe(true);
-    expect(fake.requests[0]!.prompt).toContain('Zahnarzt Dr. Fuchsbauer');
+    expect(fake.requests.find((r) => !r.grammar)!.prompt).toContain('Zahnarzt Dr. Fuchsbauer');
+    expect((await messagesOf(thread.id)).at(-1)!.content).toContain(LOCAL_ANSWER_SECRET);
 
     await threadRepo.update(thread.id, { engine: 'router' });
     for (const c of CASES) {
@@ -619,7 +735,7 @@ describe('pin (4): the planner in a chat is an opt-in per chat, shown text, no e
         const { body } = sent[0]!;
         expect(body, `${c.name} ${round}`).toContain('Plane meine Woche');
         expect(body, `${c.name} ${round}`).not.toMatch(DAY_LINES);
-        for (const secret of [...DATA, ...PLANNER_DATA])
+        for (const secret of [...DATA, ...PLANNER_DATA, LOCAL_ANSWER_SECRET])
           expect(body, `${c.name} ${round}: ${secret}`).not.toContain(secret);
       }
     }
@@ -629,7 +745,7 @@ describe('pin (4): the planner in a chat is an opt-in per chat, shown text, no e
     );
     expect(sent).toHaveLength(1);
     expect(sent[0]!.body).not.toMatch(DAY_LINES);
-    for (const secret of [...DATA, ...PLANNER_DATA])
+    for (const secret of [...DATA, ...PLANNER_DATA, LOCAL_ANSWER_SECRET])
       expect(sent[0]!.body, secret).not.toContain(secret);
   });
 
@@ -649,29 +765,58 @@ describe('pin (4): the planner in a chat is an opt-in per chat, shown text, no e
     }
   });
 
-  it('(f) previewed for the router and sent there: the data is in the last user turn only', async () => {
-    const text = await planAttached([], 'router');
+  it('(f) a round previewed for the router and approved goes to the router, in the last user turn only; declined or previewed for local it never does', async () => {
+    await enableModule(plannerManifest);
+    const text = (await planAttached([], 'router')).slice(0, 2000);
     const escaped = JSON.stringify(text.split('\n')[0]!).slice(1, -1);
+    const pending = (engine: 'local' | 'router') => ({
+      engine,
+      turn: 'Nachschlagen: module_context {"module":"planner"}',
+      round: 1,
+      lookups: [{ round: 1, tool: 'module_context', modules: ['planner'], text, sent: false }],
+    });
     for (const c of CASES) {
-      await db.table('chat_message').clear();
-      const thread = await newThread('router', ['planner']);
-      // Distinct times: the order of the turns is by time.
-      const t0 = Date.now();
-      setNow(() => t0);
-      await addQuestion(thread.id, 'Frühere Frage', 'FRUEHERE-DATEN-XYZ', 'router');
-      setNow(() => t0 + 1000);
-      await messageRepo.create({ threadId: thread.id, role: 'assistant', content: 'Antwort 1' });
-      setNow(() => t0 + 2000);
-      await addQuestion(thread.id, 'Plane meine Woche', text, 'router');
-      const sent = await routerRun(thread.id, c, async (provider) =>
-        expect((await generateReply(thread.id, { provider })).ok, c.name).toBe(true),
-      );
-      const { body } = sent[0]!;
-      expect(body, c.name).toContain(escaped);
-      expect(body, c.name).toContain(CONTEXT_NOT_REPEATED.slice(0, 20));
-      expect(body, c.name).not.toContain('FRUEHERE-DATEN-XYZ');
-      // Once: the earlier question keeps its marker, only the last carries the data.
-      expect(body.split(escaped), c.name).toHaveLength(2);
+      for (const [engine, send] of [
+        ['router', true],
+        ['router', false],
+        ['local', true],
+      ] as const) {
+        const name = `${c.name} ${engine} ${send ? 'send' : 'declined'}`;
+        await db.table('chat_message').clear();
+        const thread = await newThread('router', ['planner']);
+        // Distinct times: the order of the turns is by time.
+        const t0 = Date.now();
+        setNow(() => t0);
+        await addQuestion(thread.id, 'Frühere Frage', 'FRUEHERE-DATEN-XYZ', 'router');
+        setNow(() => t0 + 1000);
+        await messageRepo.create({ threadId: thread.id, role: 'assistant', content: 'Antwort 1' });
+        setNow(() => t0 + 2000);
+        const q = await addQuestion(thread.id, 'Plane meine Woche');
+        await messageRepo.update(q.id, { pendingRound: pending(engine) });
+        const sent = await routerRun(thread.id, c, (provider) =>
+          resumeReply(thread.id, send, { provider }),
+        );
+        if (engine === 'local') {
+          // Shown for another engine: nothing goes anywhere, the round is dropped.
+          expect(sent, name).toHaveLength(0);
+          expect((await messageRepo.get(q.id))?.pendingRound, name).toBeUndefined();
+          continue;
+        }
+        expect(sent, name).toHaveLength(1);
+        const { body } = sent[0]!;
+        expect(body, name).not.toContain('FRUEHERE-DATEN-XYZ');
+        expect(body, name).toContain(CONTEXT_NOT_REPEATED.slice(0, 20));
+        if (send) {
+          // Once: in the round's own user turn (the quoted data block), nowhere else.
+          expect(body.split(escaped), name).toHaveLength(2);
+          expect(body.indexOf(JSON.stringify(DATA_HEADER).slice(1, -1)), name).toBeLessThan(
+            body.indexOf(escaped),
+          );
+        } else {
+          expect(body, name).not.toContain(escaped);
+          expect(body, name).toContain(DECLINED);
+        }
+      }
     }
   });
 
@@ -705,13 +850,6 @@ describe('pin (4): the planner in a chat is an opt-in per chat, shown text, no e
     expect(chatContextManifests([lying, plannerManifest]).map((m) => m.id)).toEqual(['planner']);
     expect(contextModules([lying]).map((m) => m.id)).not.toContain('accounts');
     expect(await loadChatContext(lying)).toBeUndefined();
-    const attachment = await buildAttachment('Passwörter', ['accounts'], {
-      manifests: [lying],
-      known: [lying],
-      today: TODAY,
-      engine: 'router',
-    });
-    expect(attachment).toBeUndefined();
   });
 });
 

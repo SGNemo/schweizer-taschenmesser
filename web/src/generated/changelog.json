@@ -171,6 +171,246 @@
   },
   "versions": [
     {
+      "version": "1.2.0",
+      "date": "2026-12-21",
+      "entries": [
+        {
+          "type": "added",
+          "area": "app",
+          "breaking": false,
+          "highlight": false,
+          "de": "Android: zwei Startbildschirm-Widgets – „Schnellzugriff“ (Erfassen, Planer, Wetter, Suchen) und „Heute“ mit deinen nächsten Einträgen; Titel lassen sich ausblenden.",
+          "en": "Android: two home-screen widgets – 'Quick access' (capture, planner, weather, search) and 'Today' with your next entries; titles can be hidden."
+        },
+        {
+          "type": "added",
+          "area": "app",
+          "breaking": false,
+          "highlight": false,
+          "de": "Android: neue Startbildschirm-Widgets „Wetter“, „Kalender“ (nächste Termine), „E-Mail“ (nur Anzahl ungelesen) und „KI-Chat“ (neuer Chat mit einem Tipp).",
+          "en": "Android: new home-screen widgets 'Weather', 'Calendar' (next appointments), 'Email' (unread count only) and 'AI chat' (a new chat with one tap)."
+        },
+        {
+          "type": "changed",
+          "area": "ui",
+          "breaking": false,
+          "highlight": false,
+          "de": "Modul-Bibliothek: Module stehen jetzt als ruhige Liste mit Schalter rechts, wie in den Einstellungen; „Importieren“ liegt auf der Details-Seite des Moduls.",
+          "en": "Module library: modules now appear as a calm list with the switch on the right, as in Settings; “Import” is on the module's Details page."
+        },
+        {
+          "type": "added",
+          "area": "calendar",
+          "breaking": false,
+          "highlight": false,
+          "de": "Kalender: „Termine exportieren (.ics)“ im Menü „⋯“ speichert alle eigenen Termine mit Serien und Erinnerungen als Datei für jeden anderen Kalender.",
+          "en": "Calendar: „Export events (.ics)“ in the „⋯“ menu saves all your own events with series and reminders as a file for any other calendar."
+        },
+        {
+          "type": "fixed",
+          "area": "chat",
+          "breaking": false,
+          "highlight": false,
+          "de": "Chat: Eine Antwort nach Neuladen kennt wieder die Daten der ersten Runde; mehr Nachschlage-Karten bleiben sichtbar; die Aktionskarte lässt sich wieder bestätigen, wenn Schreiben wieder an ist.",
+          "en": "Chat: an answer finished after a reload knows the first round's data again; more lookup cards stay visible; the action card can be confirmed again once writing is back on."
+        },
+        {
+          "type": "added",
+          "area": "chat",
+          "breaking": false,
+          "highlight": false,
+          "de": "KI-Chat: Unter dem Nachrichtenfeld legst du pro Chat fest, welche Module die KI sehen darf (Standard: keine). Die KI schlägt dann selbst nach und zeigt, was sie gefunden hat.",
+          "en": "AI chat: under the message field you choose per chat which modules the AI may see (default: none). The AI then looks things up itself and shows what it found.",
+          "pr": 1698
+        },
+        {
+          "type": "added",
+          "area": "chat",
+          "breaking": false,
+          "highlight": false,
+          "de": "KI-Chat: Bevor etwas an einen Anbieter geht, siehst du es und entscheidest: Senden oder Nicht senden. Vorschläge für Einträge schreibt die KI erst nach deinem „Übernehmen“, mit Rückgängig.",
+          "en": "AI chat: before anything goes to a provider you see it and decide: Send or Don’t send. Suggested entries are only saved after you tap “Apply”, with undo.",
+          "pr": 1698
+        },
+        {
+          "type": "fixed",
+          "area": "chat",
+          "breaking": false,
+          "highlight": false,
+          "de": "KI-Chat mit lokalem Modell: Widersprüchliche Filter führen nicht mehr zu einer leeren Antwort, die Suche wird dann breiter.",
+          "en": "AI chat with the local model: contradicting filters no longer lead to an empty answer; the lookup reads broader instead."
+        },
+        {
+          "type": "changed",
+          "area": "chat",
+          "breaking": false,
+          "highlight": false,
+          "de": "KI-Chat mit lokalem Modell: Beim Nachschlagen sucht es nur noch nach Wörtern aus deiner Frage und erfindet keine Namen mehr.",
+          "en": "AI chat with the local model: when it looks something up, it only searches for words from your question and no longer makes up names."
+        },
+        {
+          "type": "changed",
+          "area": "chat",
+          "breaking": false,
+          "highlight": false,
+          "de": "KI-Chat mit lokalem Modell: Fragst du nach Einträgen, sucht es die Einträge selbst statt nur einer Anzahl und verwechselt Aufgaben nicht mehr mit Listen.",
+          "en": "AI chat with the local model: when you ask for entries, it looks up the entries rather than only a count and no longer mixes up tasks with lists."
+        },
+        {
+          "type": "fixed",
+          "area": "chat",
+          "breaking": false,
+          "highlight": false,
+          "de": "KI-Chat: Termine ohne eigene Art zählen beim Nachschlagen wieder als Termine; das lokale Modell sucht nach dem, was du nennst, und erfindet keine Filter.",
+          "en": "AI chat: appointments without a kind count as appointments again in lookups; the local model looks for what you name and invents no filters."
+        },
+        {
+          "type": "added",
+          "area": "chat",
+          "breaking": false,
+          "highlight": false,
+          "de": "KI-Chat: Mit dem lokalen Modell wird auch ein Auftrag, den die festen Regeln nicht lesen, zur Änderungskarte; geschrieben wird erst mit „Übernehmen“.",
+          "en": "AI chat: with the local model, an instruction the fixed rules cannot read also becomes a change card; nothing is written before \"Apply\"."
+        },
+        {
+          "type": "added",
+          "area": "chat",
+          "breaking": false,
+          "highlight": false,
+          "de": "KI-Chat mit lokalem Modell: Ein klarer Satz wie „Aufgabe Zahnarzt anrufen“ wird zur Aktionskarte; gespeichert wird erst mit „Übernehmen“.",
+          "en": "AI chat with the local model: a clear sentence such as “Aufgabe Zahnarzt anrufen” becomes an action card; nothing is saved before “Apply”."
+        },
+        {
+          "type": "added",
+          "area": "chat",
+          "breaking": false,
+          "highlight": false,
+          "de": "Chat: Wetter und Musik lassen sich als Kontext anhängen. Der Chat liest dann die auf dem Gerät gespeicherte Vorhersage bzw. was gerade läuft, nur das, was in der Verbindung eingeschaltet ist.",
+          "en": "Chat: weather and music can be attached as context. The chat then reads the forecast stored on the device or what is playing, only what is switched on for the connection."
+        },
+        {
+          "type": "changed",
+          "area": "sync",
+          "breaking": false,
+          "highlight": false,
+          "de": "Die Synchronisation im Heimnetz nutzt aktualisierte Bibliotheken; an der Bedienung ändert sich nichts.",
+          "en": "Home-network sync uses updated libraries; nothing changes in how you use it."
+        },
+        {
+          "type": "changed",
+          "area": "sync",
+          "breaking": false,
+          "highlight": false,
+          "de": "Der PC kündigt sich im Heimnetz mit einer aktualisierten Bibliothek an; gekoppelte Geräte finden ihn wie bisher.",
+          "en": "The PC announces itself on the home network with an updated library; paired devices find it as before."
+        },
+        {
+          "type": "security",
+          "area": "app",
+          "breaking": false,
+          "highlight": false,
+          "de": "Bibliotheken der App, der Desktop-Hülle und des Sync-Servers sind auf dem neuesten Stand, darunter mehrere Sicherheitskorrekturen.",
+          "en": "The app's, the desktop shell's and the sync server's libraries are up to date, including several security fixes."
+        },
+        {
+          "type": "changed",
+          "area": "app",
+          "breaking": false,
+          "highlight": false,
+          "de": "Prüfsummen für Downloads, Modelle, Austausch und Heimnetz-Sync nutzen eine aktualisierte Bibliothek; an der Bedienung ändert sich nichts.",
+          "en": "Checksums for downloads, models, device drop and home-network sync use an updated library; nothing changes in how you use it."
+        },
+        {
+          "type": "changed",
+          "area": "sync",
+          "breaking": false,
+          "highlight": false,
+          "de": "Die Verschlüsselung im Heimnetz nutzt aktualisierte Krypto-Bibliotheken; gekoppelte Geräte verbinden sich wie bisher.",
+          "en": "Home-network encryption uses updated crypto libraries; paired devices connect as before."
+        },
+        {
+          "type": "changed",
+          "area": "app",
+          "breaking": false,
+          "highlight": false,
+          "de": "Die Windows-App nutzt aktualisierte Systembibliotheken; an der Bedienung ändert sich nichts.",
+          "en": "The Windows app uses updated system libraries; nothing changes in how you use it."
+        },
+        {
+          "type": "changed",
+          "area": "settings",
+          "breaking": false,
+          "highlight": false,
+          "de": "Einstellungen: Module und Werkzeugkasten sehen jetzt gleich aus (eine Liste, Schalter rechts). Module lassen sich direkt dort ein- und ausschalten; „Einstellungen“ führt zur Modulseite.",
+          "en": "Settings: Modules and Toolbox now look the same (one list, switch on the right). Modules can be switched on and off right there; “Settings” leads to the module's page."
+        },
+        {
+          "type": "changed",
+          "area": "mail",
+          "breaking": false,
+          "highlight": false,
+          "de": "Die Mail-Seite ist intern neu geordnet; für dich ändert sich nichts.",
+          "en": "The Mail page was reorganised internally; nothing changes for you."
+        },
+        {
+          "type": "changed",
+          "area": "maps",
+          "breaking": false,
+          "highlight": false,
+          "de": "Die Karten-Seite ist intern neu geordnet; für dich ändert sich nichts.",
+          "en": "The Maps page was reorganised internally; nothing changes for you."
+        },
+        {
+          "type": "security",
+          "area": "ai",
+          "breaking": false,
+          "highlight": false,
+          "de": "Ein lokales KI-Modell wird vor dem Laden erneut geprüft, wenn sich die Datei seit der letzten Prüfung verändert hat; eine beschädigte Datei wird entfernt und kann neu geladen werden.",
+          "en": "A local AI model is checked again before it loads if the file changed since its last check; a damaged file is removed and can be downloaded again."
+        },
+        {
+          "type": "security",
+          "area": "app",
+          "breaking": false,
+          "highlight": false,
+          "de": "Jede neue Version trägt eine Build-Bestätigung: Mit der GitHub CLI kannst du prüfen, dass die Windows-Datei und die Android-App aus dem offiziellen Build stammen.",
+          "en": "Every new version carries a build attestation: with the GitHub CLI you can check that the Windows file and the Android app come from the official build."
+        },
+        {
+          "type": "fixed",
+          "area": "settings",
+          "breaking": false,
+          "highlight": false,
+          "de": "Einstellungen → Module: ‚Einstellungen' ist jetzt ein ruhiger Textlink ohne Rahmen.",
+          "en": "Settings → Modules: 'Settings' is now a quiet text link without a frame."
+        },
+        {
+          "type": "changed",
+          "area": "todos",
+          "breaking": false,
+          "highlight": false,
+          "de": "Die Aufgaben-Seite ist intern neu geordnet; für dich ändert sich nichts.",
+          "en": "The Tasks page was reorganised internally; nothing changes for you."
+        },
+        {
+          "type": "fixed",
+          "area": "settings",
+          "breaking": false,
+          "highlight": false,
+          "de": "Update-Hinweis: „Alle Änderungen ansehen“ öffnet jetzt direkt die Patchnotes in Einstellungen → Updates, statt nur eine Seite mit eingeklappter Liste zu zeigen.",
+          "en": "Update notice: 'See all changes' now opens the patch notes in Settings → Updates right away instead of landing on a page with a collapsed list."
+        },
+        {
+          "type": "fixed",
+          "area": "settings",
+          "breaking": false,
+          "highlight": false,
+          "de": "Update-Hinweis: „Alle Änderungen ansehen“ ist jetzt ein Knopf mit Rahmen, immer sichtbar unter der Liste, und öffnet die Patchnotes bei jedem Antippen.",
+          "en": "Update notice: 'See all changes' is now a framed button, always in sight below the list, and opens the patch notes on every tap."
+        }
+      ]
+    },
+    {
       "version": "1.1.0",
       "date": "2026-12-18",
       "entries": [

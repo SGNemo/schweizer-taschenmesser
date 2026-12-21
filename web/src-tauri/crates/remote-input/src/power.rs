@@ -81,9 +81,9 @@ mod imp {
         let reason = SHTDN_REASON_MAJOR_OTHER | SHTDN_REASON_FLAG_PLANNED;
         match action {
             // SAFETY: plain calls without pointers; "force" and "no wake events" are both off.
-            PowerAction::Sleep => unsafe { SetSuspendState(false, false, false) },
+            PowerAction::Sleep => unsafe { SetSuspendState(0, 0, 0) != 0 },
             // SAFETY: as above.
-            PowerAction::Hibernate => unsafe { SetSuspendState(true, false, false) },
+            PowerAction::Hibernate => unsafe { SetSuspendState(1, 0, 0) != 0 },
             // SAFETY: a plain call; never `EWX_FORCE`, so programs with unsaved work still ask.
             PowerAction::SignOut => unsafe { ExitWindowsEx(EWX_LOGOFF, reason) }.is_ok(),
             PowerAction::Restart => {
@@ -100,7 +100,7 @@ mod imp {
 
     pub fn hibernate_available() -> bool {
         // SAFETY: takes no arguments, only reads the power settings.
-        unsafe { IsPwrHibernateAllowed() }
+        unsafe { IsPwrHibernateAllowed() != 0 }
     }
 
     pub fn monitor_off() -> bool {

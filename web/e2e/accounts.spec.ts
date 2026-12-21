@@ -14,7 +14,7 @@ async function enableAccounts(page: Page) {
   await page.goto('/library');
   const card = page.getByTestId('module-accounts');
   await moduleSwitch(card).click();
-  await expect(card.getByText('Aktiv', { exact: true })).toBeVisible();
+  await expect(card.getByRole('switch', { checked: true })).toBeVisible();
 }
 
 async function setUp(page: Page) {

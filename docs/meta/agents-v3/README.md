@@ -25,7 +25,7 @@ Decided 2026-11-10 ([../../decisions/meta-agents.md](../../decisions/meta-agents
 | `environment.yaml`      | Cloud environment, limited egress (package managers + MCP hosts).                                                                                                                                                                                                    |
 | `../AGENTS.md`         | The v3.1 roster (was `AGENTS.proposed.md` here until 2026-11-10).                                                                                             |
 | `SETUP.md`              | Step-by-step for Sven: Console, `ant`, vault/GitHub, start a session, costs, switch v3 → v3.1.                                                                                                                                                                       |
-| `../../scripts/agents/` | `validate.mjs` (offline schema check), `to-ant.mjs` (JSON → md), `session.mjs` (runner: lead + env + repo mount + budget class). `@anthropic-ai/sdk` is pinned (1.6.0) and not covered by Dependabot: `nemo-ops` (mode `deps`) prepares the bump PR, Sven merges it. |
+| `../../scripts/agents/` | `validate.mjs` (offline schema check), `to-ant.mjs` (JSON → md), `session.mjs` (runner: lead + env + repo mount + budget class). `@anthropic-ai/sdk` is pinned (1.23.0) and not covered by Dependabot: `nemo-ops` (mode `deps`) prepares the bump PR, Sven merges it. |
 
 ## Team (model table derived from the JSON: [MODELS.md](MODELS.md))
 

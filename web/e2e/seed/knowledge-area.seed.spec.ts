@@ -13,7 +13,7 @@ import { checkPlanPage, type PageRule } from './planArea';
  * Musik is the area's stage (PACKAGES 0b-2 names the stage as an exception of "content from y ≤ 220 px"): without an
  * account it is checked with the others on the desktop, and with a mocked account for its surfaces and tabs in its own
  * test below. Mail exists in the desktop app only. The module library is no module page: its test below holds the
- * tone steps, the neutral switches and the two surface levels.
+ * tone steps, the neutral switches and the one surface level of its rows.
  *
  * `PLAN_SHOTS=<dir>` also writes a picture of every checked first screen (for the pull request).
  */
@@ -174,7 +174,7 @@ test.describe('module library on tone steps', () => {
             }
           : { viewport: DESKTOP, seeded: { scale: 'medium', desktop: true, preview: true } },
       );
-      test('no frames, neutral switches, a card is the only surface level', async ({ page }) => {
+      test('no frames, neutral switches, the list surface is the only level', async ({ page }) => {
         test.setTimeout(120_000);
         await startSeeded(page, { phone });
         await openPage(page, '/library');
@@ -183,34 +183,39 @@ test.describe('module library on tone steps', () => {
         expect.soft(m.shadows, 'shadows in main').toBe(0);
         const read = await page.evaluate(() => {
           const clear = (c: string) => c === 'rgba(0, 0, 0, 0)' || c === 'transparent';
-          const cards = Array.from(
+          const rows = Array.from(
             document.querySelectorAll<HTMLElement>('[data-testid^="module-"]'),
           );
           const switches = Array.from(document.querySelectorAll('main [role="switch"]'));
-          // A surface between the page and the card would make the card a second level, a filled head a third.
-          const nested = cards.filter((card) => {
-            for (let el = card.parentElement; el && el.tagName !== 'MAIN'; el = el.parentElement)
-              if (!clear(getComputedStyle(el).backgroundColor)) return true;
-            return false;
+          // Between the page and a row lies exactly one filled level: the list's surface. More would be a surface in
+          // a surface, none a row standing on the page.
+          const levels = rows.map((row) => {
+            let filled = 0;
+            for (let el = row.parentElement; el && el.tagName !== 'MAIN'; el = el.parentElement)
+              if (!clear(getComputedStyle(el).backgroundColor)) filled++;
+            return filled;
           });
-          const tintedHeads = cards.filter((card) => {
-            const head = card.firstElementChild;
-            return !!head && !clear(getComputedStyle(head).backgroundColor);
-          });
+          // A row (the list item and its row) has no fill of its own: the surface carries it.
+          const filledRows = rows.filter(
+            (row) =>
+              !clear(getComputedStyle(row).backgroundColor) ||
+              (!!row.firstElementChild &&
+                !clear(getComputedStyle(row.firstElementChild).backgroundColor)),
+          );
           return {
-            cards: cards.length,
+            rows: rows.length,
             switches: switches.length,
             accent: switches.filter((s) => s.getAttribute('data-tone') !== 'neutral').length,
-            nested: nested.length,
-            tintedHeads: tintedHeads.length,
+            notOneLevel: levels.filter((n) => n !== 1).length,
+            filledRows: filledRows.length,
             sideways: document.documentElement.scrollWidth > document.documentElement.clientWidth,
           };
         });
-        expect.soft(read.cards, 'module cards').toBeGreaterThan(15);
-        expect.soft(read.switches, 'one switch per card').toBe(read.cards);
+        expect.soft(read.rows, 'module rows').toBeGreaterThan(15);
+        expect.soft(read.switches, 'one switch per row').toBe(read.rows);
         expect.soft(read.accent, 'switches in the accent').toBe(0);
-        expect.soft(read.nested, 'cards inside another surface').toBe(0);
-        expect.soft(read.tintedHeads, 'cards with a filled head').toBe(0);
+        expect.soft(read.notOneLevel, 'rows not on exactly one surface').toBe(0);
+        expect.soft(read.filledRows, 'rows with a fill of their own').toBe(0);
         expect.soft(read.sideways, 'sideways overflow').toBe(false);
         if (process.env.PLAN_SHOTS)
           await page.screenshot({

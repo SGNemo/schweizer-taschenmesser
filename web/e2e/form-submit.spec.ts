@@ -86,7 +86,7 @@ test('F1 Passwörter: a double click on save adds one entry', async ({ page }) =
   await page.goto('/library');
   const card = page.getByTestId('module-accounts');
   await moduleSwitch(card).click();
-  await expect(card.getByText('Aktiv', { exact: true })).toBeVisible();
+  await expect(card.getByRole('switch', { checked: true })).toBeVisible();
   await page.goto('/accounts');
   const master = 'Mein-Master-Passwort-1';
   await page.getByLabel('Master-Passwort', { exact: true }).fill(master);

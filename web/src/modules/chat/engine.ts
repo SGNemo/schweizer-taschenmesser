@@ -2,36 +2,53 @@
  * Answers for the chat module. Two engines: the built-in local model (0 tokens, offline) and the
  * configured providers through the router (cost counted in the statistics like every other call).
  * Only the conversation of this chat leaves the device – and for a cloud engine only text the
- * user typed plus data they explicitly attached (`context.ts`, shown before sending). The chat
- * never sees the password vault; modules without `aiSchema` do not exist for it.
+ * user typed plus lookup results the person saw and sent (`access.ts`); a local chat looks up one module of its
+ * visible set on the device (the access layer's two-step local flow, on the chat's own model). The chat never sees the password vault; modules without `aiSchema`
+ * or `chatContext` do not exist for it.
  */
 import { loadAiSchemas } from '@/core/ai/scope';
-import { recordAttempts } from '@/core/ai/assistant';
 import { findModelByFile } from '@/core/ai/local/catalogue';
+import type { LocalGenerate } from '@/core/ai/local/lookupPlanner';
 import { chatModelOf, type LocalChatModel } from '@/core/ai/local/own';
 import { getLocalPrefs, recordLocalSpeed } from '@/core/ai/local/prefs';
 import { formatChatTurns } from '@/core/ai/local/prompts/chat';
+import { formatChat } from '@/core/ai/local/prompts/v1';
 import { withLocalModel } from '@/core/ai/local/state';
-import {
-  AiError,
-  type AiErrorCode,
-  type AiProvider,
-  type TokenUsage,
-} from '@/core/ai/providers/types';
 import { isAiOn } from '@/core/ai/switch';
 import { recordUsage } from '@/core/ai/usage';
 import { notDeleted } from '@/core/db/repo';
 import type { Stored } from '@/core/db/types';
 import { getPlatform } from '@/core/platform';
+import type { CompletionRequest } from '@/core/ai/providers/types';
 import type { LocalSampling } from '@/core/platform/localModel';
-import { autoTitle, byTime, inputCharsOf, toTurns } from './logic';
+import { assistantContent, autoTitle, byTime, inputCharsOf, toTurns } from './logic';
 import type { Turn } from '@/core/ai/local/prompts/chat';
 import { tChat } from '@/strings.chat';
-import { loadAiConfig, providerRef, routerEntries } from '@/core/ai/config';
 import { loadModuleStates } from '@/core/modules/activation';
 import { chatContextManifests, loadChatContext } from '@/core/modules/chatContext';
 import { activeManifests } from '@/core/modules/contributions';
-import { contextModules, MAX_TOKENS_LOCAL_CONTEXT } from './context';
+import {
+  answerLocalWithAccess,
+  answerWithAccess,
+  bookSpent,
+  resumeAnswer,
+  RULES_MODEL,
+  settleOpen,
+  type AccessAnswer,
+  type AccessExtras,
+  type AccessReplyOptions,
+  type LocalEngine,
+} from './access';
+import {
+  bookCloud,
+  cloudRequest,
+  failureOf,
+  sumsAfter,
+  type EngineAnswer,
+  type ReplyFailure,
+  type ReplyResult,
+} from './cloud';
+import { MAX_TOKENS_LOCAL_CONTEXT } from './context';
 import {
   baseModelOf,
   engineOf,
@@ -40,81 +57,29 @@ import {
   profileParamsError,
   samplingOf,
 } from './profile';
-import { defaultChatEntry, entryOfThread, fittingModel } from './providerChoice';
 import { messageRepo, threadRepo } from './repo';
-import type { Message, Profile, Thread } from './schema';
+import type { InputChars, Message, Profile, Thread } from './schema';
 
-export type ChatErrorCode =
-  AiErrorCode | 'no-engine' | 'local-unavailable' | 'no-thread' | 'ai-off' | ProfileErrorCode;
-
-/**
- * A chat with a profile that cannot answer here. Never a fallback to another engine: `profile-no-runtime` (browser,
- * phone, build without the runtime), `profile-missing` (not on this device), `profile-model-missing` (its base model
- * is not installed; `model` names it), `profile-params` (a parameter out of range; `detail` names it, nothing sent).
- */
-export type ProfileErrorCode =
-  'profile-no-runtime' | 'profile-missing' | 'profile-model-missing' | 'profile-params';
-
-/** A failed answer: the code, the provider's message and what identifies the call (never content). */
-export interface ReplyFailure {
-  ok: false;
-  error: ChatErrorCode;
-  detail?: string;
-  /** HTTP status of the provider's answer. */
-  status?: number;
-  /** The provider's request id. */
-  requestId?: string;
-  /** `Retry-After` of a rate limit, in ms. */
-  retryAfterMs?: number;
-  /** The model the request asked for. */
-  model?: string;
-}
-
-export type ReplyResult = { ok: true; message: Stored<Message> } | ReplyFailure;
+export {
+  cloudMaxTokens,
+  type ChatErrorCode,
+  type ProfileErrorCode,
+  type ReplyFailure,
+  type ReplyResult,
+} from './cloud';
+export { needsPreview, setProposalState, type AccessReplyOptions } from './access';
+export type { PendingRound, StoredLookup, StoredProposal } from './schema';
 
 export const BASE_SYSTEM =
   'You are a helpful, concise assistant inside the personal organiser app Nemo. Answer in the language of the question (German by default). You cannot see the user\'s data except what is quoted in the question as "Daten aus der App"; never invent entries, amounts or dates. Use Markdown sparingly.';
 
-/**
- * When no data is quoted and the user asks about or wants to change their app data: how to attach it (never ask
- * them to paste it). Built at call time from the UI's own words (the settings button's name, the settings section and the
- * composer switch, in the
- * current language); `names` = the modules this chat could attach (names only, no data).
- */
-export function attachHint(names: readonly string[]): string {
-  const c = tChat.context;
-  return `If no "Daten aus der App" are quoted and the user asks about their app data or wants to change it, do not ask them to paste data in. Tell them how to attach it: open this chat's settings with the button „${tChat.systemPrompt}“ at the top, tick the module under „${c.title}“, make sure „${c.attach}“ is switched on below the message field, then ask again.${
-    names.length ? ` Modules that can be attached: ${names.join(', ')}.` : ''
-  }`;
-}
-
 const MAX_TOKENS_LOCAL = 800;
 /**
- * Default output limit of a cloud answer (streamed, so no HTTP timeout). Current Claude models always
- * think, and thinking counts against this limit: a small one ends in an empty, cut-off answer.
+ * `provider`: the configured providers as a router (undefined = none set up); `onToken`: pieces of the answer while
+ * the model writes; `model`: "Mit anderem Modell neu generieren", a model of the chat's own provider for this one
+ * answer; `approve` / `onRound`: router chats, see `AccessReplyOptions`.
  */
-const MAX_TOKENS_CLOUD = 16_000;
-/** Thinking eats into the output limit; below this a thinking answer would be cut short. */
-const MIN_TOKENS_THINKING = 8192;
-
-/** Output limit of a cloud turn from the chat's agent options. */
-export function cloudMaxTokens(thread: Pick<Thread, 'maxTokens' | 'thinking'>): number {
-  const base = thread.maxTokens ?? MAX_TOKENS_CLOUD;
-  return thread.thinking ? Math.max(base, MIN_TOKENS_THINKING) : base;
-}
-
-export interface ReplyOptions {
-  /** The configured providers as a router; undefined = none set up. */
-  provider?: AiProvider;
-  signal?: AbortSignal;
-  /** Pieces of the answer while the model writes (local model, and providers that stream). */
-  onToken?: (piece: string) => void;
-  /**
-   * "Mit anderem Modell neu generieren": model for this one answer instead of the chat's. The chat
-   * stays with its provider (pin) – only a model of that provider is asked.
-   */
-  model?: string;
-}
+export type ReplyOptions = AccessReplyOptions;
 
 /** Messages of a chat in order. */
 export async function messagesOf(threadId: string): Promise<Stored<Message>[]> {
@@ -127,19 +92,6 @@ export async function messagesOf(threadId: string): Promise<Stored<Message>[]> {
   return rows.sort(byTime);
 }
 
-/** What one engine call produced (before anything is stored). */
-interface EngineAnswer {
-  text: string;
-  usage: TokenUsage;
-  model: string;
-  stage: 'local' | 'cloud';
-  costUsd?: number;
-  providerLabel?: string;
-  thinking?: string;
-  effort?: Thread['effort'];
-  truncated: boolean;
-}
-
 /** The system prompt of a chat and whether an attached module asked for a longer answer format. */
 interface ChatSystem {
   system: string;
@@ -150,8 +102,8 @@ interface ChatSystem {
 }
 
 /**
- * The system prompt of a chat: the base one, how to attach data (the attachable modules' names only), the answer
- * instructions of attached `chatContext` modules (instructions only, never data), then the chat's own instruction.
+ * The system prompt of a chat: the base one, the answer instructions of attached `chatContext` modules (instructions
+ * only, never data), then the chat's own instruction. The access layer adds its own part (what the chat sees).
  */
 async function systemOf(
   thread: Pick<Thread, 'systemPrompt' | 'contextModules'>,
@@ -159,13 +111,7 @@ async function systemOf(
 ): Promise<ChatSystem> {
   const manifests = activeManifests(await loadModuleStates().catch(() => undefined));
   await loadAiSchemas(manifests);
-  // How to attach data only while nothing is attached to this chat.
-  const parts = [
-    BASE_SYSTEM,
-    ...(thread.contextModules.length === 0
-      ? [attachHint(contextModules(manifests).map((m) => m.name))]
-      : []),
-  ];
+  const parts = [BASE_SYSTEM];
   let instructed = false;
   for (const m of chatContextManifests(manifests)) {
     if (!thread.contextModules.includes(m.id)) continue;
@@ -228,102 +174,20 @@ async function askEngine(
       if (!result.ok) return result;
       answer = result.answer;
     } else {
-      if (!opts.provider) return { ok: false, error: 'no-engine' };
-      const pin = await pinOf(thread);
-      // An older chat with cloud answers but no pin: which provider has its history is unknown, so
-      // the user picks one (never a guess).
-      if (pin === 'unknown') return { ok: false, error: 'provider-paused', detail: 'not-set-up' };
-      // Provider and model must belong together: a model the provider cannot serve is never sent (providerChoice.ts).
-      const entries = await routerEntries(await loadAiConfig());
-      const target = pin === undefined ? defaultChatEntry(entries) : entryOfThread(thread, entries);
-      const chosen = opts.model?.trim();
-      if (chosen && !fittingModel(chosen, target?.entry)) {
-        return { ok: false, error: 'model-not-found', model: chosen };
-      }
-      // The chat's own model only where its provider serves it (else the entry's, as the start repair leaves it).
-      askedModel = chosen || fittingModel(thread.model, target?.entry);
-      // A new chat goes to the provider with a stored key before a keyless one (Ollama): see defaultChatEntry.
-      const chatPin =
-        pin ??
-        (target && target !== entries[0]
-          ? { providerId: target.entry.id, ref: providerRef(target.entry) }
-          : undefined);
-      const response = await opts.provider.complete({
+      const target = await cloudRequest(thread, opts);
+      if (!target.ok) return target;
+      askedModel = target.askedModel;
+      const response = await opts.provider!.complete({
+        ...target.request,
         system,
         history: turns.slice(0, -1),
-        pin: chatPin,
         user: last.content,
         tools: [],
-        signal: opts.signal,
-        ...(opts.onToken ? { onToken: opts.onToken } : {}),
-        maxTokens: cloudMaxTokens(thread),
-        // Agent options of this chat; a provider ignores what it does not support.
-        ...(askedModel ? { model: askedModel } : {}),
-        ...(thread.effort ? { effort: thread.effort } : {}),
-        ...(thread.thinking ? { thinking: true } : {}),
-        cache: true,
       });
-      await recordAttempts(response.attempts);
-      answer = {
-        text: response.text.trim(),
-        usage: response.usage,
-        model: response.model,
-        stage: 'cloud',
-        costUsd: response.costUsd,
-        providerLabel: response.providerLabel,
-        thinking: response.thinking,
-        effort: thread.effort,
-        truncated: !!response.truncated,
-      };
-      if (
-        response.providerId &&
-        (response.providerId !== thread.providerId || response.providerRef !== thread.providerRef)
-      ) {
-        await threadRepo.update(thread.id, {
-          providerId: response.providerId,
-          providerLabel: response.providerLabel,
-          providerRef: response.providerRef,
-        });
-      }
-      await recordUsage({
-        provider: response.providerId ?? opts.provider.id,
-        model: answer.model,
-        inputTokens: answer.usage.inputTokens,
-        outputTokens: answer.usage.outputTokens,
-        cacheHit: false,
-        outcome: 'ok',
-        viaFallback: (response.attempts?.length ?? 0) > 0,
-        costUsd: answer.costUsd,
-        stage: 'cloud',
-        ...(answer.usage.unreported ? { unmetered: true as const } : {}),
-      });
+      answer = await bookCloud(thread, response, opts.provider!);
     }
   } catch (e) {
-    if (e instanceof AiError) {
-      await recordAttempts(e.attempts);
-      // The chat was handed to this provider (even without an answer, also when stopped): it stays
-      // there, so "try again" cannot hand the history and attached data to another one. Fails safe
-      // when nothing went out (notice declined): the user is only asked to choose.
-      const { reached } = e;
-      if (thread.engine !== 'local' && !thread.providerId && reached) {
-        await threadRepo.update(thread.id, {
-          providerId: reached.providerId,
-          providerLabel: reached.label,
-          providerRef: reached.ref,
-        });
-      }
-      return {
-        ok: false,
-        error: e.code,
-        detail: e.message,
-        ...(e.status !== undefined ? { status: e.status } : {}),
-        ...(e.requestId ? { requestId: e.requestId } : {}),
-        ...(e.retryAfterMs !== undefined ? { retryAfterMs: e.retryAfterMs } : {}),
-        ...(askedModel ? { model: askedModel } : {}),
-      };
-    }
-    if (opts.signal?.aborted) return { ok: false, error: 'aborted' };
-    return { ok: false, error: 'unavailable', detail: e instanceof Error ? e.message : String(e) };
+    return failureOf(e, thread, opts, askedModel);
   }
   if (!answer.text) {
     // Cut off before any answer text (e.g. thinking used the whole limit): say so, not "unreadable".
@@ -358,6 +222,18 @@ async function askProfile(
   turns: Turn[],
   opts: ReplyOptions,
 ): Promise<{ ok: true; answer: EngineAnswer } | ReplyFailure> {
+  const entry = await profileEntry(profile);
+  if ('ok' in entry) return entry;
+  const fit = fitProfile(profile);
+  const prompt = formatChatTurns(entry.template, system, turns, {
+    prefix: fit.prefix,
+    maxChars: fit.historyChars,
+  });
+  return generateLocal(entry, prompt, instructed, opts, samplingOf(profile));
+}
+
+/** A profile's base model, checked first (parameters in range, model installed): never another model. */
+async function profileEntry(profile: Profile): Promise<LocalChatModel | ReplyFailure> {
   const bad = profileParamsError(profile);
   if (bad) return { ok: false, error: 'profile-params', detail: bad };
   const entry = baseModelOf(profile);
@@ -367,12 +243,94 @@ async function askProfile(
   if (!entry || !status?.models.some((m) => m.file === entry.file)) {
     return { ok: false, error: 'profile-model-missing', model: entry?.label ?? profile.baseModel };
   }
-  const fit = fitProfile(profile);
-  const prompt = formatChatTurns(entry.template, system, turns, {
-    prefix: fit.prefix,
-    maxChars: fit.historyChars,
-  });
-  return generateLocal(entry, prompt, instructed, opts, samplingOf(profile));
+  return entry;
+}
+
+/**
+ * The planner's grammar-bound steps on `entry` (like `generateLocal` in `core/ai/local/lookupPlanner.ts`, but on the
+ * chat's own model): greedy, in the model's own section, `undefined` on any trouble.
+ */
+function planOn(entry: LocalChatModel): LocalGenerate {
+  return async (req, signal) => {
+    if (signal?.aborted) return undefined;
+    try {
+      return await withLocalModel(
+        entry.file,
+        async () => {
+          if (signal?.aborted) return undefined;
+          const result = await getPlatform().localModel.generate(
+            {
+              prompt: formatChat(entry.template, req.system, req.user),
+              grammar: req.grammar,
+              maxTokens: req.maxTokens,
+            },
+            { signal },
+          );
+          return result.stop === 'done' ? result.text : undefined;
+        },
+        signal,
+      );
+    } catch {
+      return undefined;
+    }
+  };
+}
+
+/** The turns of an access-layer request (its history, then the user turn). */
+const turnsOf = (req: CompletionRequest): Turn[] => [
+  ...(req.history ?? []).map((t) => ({ role: t.role, content: t.content })),
+  { role: 'user', content: req.user },
+];
+
+/**
+ * A local chat's engine for the access layer: the chat's own model (its profile's base model with prefix, history
+ * budget and sampling, else `localModelOf`) answers and runs the plan steps.
+ */
+async function localEngineOf(
+  thread: Stored<Thread>,
+  { instructed, profile }: ChatSystem,
+  opts: ReplyOptions,
+): Promise<{ ok: true; engine: LocalEngine } | ReplyFailure> {
+  if (profile) {
+    const entry = await profileEntry(profile);
+    if ('ok' in entry) return entry;
+    const fit = fitProfile(profile);
+    const sampling = samplingOf(profile);
+    return {
+      ok: true,
+      engine: {
+        generate: planOn(entry),
+        label: entry.label,
+        answer: (req) =>
+          generateLocal(
+            entry,
+            formatChatTurns(entry.template, req.system, turnsOf(req), {
+              prefix: fit.prefix,
+              maxChars: fit.historyChars,
+            }),
+            instructed,
+            opts,
+            sampling,
+          ),
+      },
+    };
+  }
+  const entry = await localModelOf(thread);
+  if (!entry) return { ok: false, error: 'local-unavailable' };
+  return {
+    ok: true,
+    engine: {
+      generate: planOn(entry),
+      label: entry.label,
+      answer: (req) =>
+        generateLocal(
+          entry,
+          formatChatTurns(entry.template, req.system, turnsOf(req)),
+          instructed,
+          opts,
+        ),
+    },
+  };
 }
 
 /**
@@ -432,54 +390,31 @@ async function setupOf(thread: Stored<Thread>): Promise<ChatSystem | ReplyFailur
   return systemOf(thread, gate.kind === 'ready' ? gate.profile : undefined);
 }
 
-/**
- * The chat's sums after one more answer: the provider's figures are added; without figures the
- * answer is counted as unmetered (never as 0 tokens).
- */
-function sumsAfter(thread: Stored<Thread>, answer: EngineAnswer): Partial<Thread> {
-  const { usage } = answer;
-  if (usage.unreported) return { unmeteredAnswers: (thread.unmeteredAnswers ?? 0) + 1 };
-  const cacheRead = usage.cacheReadTokens ?? 0;
-  const cacheWrite = usage.cacheWriteTokens ?? 0;
+/** An answer with neither text nor a proposal is an error (cut off, or unreadable). */
+function emptyAnswer(answer: EngineAnswer, model: string | undefined): ReplyFailure {
+  // Cut off before any answer text (e.g. thinking used the whole limit): say so, not "unreadable".
   return {
-    tokensIn: thread.tokensIn + usage.inputTokens,
-    tokensOut: thread.tokensOut + usage.outputTokens,
-    ...(cacheRead ? { tokensCached: (thread.tokensCached ?? 0) + cacheRead } : {}),
-    ...(cacheWrite ? { tokensCacheWrite: (thread.tokensCacheWrite ?? 0) + cacheWrite } : {}),
-    costUsd: thread.costUsd + (answer.costUsd ?? 0),
+    ok: false,
+    error: answer.truncated ? 'truncated' : 'invalid-response',
+    ...(answer.stage === 'cloud' ? { model: model ?? answer.model } : {}),
   };
 }
 
-/**
- * Answers the last user message of the chat and stores the answer. A failure stores nothing, so
- * "try again" is the same call. The first user message gives an automatic title.
- */
-export async function generateReply(threadId: string, opts: ReplyOptions): Promise<ReplyResult> {
-  // "KI abschalten": no model, no provider, no matter which engine the chat has.
-  if (!(await isAiOn())) return { ok: false, error: 'ai-off' };
-  const thread = await threadRepo.get(threadId);
-  if (!thread) return { ok: false, error: 'no-thread' };
-  const setup = await setupOf(thread);
-  if ('ok' in setup) return setup;
-  const stored = await messagesOf(threadId);
-  // Attached data only to the engine its preview was for (this request's engine).
-  const engine = engineOf(thread);
-  const turns = toTurns(stored, engine);
-  const system = setup;
-  const asked = await askEngine(thread, system, turns, opts);
-  if (!asked.ok) return asked;
-  // Stopped while the engine was still working (a provider that ignores the signal): nothing is stored, so a
-  // late answer never lands in the chat after the user has moved on.
-  if (opts.signal?.aborted) return { ok: false, error: 'aborted' };
-  const { answer } = asked;
+/** Stores an answer with its figures and books it on the chat (sums, automatic title). */
+async function storeAnswer(
+  thread: Stored<Thread>,
+  stored: readonly Stored<Message>[],
+  answer: EngineAnswer,
+  inputChars: InputChars,
+  extras: AccessExtras,
+): Promise<Stored<Message>> {
   const { usage } = answer;
-
   // No figures from the provider: store "unknown", never 0 tokens (and no cost).
   const missing = !!usage.unreported;
   const cacheRead = usage.cacheReadTokens ?? 0;
   const cacheWrite = usage.cacheWriteTokens ?? 0;
   const message = await messageRepo.create({
-    threadId,
+    threadId: thread.id,
     role: 'assistant',
     content: answer.text,
     stage: answer.stage,
@@ -494,17 +429,97 @@ export async function generateReply(threadId: string, opts: ReplyOptions): Promi
           ...(cacheWrite ? { tokensCacheWrite: cacheWrite } : {}),
           ...(answer.costUsd !== undefined ? { costUsd: answer.costUsd } : {}),
         }),
-    inputChars: inputCharsOf(system.system, stored, turns, engine),
+    inputChars,
     ...(answer.effort ? { effort: answer.effort } : {}),
     ...(answer.thinking ? { thinking: answer.thinking } : {}),
     ...(answer.truncated ? { truncated: true } : {}),
+    ...extras,
   });
   const first = stored.find((m) => m.role === 'user');
-  await threadRepo.update(threadId, {
+  await threadRepo.update(thread.id, {
     ...sumsAfter(thread, answer),
     ...(thread.autoTitle && first ? { title: autoTitle(first.content) } : {}),
   });
-  return { ok: true, message };
+  return message;
+}
+
+/** Stores an answer of the access layer (router or local), or the failure it ended in. */
+async function storeAccess(
+  thread: Stored<Thread>,
+  setup: ChatSystem,
+  stored: readonly Stored<Message>[],
+  result: AccessAnswer | ReplyFailure,
+  opts: ReplyOptions,
+): Promise<ReplyResult> {
+  if (!result.ok) return result;
+  const { answer, extras } = result;
+  const stopped = !!opts.signal?.aborted;
+  const empty = !answer.text && !extras.proposal;
+  // Nothing is stored, but the provider calls were made: they still count in the chat's sums (`bookSpent`).
+  if ((stopped || empty) && answer.stage !== 'local') await bookSpent(thread, [answer]);
+  if (stopped) return { ok: false, error: 'aborted' };
+  if (empty) return emptyAnswer(answer, opts.model?.trim() || thread.model || undefined);
+  const inputChars = inputCharsOf(setup.system, stored, result.turns, null, result.lookupChars);
+  if (answer.stage === 'local') {
+    // A rule proposal (a local chat's writing sentence) is booked like the palette's stage 0, a proposal of the
+    // model's write step like any local answer (0 tokens: the grammar step reports none).
+    const rules = answer.model === RULES_MODEL;
+    await recordUsage({
+      provider: rules ? 'rules' : 'local-model',
+      model: answer.model,
+      inputTokens: answer.usage.inputTokens,
+      outputTokens: answer.usage.outputTokens,
+      cacheHit: false,
+      outcome: 'ok',
+      stage: rules ? 'rule' : 'local',
+    });
+  }
+  return { ok: true, message: await storeAnswer(thread, stored, answer, inputChars, extras) };
+}
+
+/**
+ * Answers the last user message of the chat and stores the answer. A failure stores nothing, so
+ * "try again" is the same call. The first user message gives an automatic title. A router chat looks data up
+ * through the access layer (`access.ts`, every round with user data shown first via `opts.approve`); a local chat
+ * (or one with a profile) takes the layer's local flow on its own model (one lookup, no preview).
+ */
+export async function generateReply(threadId: string, opts: ReplyOptions): Promise<ReplyResult> {
+  // "KI abschalten": no model, no provider, no matter which engine the chat has.
+  if (!(await isAiOn())) return { ok: false, error: 'ai-off' };
+  const thread = await threadRepo.get(threadId);
+  if (!thread) return { ok: false, error: 'no-thread' };
+  const setup = await setupOf(thread);
+  if ('ok' in setup) return setup;
+  const stored = await messagesOf(threadId);
+  const engine = engineOf(thread);
+  if (engine === 'router') {
+    const result = await answerWithAccess(thread, setup.system, stored, opts);
+    return storeAccess(thread, setup, stored, result, opts);
+  }
+  const local = await localEngineOf(thread, setup, opts);
+  if (!local.ok) return local;
+  const result = await answerLocalWithAccess(thread, setup.system, stored, local.engine, opts);
+  return storeAccess(thread, setup, stored, result, opts);
+}
+
+/**
+ * Finishes a round of lookups that waited for the person when its loop is gone (after a reload): `send` is their
+ * „Senden“ / „Nicht senden“. Checked again first (same engine, modules still visible; see `resumeAnswer`); the
+ * answer is stored like `generateReply`'s.
+ */
+export async function resumeReply(
+  threadId: string,
+  send: boolean,
+  opts: ReplyOptions,
+): Promise<ReplyResult> {
+  if (!(await isAiOn())) return { ok: false, error: 'ai-off' };
+  const thread = await threadRepo.get(threadId);
+  if (!thread) return { ok: false, error: 'no-thread' };
+  const setup = await setupOf(thread);
+  if ('ok' in setup) return setup;
+  const stored = await messagesOf(threadId);
+  const result = await resumeAnswer(thread, setup.system, stored, engineOf(thread), send, opts);
+  return storeAccess(thread, setup, stored, result, opts);
 }
 
 /** One try-out answer of the playground: text and figures, nothing is stored. */
@@ -593,12 +608,14 @@ export async function summarizeToNewChat(
   if ('ok' in setup) return setup;
   const stored = await messagesOf(threadId);
   // The whole conversation (a trailing answer included), then the instruction as the user's turn. No question carries
-  // its attached data (only the marker): it was shown for that question, not for a summary.
-  const turns = toTurns(stored, null);
+  // its attached data (only the marker): it was shown for that question, not for a summary. Answers built on app data
+  // for another engine than the chat's keep their marker too.
+  const target = engineOf(thread);
+  const turns = toTurns(stored, null, target);
   const tail = stored.filter((m) => m.role === 'assistant').at(-1);
   const lastQuestion = stored.filter((m) => m.role === 'user').at(-1);
   if (tail && (!lastQuestion || byTime(lastQuestion, tail) < 0)) {
-    turns.push({ role: 'assistant', content: tail.content });
+    turns.push({ role: 'assistant', content: assistantContent(tail, target) });
   }
   if (turns.length === 0) return { ok: false, error: 'no-engine', detail: 'no question' };
   const end = turns[turns.length - 1]!;
@@ -660,23 +677,6 @@ export async function summarizeToNewChat(
   return { ok: true, threadId: created.id };
 }
 
-/**
- * Where a cloud turn may go (AI1): the provider the chat first went to; `unknown` for chats from
- * before the pin that already have cloud answers; a new chat has no pin yet.
- */
-async function pinOf(
-  thread: Stored<Thread>,
-): Promise<{ providerId: string; ref?: string } | 'unknown' | undefined> {
-  if (thread.providerId) return { providerId: thread.providerId, ref: thread.providerRef };
-  // Deleted answers count too: "Neu generieren" or editing must not turn an older chat into a new one.
-  const cloudBefore = await messageRepo.table
-    .where('threadId')
-    .equals(thread.id)
-    .filter((m: Message) => m.role === 'assistant' && m.stage === 'cloud')
-    .count();
-  return cloudBefore > 0 ? 'unknown' : undefined;
-}
-
 /** "Anderen Anbieter wählen": the user moves the chat (with its history) to another provider. */
 export async function chooseProvider(
   threadId: string,
@@ -692,8 +692,8 @@ export async function chooseProvider(
 }
 
 /**
- * Stores a question (with the data attached to it, as sent) and returns it. `contextEngine`: the engine the preview
- * of `context` was shown for (the data goes only there); absent counts as `local`.
+ * Stores a question and returns it. `context` / `contextEngine`: data attached as sent, as older questions carry it
+ * (new questions take none: the access layer looks data up); absent `contextEngine` counts as `local`.
  */
 export async function addQuestion(
   threadId: string,
@@ -701,6 +701,8 @@ export async function addQuestion(
   context?: string,
   contextEngine?: Thread['engine'],
 ): Promise<Stored<Message>> {
+  // A new message: a round still waiting is not sent, an open proposal is cancelled.
+  await settleOpen(threadId);
   return messageRepo.create({
     threadId,
     role: 'user',
@@ -718,7 +720,7 @@ export async function dropLastAnswer(threadId: string): Promise<void> {
 
 /**
  * Edits a question and drops everything after it (the answers no longer fit). Its attached data goes too: it was
- * shown for the old question.
+ * shown for the old question. A waiting round is not sent, an open proposal is cancelled.
  */
 export async function editQuestion(
   threadId: string,
@@ -729,6 +731,7 @@ export async function editQuestion(
   const all = await messagesOf(threadId);
   const index = all.findIndex((m) => m.id === messageId);
   if (index < 0 || all[index]!.role !== 'user') return;
+  await settleOpen(threadId);
   await messageRepo.update(messageId, {
     content: content.trim(),
     editedAt: at,

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useInRouterContext, useNavigate } from 'react-router';
 import { installUpdate, postponeUpdate, useUpdateStore } from '@/core/update/controller';
 import { parseReleaseNotes } from '@/core/changelog/notes';
+import { CHANGELOG_ANCHOR } from '@/core/changelog/anchor';
 import { loadChangelog } from '@/core/changelog/load';
 import { itemsFromSections } from '@/core/changelog/summary';
 import type { ChangelogData } from '@/core/changelog/types';
@@ -29,8 +30,8 @@ function SeeAllButton() {
   const navigate = useNavigate();
   return (
     <Button
-      variant="ghost"
-      onClick={() => void navigate(settingsPath('updates'))}
+      variant="secondary"
+      onClick={() => void navigate(settingsPath('updates', CHANGELOG_ANCHOR))}
       data-testid="update-see-all"
     >
       {t.about.changes.seeAll}
@@ -137,9 +138,10 @@ export function UpdateBanner() {
           <summary>{t.update.whatsNew}</summary>
           <div className={styles.scroll}>
             <WeekSections weeks={weeks} limit={TOP} />
-            <div className={styles.notesActions}>
-              <SeeAll />
-            </div>
+          </div>
+          {/* Outside the scroll area: always in sight, not at the end of a long list. */}
+          <div className={styles.notesActions}>
+            <SeeAll />
           </div>
         </details>
       ) : null}

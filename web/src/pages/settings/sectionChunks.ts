@@ -139,6 +139,9 @@ export const SetupSection = lazyOnline<object>(() =>
 export const PersonaSection = lazyOnline<object>(() =>
   import('./PersonaSection').then((m) => ({ default: m.PersonaSection })),
 );
+export const ModuleList = lazyOnline<object>(() =>
+  import('./ModuleSettingsPage').then((m) => ({ default: m.ModuleList })),
+);
 export const ToolsSection = lazyOnline<object>(() =>
   import('./ToolsSection').then((m) => ({ default: m.ToolsSection })),
 );

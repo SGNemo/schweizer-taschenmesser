@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
+import { animationsDone } from './helpers';
 import { openTab } from './phoneTabs';
 
 /**
@@ -44,6 +45,9 @@ async function enableDisk(page: Page) {
 }
 
 async function audit(page: Page, label: string) {
+  // Axe reads colours at this very frame: a page crossfade (120 ms) or a fading detail still running would blend
+  // the text with the background and report a contrast failure that is not on the page once it has settled.
+  await animationsDone(page);
   const results = await new AxeBuilder({ page })
     .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
     .analyze();
@@ -732,6 +736,7 @@ test('tab System shows CPU, memory, battery, graphics, network and the biggest p
       () => (globalThis as { __tmTaskManagerOpened?: number }).__tmTaskManagerOpened,
     ),
   ).toBeGreaterThan(0);
+  await animationsDone(page);
   const results = await new AxeBuilder({ page })
     .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
     .analyze();
@@ -940,10 +945,12 @@ test('history tab is empty before anything was changed', async ({ page }) => {
 test('tidy and history tabs have no accessibility violations', async ({ page }) => {
   await openTidy(page);
   await page.getByText('Vorschau · 3 Einträge').click();
+  await animationsDone(page);
   const tidy = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze();
   expect(tidy.violations).toEqual([]);
   await openTab(page, 'Verlauf', 'Bereich');
   await expect(page.getByText('Im Verlauf steht noch nichts.')).toBeVisible();
+  await animationsDone(page);
   const history = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze();
   expect(history.violations).toEqual([]);
 });

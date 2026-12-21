@@ -7,7 +7,7 @@ import { hasStartData, importersOf } from '@/core/dataapi/onboarding';
 import { StartDataButton } from '@/core/importer/StartDataButton';
 import { useModuleStates } from '@/core/modules/activation';
 import { lazyComponent, preloadComponent } from '@/core/modules/lazy';
-import { availableManifests } from '@/core/modules/available';
+import { availableManifests, useCatalogManifests } from '@/core/modules/available';
 import { settingsExtras, type ModuleManifest } from '@/core/modules/types';
 import { settingFieldsFailed, settingFieldsOf, settingFieldsPending } from '@/core/settings/fields';
 import { useSettingFields } from '@/core/settings/loadFields';
@@ -24,7 +24,6 @@ import {
   Badge,
   Button,
   EmptyState,
-  HuePlate,
   ListSurface,
   SettingRow,
   SettingsGroup,
@@ -35,6 +34,10 @@ import { FieldRow, FieldsFailedRow } from './ModuleSection';
 import { STATUS_LOOK } from './categoryLook';
 import { hasKitPicture, hasModulePage } from './hasModulePage';
 import { WIDE_QUERY } from './wide';
+import { LibraryRow } from '../library/LibraryRow';
+import { libraryGroups } from '../library/libraryGroups';
+import { useModuleSwitch } from '../library/useModuleSwitch';
+import tools from '../tools/ToolLibrary.module.css';
 import { SettingsTitle } from './components/SettingsTitle';
 import styles from './ModuleSettingsPage.module.css';
 import settingsStyles from './settings.module.css';
@@ -279,44 +282,93 @@ function PictureRow({ manifest }: { manifest: ModuleManifest }) {
   );
 }
 
-/** The "Module" category's list: every module with settings, one line each, linking to its page. */
+/**
+ * The "Module" category's list: every module of the catalogue as the same row as Werkzeugkasten (`LibraryRow`),
+ * grouped by area like the library. The switch is the library's (`useModuleSwitch`); a module that is on and has a
+ * page of its own links to it ("Einstellungen"); how many of its settings differ from the default is said only when
+ * any do.
+ */
 export function ModuleList() {
   const states = useModuleStates();
   const o = tSettings2.use().modulePage;
-  const manifests = availableManifests().filter((m) => states?.[m.id] && hasModulePage(m));
-  const counts = useChangedCounts(manifests);
-  if (manifests.length === 0) return null;
+  const catalog = useCatalogManifests(states);
+  const sw = useModuleSwitch();
+  // A preview module that was just switched off leaves the catalogue; its row stays while the page is open, so the
+  // switch (and the keyboard focus on it) does not vanish mid-action.
+  const [held, setHeld] = useState<ReadonlySet<string>>(new Set());
+  const pool = [
+    ...catalog,
+    ...availableManifests().filter((m) => held.has(m.id) && !catalog.includes(m)),
+  ];
+  const isOn = (m: ModuleManifest) => states?.[m.id] ?? false;
+  const withPage = pool.filter((m) => isOn(m) && hasModulePage(m));
+  const counts = useChangedCounts(withPage);
+  if (!states) return null;
   return (
-    <section aria-labelledby="module-list" data-testid="module-list">
-      <h2 id="module-list" className={styles.listTitle}>
-        {o.listTitle}
-      </h2>
-      <p className={styles.listHint}>{o.listHint}</p>
-      <ListSurface>
-        {manifests.map((m) => (
-          <li key={m.id}>
-            <Link
-              to={`/settings/modules/${m.id}`}
-              className={styles.listLink}
-              data-hue={m.identity.hue}
-              data-testid={`module-link-${m.id}`}
-            >
-              <HuePlate hue={m.identity.hue} icon={m.icon} />
-              <span className={styles.headText}>
-                <span className={styles.listName}>{m.name}</span>
-                <span className={styles.listDesc}>
-                  {/* No count yet (rows loading) or none (rows failed): blank, not a false "Standard". */}
-                  {counts?.[m.id] === undefined
-                    ? '\u00a0'
-                    : counts[m.id]
-                      ? o.changed(counts[m.id]!)
-                      : o.default}
-                </span>
-              </span>
-            </Link>
-          </li>
-        ))}
-      </ListSurface>
-    </section>
+    <div className={styles.list} data-testid="module-list">
+      {libraryGroups(pool).map((g) => (
+        <section
+          key={g.id}
+          aria-labelledby={`module-list-${g.id}`}
+          className={tools.group}
+          data-area={g.area}
+        >
+          <h3 id={`module-list-${g.id}`} className={tools.groupHead}>
+            {g.label}
+            <span className={tools.groupCount}>
+              {o.groupCount(g.manifests.filter(isOn).length, g.manifests.length)}
+            </span>
+          </h3>
+          <ListSurface>
+            {g.manifests.map((m) => {
+              const on = isOn(m);
+              const changed = on && hasModulePage(m) ? counts?.[m.id] : undefined;
+              return (
+                <li
+                  key={m.id}
+                  data-testid={`module-row-${m.id}`}
+                  data-hue={m.identity.hue}
+                  className={tools.item}
+                >
+                  <LibraryRow
+                    hue={m.identity.hue}
+                    icon={m.icon}
+                    name={m.name}
+                    description={m.description}
+                    clamp
+                    note={changed ? o.changed(changed) : undefined}
+                    badges={
+                      m.maturity === 'preview' ? <Badge>{t.settings.maturity.badge}</Badge> : null
+                    }
+                    on={on}
+                    switchLabel={m.name}
+                    onToggle={(next) => {
+                      setHeld((h) => new Set(h).add(m.id));
+                      sw.set(m, next);
+                    }}
+                    action={
+                      hasModulePage(m) ? (
+                        <Link
+                          to={settingsPath('module', `module-${m.id}`)}
+                          className={styles.rowLink}
+                          aria-label={o.settingsOf(m.name)}
+                          data-testid={`module-link-${m.id}`}
+                        >
+                          {o.settings}
+                        </Link>
+                      ) : undefined
+                    }
+                  />
+                </li>
+              );
+            })}
+          </ListSurface>
+        </section>
+      ))}
+      <Link to="/library" className={settingsStyles.footLink} data-testid="module-list-all">
+        {o.allModules}
+      </Link>
+      {sw.node}
+    </div>
   );
 }

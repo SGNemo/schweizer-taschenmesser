@@ -1,8 +1,8 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, type Browser, type CDPSession, type Page } from '@playwright/test';
-import { mainNav, openNavArea } from '../helpers';
-import { test } from '../seed/helpers';
+import { mainNav, openNavArea, pageSettled } from '../helpers';
+import { overviewBuilt, test } from '../seed/helpers';
 import { startSeeded } from '../seed/guards';
 import { mockWeather, pickWeatherPlace } from '../weather-mock';
 
@@ -107,8 +107,10 @@ async function record(page: Page, cdp: CDPSession, untilMs: number, click: () =>
     maxHeight: 900,
   });
   // The screencast sends a frame only on a change: give it a first one of the page before the click.
+  // fixed wait on purpose: the recording window of the screencast is the measurement
   await page.waitForTimeout(300);
   await click();
+  // fixed wait on purpose: the recording window of the screencast is the measurement
   await page.waitForTimeout(untilMs + 300);
   await cdp.send('Page.stopScreencast');
   cdp.off('Page.screencastFrame', onFrame);
@@ -152,7 +154,7 @@ async function hop(page: Page, area: string | null, href: string) {
 
 async function settle(page: Page) {
   await expect(page.locator('main h1').first()).toBeVisible({ timeout: 30_000 });
-  await page.waitForTimeout(1_200);
+  await pageSettled(page);
 }
 
 async function sheet(browser: Browser, title: string, rows: Row[], file: string) {
@@ -207,7 +209,8 @@ test('page arrival frame series per variant', async ({ page, browser }) => {
     // Overview → calendar, calendar → finance.
     await page.goto('/');
     await expect(page.getByTestId('home-grid')).toBeVisible({ timeout: 30_000 });
-    await page.waitForTimeout(1_500);
+    await overviewBuilt(page);
+    await pageSettled(page);
     rows.push({
       title: `Übersicht → Kalender (0–${SWITCH_MS} ms)`,
       frames: await record(page, cdp, SWITCH_MS, await hop(page, 'Planen', '/calendar')),
@@ -224,7 +227,8 @@ test('page arrival frame series per variant', async ({ page, browser }) => {
     await page.evaluate(() =>
       ['tm-weather', 'tm-weather-tried'].forEach((k) => localStorage.removeItem(k)),
     );
-    await page.waitForTimeout(1_500);
+    await overviewBuilt(page);
+    await pageSettled(page);
     rows.push({
       title: `Übersicht → Wetter, erster Besuch, Antworten nach ${NET_MS} ms (0–${WEATHER_MS} ms)`,
       frames: await record(page, cdp, WEATHER_MS, await hop(page, 'Planen', '/weather')),

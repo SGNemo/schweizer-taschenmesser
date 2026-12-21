@@ -1,5 +1,6 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
+import { pageSettled } from '../helpers';
 import { bootDev, seedApp } from '../seed/helpers';
 
 /**
@@ -31,7 +32,7 @@ test('targets under 44 px on the phone', async ({ page }) => {
   for (const url of PAGES) {
     await page.goto(url);
     await expect(page.locator('main h1')).toBeVisible();
-    await page.waitForTimeout(1200);
+    await pageSettled(page);
     out[url] = await page.evaluate(() =>
       [...document.querySelectorAll('button, a[href], [role="button"], [role="menuitem"]')]
         .map((el) => ({ el, r: el.getBoundingClientRect() }))

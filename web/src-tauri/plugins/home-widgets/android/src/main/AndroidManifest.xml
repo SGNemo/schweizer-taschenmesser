@@ -1,0 +1,75 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!--
+      Home-screen widgets. A widget provider must be exported: the launcher (the widget host) sends it
+      APPWIDGET_UPDATE. Neither reads anything from the broadcast; both only redraw from the app's own
+      private snapshot (TodayStore) and fixed resources. No permission is added.
+    -->
+    <application>
+        <receiver
+            android:name="io.github.sgnemo.taschenmesser.homewidgets.QuickWidget"
+            android:exported="true"
+            android:label="@string/nemo_widget_quick_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/nemo_widget_quick_info" />
+        </receiver>
+        <receiver
+            android:name="io.github.sgnemo.taschenmesser.homewidgets.TodayWidget"
+            android:exported="true"
+            android:label="@string/nemo_widget_today_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/nemo_widget_today_info" />
+        </receiver>
+        <receiver
+            android:name="io.github.sgnemo.taschenmesser.homewidgets.WeatherWidget"
+            android:exported="true"
+            android:label="@string/nemo_widget_weather_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/nemo_widget_weather_info" />
+        </receiver>
+        <receiver
+            android:name="io.github.sgnemo.taschenmesser.homewidgets.CalendarWidget"
+            android:exported="true"
+            android:label="@string/nemo_widget_calendar_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/nemo_widget_calendar_info" />
+        </receiver>
+        <receiver
+            android:name="io.github.sgnemo.taschenmesser.homewidgets.MailWidget"
+            android:exported="true"
+            android:label="@string/nemo_widget_mail_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/nemo_widget_mail_info" />
+        </receiver>
+        <receiver
+            android:name="io.github.sgnemo.taschenmesser.homewidgets.ChatWidget"
+            android:exported="true"
+            android:label="@string/nemo_widget_chat_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/nemo_widget_chat_info" />
+        </receiver>
+    </application>
+</manifest>

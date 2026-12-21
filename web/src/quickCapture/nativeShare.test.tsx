@@ -6,7 +6,7 @@ import { setPlatform } from '@/core/platform';
 import { createWebPlatform } from '@/core/platform/web';
 import { useUiStore } from '@/stores/ui';
 import { resetSharedBankFiles, takeSharedBankFiles } from '@/core/handoff/bankFile';
-import { takeSharedFiles, useNativeShare } from './nativeShare';
+import { takeSharedFiles, useNativeShare, widgetRoute } from './nativeShare';
 
 function Probe() {
   useNativeShare();
@@ -150,5 +150,22 @@ describe('useNativeShare', () => {
     const [refused] = takeSharedBankFiles();
     await expect(refused!.read()).rejects.toThrow();
     expect(share.readFile).not.toHaveBeenCalled();
+  });
+});
+
+describe('widgetRoute', () => {
+  it('opens the planner’s day and the weather page while the module is on', () => {
+    const on = { planner: true, weather: true };
+    expect(widgetRoute('planner', on, '2026-12-21')).toBe('/planner?day=2026-12-21');
+    expect(widgetRoute('weather', on, '2026-12-21')).toBe('/weather');
+    const more = { calendar: true, mail: true, chat: true };
+    expect(widgetRoute('calendar', more, '2026-12-21')).toBe('/calendar');
+    expect(widgetRoute('mail', more, '2026-12-21')).toBe('/mail');
+    expect(widgetRoute('chat', more, '2026-12-21')).toBe('/chat?new=1');
+  });
+
+  it('opens the start page while the module is off or the states are unknown', () => {
+    expect(widgetRoute('planner', { planner: false }, '2026-12-21')).toBe('/');
+    expect(widgetRoute('weather', undefined, '2026-12-21')).toBe('/');
   });
 });

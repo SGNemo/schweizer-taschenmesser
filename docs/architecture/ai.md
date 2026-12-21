@@ -23,3 +23,5 @@ Part of the architecture notes ([index](../architecture.md)); map of paths: [ARC
 - Not verifiable in the sandbox: the real provider endpoints (CORS from the PWA, tool support of free models, current model names/limits) – only the request/response shapes are pinned by fixtures and mocked E2E (fallback from 429 to a second provider, statistics, connection test, key not stored in clear text).
 
 AI writes (rules → local model → cloud) and the built-in local model: [ai-write.md](ai-write.md).
+
+Chat tool layer (visible set, tools, bounded lookup loop for the chat): [ai-access.md](ai-access.md).

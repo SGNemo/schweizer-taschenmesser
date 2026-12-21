@@ -33,7 +33,8 @@ export const tComfort = defineBundle(
       module: 'Dieses Modul anpassen',
     },
     status: {
-      modulesActive: (n: number) => `${n} aktiv`,
+      modulesOn: (n: number) => `${n} an`,
+      toolsOn: (n: number) => `${n} an`,
       // U31: one short word, so the state stays on the line of "Benachrichtigungen" in the settings navigation.
       notificationsOff: 'Aus',
     },
@@ -185,7 +186,8 @@ export const tComfort = defineBundle(
         module: 'Adjust this module',
       },
       status: {
-        modulesActive: (n: number) => `${n} on`,
+        modulesOn: (n: number) => `${n} on`,
+        toolsOn: (n: number) => `${n} on`,
         notificationsOff: 'Off',
       },
       reset: {

@@ -38,9 +38,11 @@ export function matchesFilter(
   row: Record<string, unknown>,
   filter: Filter,
   type: AiFieldType,
+  fallback?: string | number | boolean,
 ): boolean {
-  const raw = row[filter.field];
-  // A missing boolean means false (schemas default it), missing anything else never matches.
+  const raw = row[filter.field] ?? fallback;
+  // A missing boolean means false (schemas default it), missing anything else never matches unless the schema
+  // names a default (`defaults`).
   const value = raw === undefined && type === 'bool' ? false : raw;
   const target = filter.value;
   const isText = type === 'text' || type === 'tags';
@@ -89,7 +91,8 @@ async function runQuery(raw: Query, ctx: ExecContext): Promise<AiResult> {
 
   for (const f of query.filters) {
     const type = schema.fields[f.field]!;
-    rows = rows.filter((r) => matchesFilter(r, f, type));
+    const fallback = schema.defaults?.[f.field];
+    rows = rows.filter((r) => matchesFilter(r, f, type, fallback));
   }
   if (query.range && query.range.field) {
     const { from, to } = resolveRange(query.range, ctx.today);
@@ -160,7 +163,12 @@ async function runComputed(module: string, name: string, ctx: ExecContext): Prom
   );
   const load = manifest.contributions?.aiComputed;
   if (!known || !load) throw new AiQueryError('unknown-computed', `${manifest.id}.${name}`);
-  const result = await (await load()).default(known, { today: ctx.today });
+  const result = await (
+    await load()
+  ).default(known, {
+    today: ctx.today,
+    ...(ctx.visible ? { visible: ctx.visible } : {}),
+  });
   if (!result) throw new AiQueryError('unknown-computed', `${manifest.id}.${name}`);
   return { kind: 'computed', ...result };
 }

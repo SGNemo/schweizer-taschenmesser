@@ -1,6 +1,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
 import { measurePage, surfaceMetrics } from '../../scripts/lib/stimulusBudget';
+import { settled } from '../helpers';
 import { bootDev, seedApp } from '../seed/helpers';
 import { mockSpotify, seedConnected } from '../spotify-mock';
 import { mockWeather, pickWeatherPlace } from '../weather-mock';
@@ -55,25 +56,25 @@ async function enableModules(page: Page, ids: string[]) {
  */
 async function settle(page: Page, name: string) {
   await page.waitForLoadState('networkidle', { timeout: 10_000 }).catch(() => {});
-  let last = '';
-  let same = 0;
-  for (let i = 0; i < 60 && same < 4; i++) {
-    await page.waitForTimeout(250);
-    const now = await page.evaluate(() => {
-      const main = document.querySelector('main');
-      return [
-        document.querySelectorAll('*').length,
-        main?.scrollHeight,
-        document.documentElement.scrollHeight,
-        (main?.textContent ?? '').length,
-      ].join('/');
-    });
-    same = now === last ? same + 1 : 0;
-    last = now;
-  }
   // Measuring a page that still moves would look like a budget change: fail and name the page instead.
-  if (same < 4)
-    throw new Error(`${name}: the page did not stop changing within 15 s, nothing measured`);
+  await settled(
+    () =>
+      page.evaluate(() => {
+        const main = document.querySelector('main');
+        return [
+          document.querySelectorAll('*').length,
+          main?.scrollHeight,
+          document.documentElement.scrollHeight,
+          (main?.textContent ?? '').length,
+        ].join('/');
+      }),
+    {
+      times: 5,
+      interval: 250,
+      timeout: 15_000,
+      message: `${name}: the page did not stop changing within 15 s, nothing measured`,
+    },
+  );
 }
 
 test('stimulus inventory', async ({ browser }) => {

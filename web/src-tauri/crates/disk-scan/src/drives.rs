@@ -260,7 +260,7 @@ mod imp {
             Ok(())
                 if returned as usize >= std::mem::size_of::<DEVICE_SEEK_PENALTY_DESCRIPTOR>() =>
             {
-                if out.IncursSeekPenalty {
+                if out.IncursSeekPenalty != 0 {
                     Media::Hdd
                 } else {
                     Media::Ssd

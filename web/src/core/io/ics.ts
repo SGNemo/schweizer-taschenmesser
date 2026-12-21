@@ -271,6 +271,19 @@ export function parseRrule(value: string): Recurrence | undefined {
   const unsupported = ['BYWEEKNO', 'BYYEARDAY', 'BYHOUR', 'BYMINUTE', 'BYSECOND', 'RSCALE'];
   if (unsupported.some((k) => k in rule)) return undefined;
 
+  // "The last of the days 28 … n" (BYMONTHDAY=28,29,30,31;BYSETPOS=-1): the n-th, or the month's last
+  // day when it is shorter. That is the app's own clamping rule, as its export writes it (icsExport.ts).
+  let clamps = false;
+  const clampDays = /^28(?:,29(?:,30(?:,31)?)?)?$/.exec(rule.BYMONTHDAY ?? '');
+  // Yearly only with one BYMONTH (without, BYSETPOS would pick among the days of the whole year).
+  const oneMonth =
+    freq === 'monthly' || (freq === 'yearly' && /^\d{1,2}$/.test(rule.BYMONTH ?? ''));
+  if (clampDays && rule.BYMONTHDAY !== '28' && rule.BYSETPOS === '-1' && !rule.BYDAY && oneMonth) {
+    clamps = true;
+    rule.BYMONTHDAY = rule.BYMONTHDAY!.slice(-2);
+    delete rule.BYSETPOS;
+  }
+
   const out: Record<string, unknown> = {
     freq,
     interval: rule.INTERVAL ? Number(rule.INTERVAL) : 1,
@@ -292,7 +305,8 @@ export function parseRrule(value: string): Recurrence | undefined {
   } else if (rule.BYSETPOS) return undefined;
   if (rule.BYMONTHDAY) {
     const days = rule.BYMONTHDAY.split(',');
-    if (days.length !== 1 || freq !== 'monthly') return undefined;
+    // Yearly: one day of the one BYMONTH ("every Feb 29"), as the app's own yearly rules hold it.
+    if (days.length !== 1 || !oneMonth) return undefined;
     out.byMonthDay = Number(days[0]);
   }
   if (rule.BYMONTH) {
@@ -304,7 +318,7 @@ export function parseRrule(value: string): Recurrence | undefined {
     return undefined;
   if (rule.COUNT) out.count = Number(rule.COUNT);
   // RFC 5545: a month day the month lacks (Feb 29, the 31st) is skipped, not moved (X18).
-  if (freq === 'monthly' || freq === 'yearly') out.skipMissingDays = true;
+  if ((freq === 'monthly' || freq === 'yearly') && !clamps) out.skipMissingDays = true;
   if (rule.UNTIL) {
     const until = parseWhen(rule.UNTIL, {});
     if (!until) return undefined;

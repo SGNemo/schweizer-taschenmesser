@@ -236,7 +236,7 @@ test.describe('every money page and the calendar while "Werte ausblenden" is on'
       const toggle = moduleSwitch(card);
       await expect(toggle).toBeEnabled(); // disabled until the module states have loaded
       if (!(await toggle.isChecked())) await toggle.click();
-      await expect(card.getByText('Aktiv', { exact: true })).toBeVisible();
+      await expect(card.getByRole('switch', { checked: true })).toBeVisible();
     }
     await page.goto('/');
     await expect(page.locator('main h1')).toBeVisible();

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Offline schema check for the Managed Agents definitions in docs/meta/agents-v3/nemo-*.json.
 // Field names and limits follow https://platform.claude.com/docs/en/api/beta/agents/create and the
-// @anthropic-ai/sdk 1.6 Params types (2026-11-08); no network, no SDK. Usage: node scripts/agents/validate.mjs [dir]
+// @anthropic-ai/sdk 1.23 Params types (2026-12-20); no network, no SDK. Usage: node scripts/agents/validate.mjs [dir]
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -16,6 +16,7 @@ const files = fs
   .sort();
 
 const MODELS = new Set([
+  "claude-fable-5-2",
   "claude-fable-5-1",
   "claude-opus-5-5",
   "claude-sonnet-5-5",
@@ -53,7 +54,13 @@ const KEYS = {
   mcp_server: ["type", "name", "url"],
   toolset: ["type", "configs", "default_config"],
   mcp_toolset: ["type", "mcp_server_name", "configs", "default_config"],
-  custom_tool: ["type", "name", "description", "input_schema"],
+  custom_tool: [
+    "type",
+    "name",
+    "description",
+    "input_schema",
+    "permission_policy",
+  ],
   config: [
     "name",
     "type",
@@ -426,6 +433,18 @@ for (const file of files) {
       }
     } else if (t.type === "custom") {
       keys(file, t, "custom_tool", `custom tool ${t.name}`);
+      if (t.permission_policy)
+        keys(
+          file,
+          t.permission_policy,
+          "permission_policy",
+          `custom tool ${t.name}.permission_policy`,
+        );
+      if (t.permission_policy && !POLICY.has(t.permission_policy.type))
+        bad(
+          file,
+          `custom tool ${t.name}: permission_policy "${t.permission_policy.type}" invalid`,
+        );
       if (
         !/^[a-zA-Z0-9_-]{1,128}$/.test(t.name ?? "") ||
         /^(mcp__|ant__)/.test(t.name)

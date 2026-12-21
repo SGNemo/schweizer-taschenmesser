@@ -38,7 +38,8 @@ beforeEach(async () => {
     ...createWebPlatform(),
     localModel: createFakeLocalModel({
       models: [{ file: entry.file, bytes: entry.bytes }],
-      answer: () => answer,
+      // The grammar-bound pick step names the planner; the answer is the scripted text.
+      answer: (r) => (r.grammar ? JSON.stringify({ module: 'planner' }) : answer),
     }),
   });
   writeLocalPrefs({ file: entry.file, first: true, autoLoad: true });
@@ -60,35 +61,35 @@ const view = (path: string) =>
 
 async function askAttached(user: ReturnType<typeof userEvent.setup>) {
   view('/chat?attach=planner');
-  // The composer starts with the prefilled question and „Daten anhängen“ on; sending shows the text first.
+  // The composer starts with the prefilled question; a local chat looks the planner up on the device, no dialog.
   await screen.findByDisplayValue(tChat.context.attachPrefill);
   await user.click(await screen.findByRole('button', { name: tChat.send }));
-  return screen.findByTestId('chat-context-preview');
 }
 
-describe('the planner attached to a chat (local engine)', () => {
-  it('shows the plan text and the local estimate before sending, then offers the proposal for a plan answer', async () => {
+const question = async () =>
+  (await messageRepo.active().toArray()).filter((m) => m.role === 'user')[0]!;
+const reply = async () =>
+  (await messageRepo.active().toArray()).filter((m) => m.role === 'assistant')[0]!;
+
+describe('the planner visible in a chat (local engine)', () => {
+  it('looks the plan text up on the device (no dialog), then offers the proposal for a plan answer', async () => {
     const user = userEvent.setup();
-    const box = await askAttached(user);
-    expect(box.textContent).toMatch(/Heute: Montag 2026-12-07\./);
-    expect(screen.getByText(tChat.context.previewIntro(false))).toBeInTheDocument();
-    expect(screen.getByTestId('chat-context-estimate')).toHaveTextContent(
-      /Etwa .* Token · bleibt auf diesem Gerät, kostet nichts/,
-    );
-    await user.click(screen.getByRole('button', { name: tChat.context.previewSend }));
+    await askAttached(user);
     const card = await screen.findByTestId('chat-proposal');
+    expect(screen.queryByTestId('chat-context-preview')).toBeNull();
     expect(within(card).getByText(tPlanner.chatAi.proposalTitle)).toBeInTheDocument();
     // The button waits for the AI-write setting to load.
     expect(
       await within(card).findByRole('button', { name: tChat.context.proposalOpen }),
     ).toBeInTheDocument();
+    expect((await question()).context).toBeUndefined();
+    expect((await reply()).lookups?.[0]?.text).toMatch(/Heute: Montag 2026-12-07\./);
   });
 
   it('a plain-prose answer gets no card', async () => {
     answer = PROSE;
     const user = userEvent.setup();
     await askAttached(user);
-    await user.click(screen.getByRole('button', { name: tChat.context.previewSend }));
     await screen.findByTestId('msg-assistant');
     await waitFor(() => expect(screen.getByTestId('msg-assistant')).toHaveTextContent(PROSE));
     expect(screen.queryByTestId('chat-proposal')).toBeNull();
@@ -98,7 +99,6 @@ describe('the planner attached to a chat (local engine)', () => {
     answer = 'Gern geschehen.\nMelde dich, wenn du mehr brauchst.';
     const user = userEvent.setup();
     await askAttached(user);
-    await user.click(screen.getByRole('button', { name: tChat.context.previewSend }));
     await waitFor(() =>
       expect(screen.getByTestId('msg-assistant')).toHaveTextContent('Gern geschehen.'),
     );
@@ -106,61 +106,49 @@ describe('the planner attached to a chat (local engine)', () => {
   });
 });
 
-describe('the attach switch and the preview', () => {
-  const switchBox = () => screen.getByRole('checkbox', { name: new RegExp(tChat.context.attach) });
-
-  it('switched off before sending: nothing is previewed, and it stays off after sending', async () => {
-    const user = userEvent.setup();
-    view('/chat?attach=planner');
-    await screen.findByDisplayValue(tChat.context.attachPrefill);
-    expect(switchBox()).toBeChecked();
-    await user.click(switchBox());
-    expect(switchBox()).not.toBeChecked();
-    await user.click(screen.getByRole('button', { name: tChat.send }));
-    await screen.findByTestId('msg-assistant');
-    expect(screen.queryByTestId('chat-context-preview')).toBeNull();
-    // The user's choice is kept: the next question is not attached either.
-    expect(switchBox()).not.toBeChecked();
-    const [question] = (await messageRepo.active().toArray()).filter((m) => m.role === 'user');
-    expect(question!.context).toBeUndefined();
-    expect(question!.contextEngine).toBeUndefined();
-  });
-
-  it('the confirmed preview stores the engine it was shown for', async () => {
+describe('data a local chat looks up', () => {
+  it('stores the lookup on the answer, sent to the local model, and marks the answer as built on it', async () => {
     const user = userEvent.setup();
     await askAttached(user);
-    await user.click(screen.getByRole('button', { name: tChat.context.previewSend }));
     await screen.findByTestId('msg-assistant');
-    const [question] = (await messageRepo.active().toArray()).filter((m) => m.role === 'user');
-    expect(question!.context).toMatch(/Heute: Montag/);
-    expect(question!.contextEngine).toBe('local');
+    const q = await question();
+    expect(q.context).toBeUndefined();
+    const a = await reply();
+    expect(a.lookups?.map((l) => [l.tool, l.modules, l.sent])).toEqual([
+      ['module_context', ['planner'], true],
+    ]);
+    expect(a.dataEngine).toBe('local');
+    // The answer's card: what was looked up, and that it stayed on the device; no preview before.
+    expect(screen.queryByTestId('chat-lookup-preview')).toBeNull();
+    const lookup = within(screen.getByTestId('msg-assistant')).getByTestId('chat-lookup-card');
+    expect(lookup).toHaveTextContent(tChat.access.lookedUp(plannerManifest.name));
+    expect(lookup).toHaveTextContent(tChat.access.stayed);
   });
 
-  it('a module that cannot be read is named in the preview, not reported as „nothing found“', async () => {
+  it('a chat that sees no module takes nothing along', async () => {
+    const thread = await threadRepo.create({ ...emptyThread, contextModules: [] });
+    const user = userEvent.setup();
+    view(`/chat?t=${thread.id}`);
+    await user.type(await screen.findByRole('textbox', { name: tChat.placeholder }), 'Hallo');
+    await user.click(screen.getByRole('button', { name: tChat.send }));
+    await screen.findByTestId('msg-assistant');
+    const q = await question();
+    expect(q.context).toBeUndefined();
+    expect(q.contextEngine).toBeUndefined();
+  });
+
+  it('a module that cannot be read adds nothing: the question goes without data, nothing invented', async () => {
     const source = (await loadChatContext(plannerManifest))!;
     const spy = vi.spyOn(source, 'build').mockRejectedValue(new Error('boom'));
     try {
       const user = userEvent.setup();
-      view('/chat?attach=planner');
-      await screen.findByDisplayValue(tChat.context.attachPrefill);
-      await user.click(await screen.findByRole('button', { name: tChat.send }));
-      const failed = await screen.findByTestId('chat-context-failed');
-      expect(failed).toHaveTextContent('konnte gerade nicht gelesen werden');
-      expect(failed).toHaveTextContent(plannerManifest.name);
-      expect(screen.queryByText(tChat.context.nothing)).toBeNull();
+      await askAttached(user);
+      await screen.findByTestId('msg-assistant');
+      expect((await question()).context).toBeUndefined();
+      expect((await reply()).dataEngine).toBeUndefined();
     } finally {
       spy.mockRestore();
     }
-  });
-
-  it('the estimate line: local says it stays here; the cloud one counts only what is sent along (no answer)', async () => {
-    const user = userEvent.setup();
-    await askAttached(user);
-    expect(screen.getByTestId('chat-context-estimate')).toHaveTextContent(
-      'bleibt auf diesem Gerät, kostet nichts',
-    );
-    // The cloud line needs a priced provider, which this harness has none of: the wording is pinned directly.
-    expect(tChat.context.estimateCloud('100', 'ca. 0,01 $')).toContain('(ohne Antwort)');
   });
 });
 

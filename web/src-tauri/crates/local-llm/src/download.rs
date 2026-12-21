@@ -76,6 +76,13 @@ fn hash_file(path: &Path) -> Result<String, DownloadError> {
     Ok(hex(&hasher.finalize()))
 }
 
+/// Does the file at `path` still have the SHA-256 `expected` (hex, any case)? Reads the whole file;
+/// used before a model is loaded (A5 of the launch review), so a file changed or damaged on disk
+/// after its download check is not handed to llama.cpp.
+pub fn file_matches_sha256(path: &Path, expected: &str) -> Result<bool, DownloadError> {
+    Ok(hash_file(path)?.eq_ignore_ascii_case(expected.trim()))
+}
+
 fn hex(bytes: &[u8]) -> String {
     bytes.iter().map(|b| format!("{b:02x}")).collect()
 }
@@ -153,7 +160,8 @@ fn capped(timeout: NextTimeout) -> NextTimeout {
         } else {
             idle
         },
-        reason: timeout.reason,
+        // Keeps `reason` and the per-read/per-write limits (ureq >= 3.6), which the inner transport applies.
+        ..timeout
     }
 }
 
@@ -332,6 +340,22 @@ mod tests {
         let dir = std::env::temp_dir().join(format!("nemo-llm-test-{}-{name}", std::process::id()));
         let _ = fs::remove_dir_all(&dir);
         dir
+    }
+
+    #[test]
+    fn a_file_is_checked_against_its_checksum() {
+        let dir = temp("matches");
+        fs::create_dir_all(&dir).unwrap();
+        let file = dir.join("m.gguf");
+        fs::write(&file, b"model bytes").unwrap();
+        let good = sha(b"model bytes");
+        assert!(file_matches_sha256(&file, &good).unwrap());
+        assert!(file_matches_sha256(&file, &format!(" {}\n", good.to_uppercase())).unwrap());
+        fs::write(&file, b"model bytez").unwrap();
+        assert!(!file_matches_sha256(&file, &good).unwrap());
+        assert!(!file_matches_sha256(&file, "not a hash").unwrap());
+        assert!(file_matches_sha256(&dir.join("missing.gguf"), &good).is_err());
+        let _ = fs::remove_dir_all(&dir);
     }
 
     #[test]
