@@ -18,4 +18,12 @@ impl<R: Runtime> HomeWidgets<R> {
     pub fn set_today(&self, _request: TodayRequest) -> Result<()> {
         Ok(())
     }
+
+    pub fn set_list(&self, _command: &str, _request: TodayRequest) -> Result<()> {
+        Ok(())
+    }
+
+    pub fn set_weather(&self, _request: WeatherRequest) -> Result<()> {
+        Ok(())
+    }
 }

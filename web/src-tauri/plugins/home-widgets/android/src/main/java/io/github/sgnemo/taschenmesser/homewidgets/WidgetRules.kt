@@ -13,15 +13,16 @@ object WidgetRules {
     const val MAX_CHARS = 60
 
     /** Screens a widget button may open, in this order (the index is the PendingIntent's request code). */
-    val TARGETS = listOf("capture", "planner", "weather", "search")
+    val TARGETS = listOf("capture", "planner", "weather", "search", "calendar", "mail", "chat")
 
-    /** Control characters (line breaks included) and the bidi controls that could reorder a line. */
-    private val UNSAFE = Regex("[\\p{Cc}\\u200E\\u200F\\u202A-\\u202E\\u2066-\\u2069]")
+    /** Control characters (line breaks included) become spaces; bidi controls that could reorder a line are dropped. */
+    private val CONTROL = Regex("\\p{Cc}")
+    private val DIRECTION = Regex("[\\u200E\\u200F\\u202A-\\u202E\\u2066-\\u2069]")
     private val SPACES = Regex("\\s+")
 
     /** One line of text: unsafe characters out, spaces collapsed, cut with „…“. */
     fun clean(text: String?): String {
-        val one = (text ?: "").replace(UNSAFE, " ").replace(SPACES, " ").trim()
+        val one = (text ?: "").replace(DIRECTION, "").replace(CONTROL, " ").replace(SPACES, " ").trim()
         if (one.length <= MAX_CHARS) return one
         var cut = one.substring(0, MAX_CHARS - 1)
         // never end on the first half of a surrogate pair
@@ -54,5 +55,39 @@ data class TodaySnapshot(
                 WidgetRules.clean(empty),
                 WidgetRules.clean(stamp),
             )
+    }
+}
+
+/** The snapshot of the widget „Wetter“ as stored (every field already [WidgetRules.clean]ed). */
+data class WeatherSnapshot(
+    val place: String,
+    val temp: String,
+    val sky: String,
+    val range: String,
+    val hint: String,
+    val stamp: String,
+    val empty: String,
+) {
+    /** No forecast to show (no place, weather off): the widget shows [empty] alone. */
+    val blank: Boolean get() = temp.isEmpty()
+
+    companion object {
+        fun of(
+            place: String?,
+            temp: String?,
+            sky: String?,
+            range: String?,
+            hint: String?,
+            stamp: String?,
+            empty: String?,
+        ) = WeatherSnapshot(
+            WidgetRules.clean(place),
+            WidgetRules.clean(temp),
+            WidgetRules.clean(sky),
+            WidgetRules.clean(range),
+            WidgetRules.clean(hint),
+            WidgetRules.clean(stamp),
+            WidgetRules.clean(empty),
+        )
     }
 }

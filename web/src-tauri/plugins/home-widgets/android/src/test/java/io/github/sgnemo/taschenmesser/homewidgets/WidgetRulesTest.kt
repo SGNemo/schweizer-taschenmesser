@@ -53,4 +53,13 @@ class WidgetRulesTest {
         assertEquals(WidgetRules.MAX_CHARS, s.lines.single().length)
         assertEquals("", s.footer)
     }
+
+    @Test
+    fun theWeatherSnapshotIsCleanedAndKnowsWhenItIsBlank() {
+        val s = WeatherSnapshot.of("Berlin\n", "7°", "Bewölkt", "9° / 2°", null, "Stand 14:30", "")
+        assertEquals("Berlin", s.place)
+        assertEquals("", s.hint)
+        assertTrue(!s.blank)
+        assertTrue(WeatherSnapshot.of(null, " ", null, null, null, null, "Wähle einen Ort").blank)
+    }
 }

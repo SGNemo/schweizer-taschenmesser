@@ -7,25 +7,34 @@ import { loadModuleStates, useModuleStates } from '@/core/modules/activation';
 import { today } from '@/core/time/now';
 import { useUiStore } from '@/stores/ui';
 
+/** The screens only the home-screen widgets open, each with the module whose page it is. */
+export type WidgetTarget = 'planner' | 'weather' | 'calendar' | 'mail' | 'chat';
+const WIDGET_TARGETS: readonly WidgetTarget[] = ['planner', 'weather', 'calendar', 'mail', 'chat'];
+
 /**
- * The route a home-screen widget's `planner` or `weather` opens: the planner's day of today and the weather page, or
- * the start page while that module is off (its route does not exist then).
+ * The route a home-screen widget's button opens: the planner's day of today, the weather page, the calendar, the
+ * inbox or a new chat – or the start page while that module is off (its route does not exist then).
  */
 export function widgetRoute(
-  target: 'planner' | 'weather',
+  target: WidgetTarget,
   states: Record<string, boolean> | undefined,
   day: string,
 ): string {
   if (states?.[target] !== true) return '/';
-  return target === 'planner' ? `/planner?day=${day}` : '/weather';
+  if (target === 'planner') return `/planner?day=${day}`;
+  if (target === 'chat') return '/chat?new=1';
+  return `/${target}`;
 }
+
+const isWidgetTarget = (t: ShortcutTarget): t is WidgetTarget =>
+  (WIDGET_TARGETS as readonly string[]).includes(t);
 
 /** What a launcher shortcut, the quick-settings tile or a home-screen widget opens (same as the PWA shortcuts). */
 function openShortcut(target: ShortcutTarget, navigate: (to: string) => unknown): void {
   const ui = useUiStore.getState();
   if (target === 'capture') ui.setQuickAddOpen(true);
   else if (target === 'search') ui.setPaletteOpen(true);
-  else if (target === 'planner' || target === 'weather')
+  else if (isWidgetTarget(target))
     void loadModuleStates().then(
       (states) => void navigate(widgetRoute(target, states, today())),
       () => void navigate('/'),

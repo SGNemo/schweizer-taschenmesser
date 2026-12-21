@@ -11,4 +11,18 @@
     <string name="nemo_widget_search">Search</string>
     <string name="nemo_widget_today_heading">Today</string>
     <string name="nemo_widget_today_waiting">Open Nemo once and your day appears here.</string>
+    <string name="nemo_widget_weather_label">Nemo: Weather</string>
+    <string name="nemo_widget_weather_description">Temperature, sky and rain at your place. Updates whenever Nemo was open.</string>
+    <string name="nemo_widget_weather_waiting">Open Nemo once and the weather appears here.</string>
+    <string name="nemo_widget_calendar">Calendar</string>
+    <string name="nemo_widget_calendar_label">Nemo: Calendar</string>
+    <string name="nemo_widget_calendar_description">Your next appointments of the coming days. Updates whenever Nemo was open.</string>
+    <string name="nemo_widget_calendar_waiting">Open Nemo once and your appointments appear here.</string>
+    <string name="nemo_widget_mail">Inbox</string>
+    <string name="nemo_widget_mail_label">Nemo: Email</string>
+    <string name="nemo_widget_mail_description">How many emails are unread – never senders or subjects.</string>
+    <string name="nemo_widget_mail_waiting">Open Nemo once</string>
+    <string name="nemo_widget_chat_label">Nemo: AI chat</string>
+    <string name="nemo_widget_chat_description">Starts a new chat with one tap.</string>
+    <string name="nemo_widget_chat_ask">Ask Nemo</string>
 </resources>

@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- „Wetter“: place, temperature (large), sky, highest/lowest, rain hint, „Stand“; or one line while there is none. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/nemo_widget_weather_body"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/nemo_widget_background"
+    android:contentDescription="@string/nemo_widget_weather"
+    android:orientation="vertical"
+    android:padding="14dp">
+    <TextView
+        android:id="@+id/nemo_widget_weather_place"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:ellipsize="end"
+        android:maxLines="1"
+        android:textColor="@color/nemo_widget_text"
+        android:textSize="14sp"
+        android:textStyle="bold"
+        android:visibility="gone" />
+    <TextView
+        android:id="@+id/nemo_widget_weather_temp"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:ellipsize="end"
+        android:maxLines="1"
+        android:textColor="@color/nemo_widget_text"
+        android:textSize="34sp"
+        android:visibility="gone" />
+    <TextView
+        android:id="@+id/nemo_widget_weather_sky"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:ellipsize="end"
+        android:maxLines="1"
+        android:textColor="@color/nemo_widget_text"
+        android:textSize="13sp"
+        android:visibility="gone" />
+    <TextView
+        android:id="@+id/nemo_widget_weather_range"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:ellipsize="end"
+        android:maxLines="1"
+        android:textColor="@color/nemo_widget_muted"
+        android:textSize="13sp"
+        android:visibility="gone" />
+    <TextView
+        android:id="@+id/nemo_widget_weather_hint"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:ellipsize="end"
+        android:maxLines="1"
+        android:textColor="@color/nemo_widget_text"
+        android:textSize="12sp"
+        android:layout_marginTop="2dp"
+        android:visibility="gone" />
+    <TextView
+        android:id="@+id/nemo_widget_weather_stamp"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:ellipsize="end"
+        android:maxLines="1"
+        android:textColor="@color/nemo_widget_muted"
+        android:textSize="11sp"
+        android:visibility="gone" />
+    <TextView
+        android:id="@+id/nemo_widget_weather_empty"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="@string/nemo_widget_weather_waiting"
+        android:textColor="@color/nemo_widget_muted"
+        android:textSize="13sp" />
+</LinearLayout>
