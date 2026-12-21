@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import 'fake-indexeddb/auto';
-import { MemoryRouter } from 'react-router';
+import { MemoryRouter, useNavigate } from 'react-router';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
@@ -66,6 +66,28 @@ describe('ChangelogHistory opened by address', () => {
       'true',
     );
     await waitFor(() => expect(screen.getByTestId('changelog-weeks')).toBeTruthy());
+  });
+
+  it('opens again on a second arrival by the link after it was closed', async () => {
+    function Probe() {
+      const navigate = useNavigate();
+      return (
+        <button type="button" onClick={() => void navigate('/settings/updates#changelog-history')}>
+          link
+        </button>
+      );
+    }
+    render(
+      <MemoryRouter initialEntries={['/settings/updates#changelog-history']}>
+        <Probe />
+        <ChangelogHistory version="1.0.0" />
+      </MemoryRouter>,
+    );
+    const toggle = screen.getByTestId('changelog-history-toggle');
+    await userEvent.click(toggle);
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    await userEvent.click(screen.getByRole('button', { name: 'link' }));
+    expect(toggle.getAttribute('aria-expanded')).toBe('true');
   });
 
   it('stays closed for another address', () => {

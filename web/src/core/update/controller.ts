@@ -64,6 +64,10 @@ export const useUpdateStore = create<{ state: UpdateState; set: (s: UpdateState)
     set: (state) => set({ state }),
   }),
 );
+// e2e build only (Rollup folds the constant away elsewhere): lets a browser test offer an update without a server.
+if (import.meta.env.MODE === 'e2e') {
+  (window as unknown as { __nemoUpdateStore?: unknown }).__nemoUpdateStore = useUpdateStore;
+}
 
 export interface UpdateDeps {
   platform: Pick<PlatformService, 'updater' | 'app'>;
