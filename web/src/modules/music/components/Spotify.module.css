@@ -10,8 +10,6 @@
   min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
-}
-.main {
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
@@ -282,6 +280,8 @@
   display: flex;
   align-items: center;
   gap: var(--space-3);
+  flex: 1;
+  max-width: 12rem;
 }
 .volume input {
   flex: 1;
@@ -294,11 +294,6 @@
   font-size: var(--text-meta);
   text-align: center;
 }
-.volume {
-  flex: 1;
-  max-width: 12rem;
-}
-
 /* Narrow screens (phone): one pane at a time, a compact bar, no cover in the header, no volume (hardware keys). */
 @media (max-width: 48rem) {
   .player {
