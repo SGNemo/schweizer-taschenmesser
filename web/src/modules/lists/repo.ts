@@ -152,6 +152,8 @@ export async function duplicateList(listId: string): Promise<string> {
     kind: source.kind,
     note: source.note,
     ...(source.place ? { place: source.place } : {}),
+    ...(source.icon ? { icon: source.icon } : {}),
+    ...(source.tone !== undefined ? { tone: source.tone } : {}),
     order: nextOrder(lists),
   });
   for (const item of await itemsOf(listId)) {
@@ -161,6 +163,9 @@ export async function duplicateList(listId: string): Promise<string> {
       quantity: item.quantity,
       ...(item.category ? { category: item.category } : {}),
       ...(item.toBuy ? { toBuy: true } : {}),
+      ...(item.section ? { section: item.section } : {}),
+      ...(item.priceCents !== undefined ? { priceCents: item.priceCents } : {}),
+      ...(item.recurring ? { recurring: true } : {}),
       done: false,
       order: item.order,
     });

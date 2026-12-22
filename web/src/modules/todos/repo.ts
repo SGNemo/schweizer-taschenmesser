@@ -32,6 +32,19 @@ export async function deleteList(listId: string): Promise<void> {
   await listRepo.remove(listId);
 }
 
+/** Moves the subtasks of a task to `listId`: they always live in the list of their parent. */
+export async function moveSubtasks(taskId: string, listId: string): Promise<void> {
+  const subs = await taskRepo.table.where('parentId').equals(taskId).toArray();
+  for (const s of subs)
+    if (s.deletedAt === null && s.listId !== listId) await taskRepo.update(s.id, { listId });
+}
+
+/** Moves a task with its subtasks to another list. */
+export async function moveTask(taskId: string, listId: string): Promise<void> {
+  await taskRepo.update(taskId, { listId });
+  await moveSubtasks(taskId, listId);
+}
+
 /** Deletes a task and its subtasks. */
 export async function deleteTask(taskId: string): Promise<void> {
   const subs = (await taskRepo.table.where('parentId').equals(taskId).toArray())
