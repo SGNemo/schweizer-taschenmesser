@@ -9,6 +9,7 @@ vi.mock('@/core/platform', () => ({
   }),
 }));
 vi.mock('@/core/update/prefs', () => ({
+  getLastCheckAt: async () => undefined,
   loadPrefs: async () => ({ channel: 'stable', auto: true }),
   savePrefs: async () => ({ channel: 'stable', auto: true }),
 }));
