@@ -481,6 +481,8 @@ test.describe('Planer (week board, package 1)', () => {
       // Erledigt is one tap (the tick in the row), with undo.
       await today(page).getByRole('checkbox', { name: 'Erledigt: Keller', exact: true }).click();
       await expect(today(page)).not.toContainText('Keller');
+      // The row goes before its toast comes: until then „Rückgängig“ belongs to the toast before it.
+      await expect(toast(page)).toContainText('Erledigt');
       await page.getByRole('button', { name: 'Rückgängig' }).last().click();
       await expect(today(page)).toContainText('Keller');
       // „Verschieben …“ lays the thing on the chosen day – it is not „fest“ by that.
