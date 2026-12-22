@@ -70,9 +70,10 @@ export function useMapSearch({
         const regionNames = new Map(
           (await regionRepo.active().toArray()).map((r) => [r.id, r.name] as const),
         );
-        setOwnHits(own.map((h) => ownToHit(h, regionNames)));
         // Read from the store, not from the page: right after opening, its live settings are still the defaults.
+        // Before the answers show: they and the end of the search belong in one render.
         const prefs = await getSettings('module.maps', settings.schema, settings.defaults);
+        setOwnHits(own.map((h) => ownToHit(h, regionNames)));
         if (own.length === 0 && !offlineOnlyOf(prefs)) setHits(await online());
       }
       setSearching('idle');
