@@ -87,7 +87,7 @@ test.describe('module library', () => {
   test('a disabled module route redirects to the library', async ({ page }) => {
     await page.goto('/example');
     await expect(page).toHaveURL(/\/library$/);
-    await expect(page.getByText('Dieses Modul ist nicht aktiv.')).toBeVisible();
+    await expect(page.getByText('„Beispiel“ ist ausgeschaltet.')).toBeVisible();
   });
 
   test('the toast of a disabled module switches it on and opens the address (QA 7, E3)', async ({
@@ -95,7 +95,7 @@ test.describe('module library', () => {
   }) => {
     await page.goto('/example');
     await expect(page).toHaveURL(/\/library$/);
-    await expect(page.getByText('Dieses Modul ist nicht aktiv.')).toHaveCount(1);
+    await expect(page.getByText('„Beispiel“ ist ausgeschaltet.')).toHaveCount(1);
     await page.getByRole('button', { name: 'Einschalten' }).click();
     await expect(page).toHaveURL(/\/example$/);
     await expect(page.getByRole('textbox', { name: 'Hinzufügen' })).toBeVisible();

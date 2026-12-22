@@ -1302,7 +1302,7 @@ export const de = {
   },
   errors: {
     notFound: 'Seite nicht gefunden',
-    moduleDisabled: 'Dieses Modul ist nicht aktiv.',
+    moduleDisabled: (name: string) => `„${name}“ ist ausgeschaltet.`,
     generic: 'Etwas ist schiefgelaufen.',
   },
   form: {

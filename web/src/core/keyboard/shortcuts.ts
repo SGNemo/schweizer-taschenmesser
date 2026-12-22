@@ -84,6 +84,33 @@ function moveRow(delta: 1 | -1): void {
 const focusedRowItem = (): HTMLElement | null =>
   (document.activeElement as HTMLElement | null)?.closest('[data-row]')?.closest('li') ?? null;
 
+/** How many frames a ticked row may take to leave its list (the write, the live query, its exit). */
+const LEAVE_FRAMES = 90;
+
+/**
+ * Keeps the place in a list when the focused row is ticked and leaves it: the next row (at the end the previous one)
+ * gets the focus, so J/K and Space go on from here. A row that stays, or a focus that moved on, is left alone.
+ */
+function placeKeeper(): () => void {
+  const own = document.activeElement;
+  const list = rows();
+  const at = list.findIndex((el) => el === own);
+  return () => {
+    if (!own || at < 0) return;
+    const neighbours = [...list.slice(at + 1), ...list.slice(0, at).reverse()];
+    let frames = 0;
+    const check = () => {
+      if (own.isConnected) {
+        if (document.activeElement === own && ++frames < LEAVE_FRAMES) requestAnimationFrame(check);
+        return;
+      }
+      if (document.activeElement && document.activeElement !== document.body) return;
+      neighbours.find((el) => el.isConnected)?.focus();
+    };
+    requestAnimationFrame(check);
+  };
+}
+
 /** Builds the `keydown` handler (pure of React, so it can be tested directly). */
 export function createShortcutHandler(ctx: ShortcutContext): (e: Key) => void {
   let chord: { kind: 'g' | 't'; at: number } | null = null;
@@ -188,7 +215,9 @@ export function createShortcutHandler(ctx: ShortcutContext): (e: Key) => void {
         const tick = focusedRowItem()?.querySelector<HTMLElement>('[data-row-tick]');
         if (!tick) return;
         e.preventDefault?.();
+        const keepPlace = placeKeeper();
         tick.click();
+        keepPlace();
         return;
       }
       case '/': {
