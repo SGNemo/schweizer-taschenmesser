@@ -736,7 +736,7 @@ export const ai: Strings['ai'] & AiStrings = {
     intro:
       'The app answers questions like “What’s on tomorrow?” locally and for free. Only for harder questions can it ask AI providers – one after another until one answers.',
     privacy:
-      'Privacy: providers only get your question, today’s date and the short description of active modules – never your data (and never the password vault). The answer is worked out locally.',
+      'Privacy: when you ask or add something, the provider only gets your sentence, today’s date and the short description of the active modules, never your entries. In AI chat the chat text goes along, app data only after a preview and your approval. The password vault always stays out.',
     providers: 'Providers (order = priority)',
     addProvider: 'Add provider',
     addPlaceholder: 'Choose provider …',

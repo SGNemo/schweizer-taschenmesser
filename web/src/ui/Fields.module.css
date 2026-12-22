@@ -16,6 +16,9 @@
   background: var(--surface);
   width: 100%;
 }
+.control[type='range'] {
+  accent-color: var(--accent);
+}
 .control:focus-visible {
   border-color: var(--focus);
 }

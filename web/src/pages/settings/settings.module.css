@@ -139,6 +139,35 @@
   cursor: pointer;
   font-weight: var(--weight-medium);
 }
+/* The chevron of a fold: `display: flex` drops the browser's own triangle, so the line says itself that it opens. */
+.details summary::after {
+  content: '';
+  flex: none;
+  width: 0.5rem;
+  height: 0.5rem;
+  margin-inline: auto var(--space-1);
+  border: solid var(--text-3);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+  transition: transform var(--dur-fast) var(--ease-out);
+}
+.details[open] > summary::after {
+  transform: rotate(-135deg);
+}
+@media (prefers-reduced-motion: reduce) {
+  .details summary::after {
+    transition: none;
+  }
+}
+/* Key lists of the shortcuts: the key caps lead each line, no bullets before them. */
+.keyList {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
 .notes {
   display: flex;
   flex-direction: column;

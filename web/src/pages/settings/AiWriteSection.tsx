@@ -1,6 +1,12 @@
 import { useLocalPrefs } from '@/core/ai/local/prefs';
 import { localModelActive } from '@/core/ai/local/state';
-import { cloudAllowed, useAiWriteSettings } from '@/core/ai/write/settings';
+import {
+  AI_WRITE_DEFAULTS,
+  AI_WRITE_SCOPE,
+  cloudAllowed,
+  useAiWriteSettings,
+} from '@/core/ai/write/settings';
+import { updateSettings } from '@/core/settings/settings';
 import { useModuleStates } from '@/core/modules/activation';
 import { availableManifests } from '@/core/modules/available';
 import { tAi } from '@/strings.ai';
@@ -24,9 +30,15 @@ export function AiWriteSection() {
   const active = availableManifests().filter((m) => states?.[m.id]);
   const modules = active.filter((m) => Object.keys(aiSchemaOf(m)?.actions ?? {}).length > 0);
   const toggleModule = (id: string, on: boolean) =>
-    void patch({
-      modulesOff: on ? v.modulesOff.filter((x) => x !== id) : [...new Set([...v.modulesOff, id])],
-    });
+    // From the stored values: two quick clicks must not undo each other.
+    void updateSettings(
+      AI_WRITE_SCOPE,
+      (stored) => {
+        const off = (stored.modulesOff ?? []) as string[];
+        return { modulesOff: on ? off.filter((x) => x !== id) : [...new Set([...off, id])] };
+      },
+      AI_WRITE_DEFAULTS,
+    );
   return (
     <SettingsGroup id="ai-write" title={s.title} hint={`${s.description} ${tHelp.aiWrite}`}>
       <SettingRow id="ai-write--enabled" label={s.enabled} hint={s.enabledHint}>

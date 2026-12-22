@@ -14,6 +14,7 @@ const GERMAN_KEY_NAMES: Record<string, string> = {
   Ctrl: 'Strg',
   Shift: 'Umschalt',
   Space: 'Leertaste',
+  Home: 'Pos1',
 };
 
 const MODIFIERS = new Set(['Control', 'Shift', 'Alt', 'Meta', 'AltGraph']);

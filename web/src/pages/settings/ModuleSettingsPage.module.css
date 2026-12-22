@@ -46,6 +46,26 @@
   cursor: pointer;
   font-weight: var(--weight-semibold);
 }
+/* The chevron of a fold: `display: flex` drops the browser's own triangle, so the line says itself that it opens. */
+.foldSummary::after {
+  content: '';
+  flex: none;
+  width: 0.5rem;
+  height: 0.5rem;
+  margin-inline: auto var(--space-1);
+  border: solid var(--text-3);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+  transition: transform var(--dur-fast) var(--ease-out);
+}
+.fold[open] > .foldSummary::after {
+  transform: rotate(-135deg);
+}
+@media (prefers-reduced-motion: reduce) {
+  .foldSummary::after {
+    transition: none;
+  }
+}
 .foldBody {
   padding: 0 var(--space-4) var(--space-3);
 }

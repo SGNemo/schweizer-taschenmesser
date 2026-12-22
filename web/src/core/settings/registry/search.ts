@@ -36,6 +36,23 @@ function matches(haystack: string, tokens: string[]): boolean {
   return tokens.every((tok) => haystack.includes(tok));
 }
 
+/** Whether a word of the (normalized) text starts with the token: "schrift" is in "Schriftgröße", not in "Beschriften". */
+const startsWord = (text: string, token: string): boolean =>
+  text.split(/[^\p{L}\p{N}]+/u).some((word) => word.startsWith(token));
+
+/**
+ * How well a hit fits its first word: the name itself first, then its own words and synonyms, then a match
+ * inside a word, and last a hit that only the category's shared keywords found (it fits every section there alike).
+ */
+function rank(label: string, own: string, token: string, startBonus: number): number {
+  const name = normalize(label);
+  if (name.startsWith(token)) return 2 + startBonus;
+  if (startsWord(name, token)) return 2;
+  if (startsWord(own, token)) return 1.5;
+  if (name.includes(token)) return 1;
+  return own.includes(token) ? 0.5 : 0;
+}
+
 /**
  * Extra words people type for a section (`<section>`) or one setting (`<section>--<field>`), in the
  * current language. Kept apart from the section's own `keywords` so they can grow without touching
@@ -86,19 +103,19 @@ export function searchSettings(
       [s.title, s.description ?? '', ...(s.keywords ?? []), ...extra(s.id)].join(' '),
     );
     if (matches(`${own} ${catText}`, tokens)) {
-      const title = normalize(s.title);
       out.push({
         category: s.category,
         sectionId: s.id,
         label: s.title,
         path: sectionPath,
-        score: title.startsWith(tokens[0]!) ? 3 : title.includes(tokens[0]!) ? 2 : 1,
+        score: rank(s.title, own, tokens[0]!, 1),
       });
     }
     for (const f of s.fields ?? []) {
-      const text = normalize(
-        `${f.label} ${f.description ?? ''} ${s.title} ${extra(`${s.id}--${f.key}`).join(' ')}`,
+      const ownWords = normalize(
+        `${f.label} ${f.description ?? ''} ${extra(`${s.id}--${f.key}`).join(' ')}`,
       );
+      const text = `${ownWords} ${normalize(s.title)}`;
       if (!matches(`${text} ${catText}`, tokens)) continue;
       out.push({
         category: s.category,
@@ -107,7 +124,8 @@ export function searchSettings(
         label: f.label,
         // A module's setting names the block of its page: "Modules › Todos › Display".
         path: f.block ? `${sectionPath} › ${blockNames[f.block] ?? f.block}` : sectionPath,
-        score: normalize(f.label).includes(tokens[0]!) ? 2 : 0,
+        // The section's title is no word of the setting itself. On a tie the setting beats its section.
+        score: rank(f.label, ownWords, tokens[0]!, 0.5) + 0.1,
         quick: quickOf(s.category, s.id, f.key),
       });
     }
