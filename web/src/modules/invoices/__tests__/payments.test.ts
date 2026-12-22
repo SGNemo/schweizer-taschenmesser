@@ -212,6 +212,24 @@ describe('part payments', () => {
     expect(next.payments).toBeUndefined();
   });
 
+  it('two devices that mark the same invoice paid bring the same next one; after reopening a new one comes', async () => {
+    const i = await invoiceRepo.create(inv({ repeat: 'monthly' }));
+    const nextIds = async () =>
+      (await invoiceRepo.active().toArray()).filter((x) => x.repeatOf === i.id).map((x) => x.id);
+    await markPaid(i.id, '2026-10-02');
+    const [first] = await nextIds();
+    // The other device: the same invoice, still open there, nothing of the first one's work known.
+    await db.table('invoices_invoice').delete(first!);
+    await db.table('invoices_invoice').update(i.id, { status: 'open' });
+    await markPaid(i.id, '2026-10-03');
+    expect(await nextIds()).toEqual([first]);
+    await markOpen(i.id);
+    expect(await nextIds()).toEqual([]);
+    await markPaid(i.id, '2026-10-04');
+    expect(await nextIds()).toHaveLength(1);
+    expect(await nextIds()).not.toEqual([first]);
+  });
+
   it('lowering the amount to what is already paid pays the invoice on the day of the last part', async () => {
     const paid: unknown[] = [];
     bus.on('invoice.paid', (p) => void paid.push(p));

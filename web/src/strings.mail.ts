@@ -275,6 +275,16 @@ export const deMail = {
       retry: 'Erneut versuchen',
       edit: 'Bearbeiten',
       sent: 'Mail gesendet.',
+      unsent: (to: string) =>
+        `Die Mail an ${to} wurde nicht gesendet, weil Nemo vorher geschlossen wurde.`,
+      unclear: (to: string) =>
+        `Nemo wurde geschlossen, während die Mail an ${to} gesendet wurde. Schau zuerst unter „Gesendet“ nach, ob sie rausgegangen ist.`,
+      discard: 'Verwerfen',
+      discarded: 'Mail verworfen.',
+      leftover: (n: number) =>
+        n === 1
+          ? 'Eine Mail wurde nicht gesendet. Du findest sie unter „E-Mail“.'
+          : `${n} Mails wurden nicht gesendet. Du findest sie unter „E-Mail“.`,
     },
   },
   find: {
