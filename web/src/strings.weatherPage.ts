@@ -72,14 +72,16 @@ export const tWeatherPage = defineBundle(
     placeSettingsHint:
       'Gelten auch für die Übersicht und stehen unter Einstellungen → Verbindungen.',
     sceneSetting: 'Bild im Wetter-Kopf',
-    sceneSettingHelp:
-      'Zeigt Wetter, Tageszeit und Mond als Bild. Bewegung läuft beim Öffnen fünf Sekunden und kommt dann zur Ruhe. Bei Gewitter leuchtet die Wolke einmal langsam auf.',
+    sceneSettingHelp: 'Zeigt Wetter, Tageszeit und Mond als Bild.',
+    sceneSettingMore:
+      'Bewegung läuft beim Öffnen fünf Sekunden und kommt dann zur Ruhe. Bei Gewitter leuchtet die Wolke einmal langsam auf.',
     sceneMotion: 'Mit Bewegung',
     sceneStill: 'Standbild',
     scenePlain: 'Schlicht (nur Himmel)',
     skySetting: 'Mond und Himmelsereignisse',
-    skySettingHelp:
-      'Mondphase, Finsternisse, Sternschnuppen-Nächte und Polarlicht. Mond und Finsternisse werden auf diesem Gerät berechnet; für Polarlicht wird eine allgemeine Vorhersage-Datei von NOAA SWPC geladen, ohne deinen Ort.',
+    skySettingHelp: 'Mondphase, Finsternisse, Sternschnuppen-Nächte und Polarlicht.',
+    skySettingMore:
+      'Mond und Finsternisse werden auf diesem Gerät berechnet; für Polarlicht wird eine allgemeine Vorhersage-Datei von NOAA SWPC geladen, ohne deinen Ort.',
     keyMoon: (phase: string, n: string) => `${phase} · ${n} %`,
     moonTitle: 'Mond & Himmel',
     moonNextFull: (date: string) => `Vollmond am ${date}`,
@@ -386,14 +388,16 @@ export const tWeatherPage = defineBundle(
       placeSettingsOpen: 'Open',
       placeSettingsHint: 'They apply to the overview too and sit under Settings → Connections.',
       sceneSetting: 'Picture in the weather head',
-      sceneSettingHelp:
-        'Shows weather, time of day and moon as a picture. Motion runs for five seconds when you open the page and then comes to rest. In a thunderstorm the cloud brightens once, slowly.',
+      sceneSettingHelp: 'Shows weather, time of day and moon as a picture.',
+      sceneSettingMore:
+        'Motion runs for five seconds when you open the page and then comes to rest. In a thunderstorm the cloud brightens once, slowly.',
       sceneMotion: 'With motion',
       sceneStill: 'Still picture',
       scenePlain: 'Plain (sky only)',
       skySetting: 'Moon and sky events',
-      skySettingHelp:
-        'Moon phase, eclipses, meteor nights and aurora. Moon and eclipses are calculated on this device; for the aurora a general forecast file is loaded from NOAA SWPC, without your place.',
+      skySettingHelp: 'Moon phase, eclipses, meteor nights and aurora.',
+      skySettingMore:
+        'Moon and eclipses are calculated on this device; for the aurora a general forecast file is loaded from NOAA SWPC, without your place.',
       keyMoon: (phase: string, n: string) => `${phase} · ${n} %`,
       moonTitle: 'Moon & sky',
       moonNextFull: (date: string) => `Full moon on ${date}`,

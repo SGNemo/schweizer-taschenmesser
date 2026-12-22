@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { useNavigate } from 'react-router';
 import {
   disablePush,
   enablePush,
@@ -7,6 +8,7 @@ import {
   sendTestPush,
   type PushStatus,
 } from '@/core/notifications/push';
+import { settingsPath } from '@/core/settings/registry/paths';
 import { tNotifications } from '@/strings.notifications';
 import { Button, Card } from '@/ui';
 import { Actions, StateBanner } from './ConnectParts';
@@ -14,6 +16,7 @@ import styles from './settings.module.css';
 
 /** Optional Web Push via the sync server (see core/notifications/push.ts). */
 export function PushSection() {
+  const navigate = useNavigate();
   const [status, setStatus] = useState<PushStatus | undefined>();
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ text: string; error: boolean } | undefined>();
@@ -56,6 +59,13 @@ export function PushSection() {
             tone={state === 'on' ? 'ok' : state === 'denied' ? 'attention' : 'neutral'}
             title={tNotifications.push.state[state] ?? ''}
             testId="push-status"
+            action={
+              state === 'needs-sync' ? (
+                <Button onClick={() => void navigate(settingsPath('sync', 'sync'))}>
+                  {tNotifications.push.connect}
+                </Button>
+              ) : undefined
+            }
           />
         ) : null}
         <Actions>

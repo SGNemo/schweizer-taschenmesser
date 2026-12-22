@@ -21,7 +21,9 @@ export const tWeather = defineBundle(
     pick: (label: string) => `${label} wählen`,
     remove: 'Ort entfernen',
     privacy:
-      'Nur der Ortsname (beim Suchen) und die ungefähre Position des gewählten Orts gehen an open-meteo.com und, für amtliche Warnungen in Deutschland, an den Deutschen Wetterdienst – nie deine Einträge. Die Polarlicht-Vorhersage ist eine allgemeine Datei von NOAA SWPC, dabei wird kein Ort gesendet. Abfrage etwa alle 30 Minuten, solange die Übersicht offen ist.',
+      'Ortsname und ungefähre Position gehen an open-meteo.com, für amtliche Warnungen auch an den Deutschen Wetterdienst. Nie deine Einträge.',
+    privacyMore:
+      'Der Ortsname geht nur beim Suchen hinaus. Die Polarlicht-Vorhersage ist eine allgemeine Datei von NOAA SWPC, dabei wird kein Ort gesendet. Abfrage etwa alle 30 Minuten, solange die Übersicht offen ist.',
     temp: (n: number) => `${n}°`,
     codes: {
       clear: 'klar',
@@ -174,7 +176,9 @@ export const tWeather = defineBundle(
       pick: (label: string) => `Choose ${label}`,
       remove: 'Remove place',
       privacy:
-        'Only the place name (when you search) and the approximate position of the chosen place go to open-meteo.com and, for official warnings in Germany, to the Deutscher Wetterdienst – never your entries. The aurora forecast is a general file from NOAA SWPC; no place is sent for it. Requested about every 30 minutes while the overview is open.',
+        'The place name and the approximate position go to open-meteo.com, for official warnings also to the Deutscher Wetterdienst. Never your entries.',
+      privacyMore:
+        'The place name goes out only when you search. The aurora forecast is a general file from NOAA SWPC; no place is sent for it. Requested about every 30 minutes while the overview is open.',
       temp: (n: number) => `${n}°`,
       codes: {
         clear: 'clear',

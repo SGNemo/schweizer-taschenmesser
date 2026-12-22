@@ -38,7 +38,13 @@ export function WeatherSection() {
           onChange={(enabled) => void setWeatherEnabled(enabled)}
         />
       </SettingRow>
-      <SettingRow id="weather--place" label={tx.placeLabel} description={tx.privacy} stacked>
+      <SettingRow
+        id="weather--place"
+        label={tx.placeLabel}
+        description={tx.privacy}
+        hint={tx.privacyMore}
+        stacked
+      >
         <p data-testid="weather-place" className={styles.placeName}>
           {settings.place || tx.placeNone}
         </p>
@@ -65,6 +71,7 @@ export function WeatherSection() {
       <SettingRow
         id="weather--scene"
         label={tp.sceneSetting}
+        hint={tp.sceneSettingMore}
         // Without scenes ("Bilder: Dezent" or "Aufgeräumt") the head is "Schlicht" whatever this says: the row says so.
         description={
           noScene
@@ -83,7 +90,12 @@ export function WeatherSection() {
           <option value="plain">{tp.scenePlain}</option>
         </SelectField>
       </SettingRow>
-      <SettingRow id="weather--sky" label={tp.skySetting} description={tp.skySettingHelp}>
+      <SettingRow
+        id="weather--sky"
+        label={tp.skySetting}
+        description={tp.skySettingHelp}
+        hint={tp.skySettingMore}
+      >
         <Switch
           label={tp.skySetting}
           labelHidden

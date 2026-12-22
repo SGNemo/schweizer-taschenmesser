@@ -8,11 +8,15 @@ export const notifications: Strings['notifications'] & NotificationsStrings = {
   }),
   title: 'Notifications',
   intro:
-    'Reminders appear as notifications while the app is open or running in the background. Without push, nothing arrives while the app is closed; what fell due meanwhile shows in the bell when you open it. With push (see below) they arrive then too.',
+    'Reminders appear while the app is open or running in the background. With push they also arrive while it is closed.',
+  introMore:
+    'Without push, nothing arrives while the app is closed; what fell due meanwhile shows in the bell when you open it.',
   introAndroid:
     'On Android the app hands reminders to the system so they also arrive when the app is closed. This works when Nemo may send notifications and use “Alarms & reminders” and battery use is not restricted (Settings → Apps → Nemo).',
   introDesktop:
-    'Reminders appear as notifications while Nemo is running, also in the background or the system tray. If the app is quit they don’t arrive; what fell due meanwhile shows in the bell at the next start.',
+    'Reminders appear while Nemo is running, also in the background or the system tray.',
+  introDesktopMore:
+    'If the app is quit they don’t arrive; what fell due meanwhile shows in the bell at the next start.',
   lockScreen: 'Show content on the lock screen',
   channelHidden: 'Notifications (hidden on the lock screen)',
   channelQuietHidden: 'Pause (hidden on the lock screen)',
@@ -32,10 +36,11 @@ export const notifications: Strings['notifications'] & NotificationsStrings = {
   push: {
     title: 'Push when the app is closed',
     intro:
-      'Optional: your sync server sends reminders via Web Push, even when the app is closed. For this, the app uploads the upcoming notifications of the next two weeks (title and text) to your server – encrypted only, when end-to-end encryption is on.',
+      'Your sync server sends reminders even while the app is closed. For this, Nemo uploads the title and text of the next two weeks to it; with end-to-end encryption they arrive there encrypted only.',
+    connect: 'Connect sync server',
     state: {
       unsupported: 'This browser doesn’t support Web Push.',
-      'needs-sync': 'Push needs the connection to your sync server (Settings → Sync & backup).',
+      'needs-sync': 'Push needs the connection to your sync server.',
       denied: 'Notifications are blocked – please allow them in your browser settings.',
       off: 'Off',
       on: 'Active on this device',
