@@ -2,6 +2,41 @@
 
 Aus den Änderungsnotizen (`.changes/`) beim Release erzeugt; englische Fassung: [CHANGELOG.md](CHANGELOG.md). Was seit dem letzten Release dazukam, steht als Notizen in `.changes/`.
 
+## [1.3.0] – 2026-12-22
+
+### Geändert
+- **App:** Am Handy brauchen Aufgaben weniger Zeilen, das „⋯“-Menü belegt in Notizen, E-Mail, Karten, Fitness und Zeiterfassung keine eigene Zeile mehr, und Auswahlknöpfe sehen überall gleich aus.
+- **App:** Abschnittstitel haben in allen Bereichen dieselbe Größe.
+- **App:** Beträge in Finanzen und Abos stehen am rechten Rand, Auswertungen liegen auf ruhigen Flächen und die Zeiterfassung schreibt Dauern überall gleich.
+- **App:** KI-Chat mit Reitern für Modelle und Playground, „Fokus-Lesen“ in den Notizen und klarere Hinweise in Kalender, Bibliothek und Browser.
+- **App:** „Zuletzt gelöscht“ zeigt auch Orte, Routen, Routinen, Trainings, Vorlagen, Mahlzeiten und Feeds; „Endgültig löschen“ entfernt auch alles, was mitgelöscht wurde.
+- **Einstellungen:** Einstellungen sind klarer: Die Suche findet mehr Alltagswörter, aufklappbare Zeilen haben einen Pfeil und lange Texte werden nicht mehr gequetscht.
+- **Einstellungen:** Einstellungen aufgeräumt: „Zuletzt gelöscht“ und „Speicher“ stehen bei „Sync & Backup“, Update-Prüfung und Änderungen nur noch unter „Updates“.
+- **Einstellungen:** Kürzere Texte bei Benachrichtigungen, Netzwerk und Wetter (Details hinter dem „?“), ein Knopf zum Sync-Server bei Push, und Tastenkürzel am Handy zugeklappt.
+- **Einstellungen:** Lange Einstellungsseiten zeigen ihre Reiter jetzt auch am Handy, die Abschnitte folgen der Reihenfolge der Reiter und „KI abschalten“ steht nach den Anbietern.
+- **Listen:** Listen: Das Eingabefeld bleibt bei langen Listen unten sichtbar, und das Plus trägt einen Artikel ein; „Neue Liste“ steht im Menü ⋯.
+- **Oberfläche:** Fehlt beim Speichern eine Angabe, springt der Cursor ins richtige Feld. Der Browser-Tab nennt das offene Modul, und der Kalender meldet beim Laden keine leeren Tage mehr.
+- **Planer:** Tippen im Feld des Planers läuft flüssiger, besonders mit vielen Sachen im Plan.
+
+### Behoben
+- **App:** Bei vollem Speicher entstehen keine Unterlagen oder Rechnungen ohne Datei mehr, und zwei Geräte legen dieselbe Folgerechnung nicht mehr doppelt an.
+- **App:** Am Handy geht das Fenster zum Eintragen nach „Fertig“ nicht mehr manchmal von selbst wieder auf.
+- **App:** Zuletzt gelöscht bringt Sparziele, ToDos, ToDo-Listen und Personen samt ihren Einzahlungen, Unteraufgaben und Geschenken zurück; dazu kleinere Fehler bei Listenkopien und Handy-Widgets.
+- **App:** Bibliotheken von App, Sync-Server und Browser-Erweiterung aktualisiert; bekannte Sicherheitslücken in Server- und Bau-Werkzeugen sind geschlossen.
+- **App:** Der Abgleich im Heimnetz nutzt eine aktuelle SQLite-Version ohne bekannte Sicherheitslücke; weitere Bausteine von Windows- und Android-App sind aktualisiert.
+- **App:** Planer-Erinnerungen wiederholen sich auch nach Mitternacht, „Nächster Termin“ überspringt ausgelassene Tage, und OFX-Importe lesen Beträge mit mehr als zwei Nachkommastellen.
+- **Finanzen:** Eine bezahlte Rechnung wird nicht mehr doppelt gebucht, wenn die Finanzen im selben Moment die passende wiederkehrende Buchung nachtragen.
+- **Kalender:** Unbeantwortete Erinnerungen melden sich auch nach Mitternacht erneut; eine Rechnung gilt als bezahlt, sobald ihre Teilzahlungen den geänderten Betrag decken.
+- **Listen:** Listen: Wer schnell mehrere Artikel hintereinander eintippt, verliert keinen mehr.
+- **Mail:** Wer Nemo gleich nach „Senden“ schließt, verliert die Mail nicht mehr: Beim nächsten Start liegt sie zum Senden, Bearbeiten oder Verwerfen bereit.
+- **Oberfläche:** Einheitlicheres Aussehen: gleiche Pfeile zum Blättern, „Sep.“ überall gleich, mehr Platz am Handy, und „Nächste Woche“ im Gewohnheiten-Verlauf ist wieder frei.
+- **Tresor:** Erinnerungen an Fristen von Unterlagen zeigen das Datum im Format der gewählten Sprache.
+- **Werkzeuge:** Der Einheitenrechner im Taschenrechner kopiert Ergebnisse jetzt mit dem Dezimalzeichen der eingestellten Sprache.
+
+### Geschwindigkeit
+- **App:** Beim Start prüft Nemo schneller, ob schon Einträge da sind.
+- **App:** Nemo öffnet Übersicht und Seiten mit vielen Einträgen deutlich schneller: Daten werden in einem Rutsch gelesen statt Eintrag für Eintrag.
+
 ## [1.2.0] – 2026-12-21
 
 ### Neu
