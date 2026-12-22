@@ -171,6 +171,228 @@
   },
   "versions": [
     {
+      "version": "1.3.0",
+      "date": "2026-12-22",
+      "entries": [
+        {
+          "type": "changed",
+          "area": "app",
+          "breaking": false,
+          "highlight": false,
+          "de": "Am Handy brauchen Aufgaben weniger Zeilen, das „⋯“-Menü belegt in Notizen, E-Mail, Karten, Fitness und Zeiterfassung keine eigene Zeile mehr, und Auswahlknöpfe sehen überall gleich aus.",
+          "en": "On the phone tasks take fewer lines, the ⋯ menu no longer takes a row of its own in Notes, Mail, Maps, Fitness and Time tracking, and choice buttons look the same everywhere."
+        },
+        {
+          "type": "fixed",
+          "area": "app",
+          "breaking": false,
+          "highlight": false,
+          "de": "Bei vollem Speicher entstehen keine Unterlagen oder Rechnungen ohne Datei mehr, und zwei Geräte legen dieselbe Folgerechnung nicht mehr doppelt an.",
+          "en": "A full storage no longer leaves documents or invoices without their file, and two devices no longer create the same follow-up invoice twice."
+        },
+        {
+          "type": "fixed",
+          "area": "calendar",
+          "breaking": false,
+          "highlight": false,
+          "de": "Unbeantwortete Erinnerungen melden sich auch nach Mitternacht erneut; eine Rechnung gilt als bezahlt, sobald ihre Teilzahlungen den geänderten Betrag decken.",
+          "en": "Unanswered reminders keep repeating after midnight; an invoice counts as paid once its part payments cover the changed amount."
+        },
+        {
+          "type": "fixed",
+          "area": "ui",
+          "breaking": false,
+          "highlight": false,
+          "de": "Einheitlicheres Aussehen: gleiche Pfeile zum Blättern, „Sep.“ überall gleich, mehr Platz am Handy, und „Nächste Woche“ im Gewohnheiten-Verlauf ist wieder frei.",
+          "en": "A more even look: the same paging arrows everywhere, more room on the phone, and \"Next week\" in the habits history is no longer covered."
+        },
+        {
+          "type": "fixed",
+          "area": "app",
+          "breaking": false,
+          "highlight": false,
+          "de": "Am Handy geht das Fenster zum Eintragen nach „Fertig“ nicht mehr manchmal von selbst wieder auf.",
+          "en": "On the phone the entry sheet no longer opens again by itself at times after \"Done\"."
+        },
+        {
+          "type": "performance",
+          "area": "app",
+          "breaking": false,
+          "highlight": false,
+          "de": "Beim Start prüft Nemo schneller, ob schon Einträge da sind.",
+          "en": "At startup, Nemo checks faster whether entries already exist."
+        },
+        {
+          "type": "fixed",
+          "area": "finance",
+          "breaking": false,
+          "highlight": false,
+          "de": "Eine bezahlte Rechnung wird nicht mehr doppelt gebucht, wenn die Finanzen im selben Moment die passende wiederkehrende Buchung nachtragen.",
+          "en": "A paid invoice is no longer booked twice when Finance adds the matching repeating booking at the same moment."
+        },
+        {
+          "type": "fixed",
+          "area": "app",
+          "breaking": false,
+          "highlight": false,
+          "de": "Zuletzt gelöscht bringt Sparziele, ToDos, ToDo-Listen und Personen samt ihren Einzahlungen, Unteraufgaben und Geschenken zurück; dazu kleinere Fehler bei Listenkopien und Handy-Widgets.",
+          "en": "Recently deleted restores savings goals, to-dos, to-do lists and people with their deposits, subtasks and gifts; also small fixes for copied lists and phone widgets."
+        },
+        {
+          "type": "changed",
+          "area": "lists",
+          "breaking": false,
+          "highlight": false,
+          "de": "Listen: Das Eingabefeld bleibt bei langen Listen unten sichtbar, und das Plus trägt einen Artikel ein; „Neue Liste“ steht im Menü ⋯.",
+          "en": "Lists: the add field stays in view on long lists, and the plus adds an item; “New list” is in the ⋯ menu."
+        },
+        {
+          "type": "fixed",
+          "area": "lists",
+          "breaking": false,
+          "highlight": false,
+          "de": "Listen: Wer schnell mehrere Artikel hintereinander eintippt, verliert keinen mehr.",
+          "en": "Lists: typing several items quickly one after another no longer loses any."
+        },
+        {
+          "type": "fixed",
+          "area": "mail",
+          "breaking": false,
+          "highlight": false,
+          "de": "Wer Nemo gleich nach „Senden“ schließt, verliert die Mail nicht mehr: Beim nächsten Start liegt sie zum Senden, Bearbeiten oder Verwerfen bereit.",
+          "en": "Closing Nemo right after “Send” no longer loses the mail: at the next start it is there to send, edit or discard."
+        },
+        {
+          "type": "fixed",
+          "area": "app",
+          "breaking": false,
+          "highlight": false,
+          "de": "Bibliotheken von App, Sync-Server und Browser-Erweiterung aktualisiert; bekannte Sicherheitslücken in Server- und Bau-Werkzeugen sind geschlossen.",
+          "en": "Updated the libraries of app, sync server and browser extension; known security holes in server and build tools are closed."
+        },
+        {
+          "type": "changed",
+          "area": "app",
+          "breaking": false,
+          "highlight": false,
+          "de": "Abschnittstitel haben in allen Bereichen dieselbe Größe.",
+          "en": "Section titles have the same size in every area."
+        },
+        {
+          "type": "changed",
+          "area": "planner",
+          "breaking": false,
+          "highlight": false,
+          "de": "Tippen im Feld des Planers läuft flüssiger, besonders mit vielen Sachen im Plan.",
+          "en": "Typing in the planner's field is smoother, most of all with many things in the plan."
+        },
+        {
+          "type": "performance",
+          "area": "app",
+          "breaking": false,
+          "highlight": false,
+          "de": "Nemo öffnet Übersicht und Seiten mit vielen Einträgen deutlich schneller: Daten werden in einem Rutsch gelesen statt Eintrag für Eintrag.",
+          "en": "Nemo opens the overview and pages with many entries much faster: data is read in one go instead of entry by entry."
+        },
+        {
+          "type": "fixed",
+          "area": "app",
+          "breaking": false,
+          "highlight": false,
+          "de": "Der Abgleich im Heimnetz nutzt eine aktuelle SQLite-Version ohne bekannte Sicherheitslücke; weitere Bausteine von Windows- und Android-App sind aktualisiert.",
+          "en": "Home-network sync uses a current SQLite version without the known security hole; more building blocks of the Windows and Android app are updated."
+        },
+        {
+          "type": "changed",
+          "area": "settings",
+          "breaking": false,
+          "highlight": false,
+          "de": "Einstellungen sind klarer: Die Suche findet mehr Alltagswörter, aufklappbare Zeilen haben einen Pfeil und lange Texte werden nicht mehr gequetscht.",
+          "en": "Settings are clearer: search finds more everyday words, folding rows show an arrow and long texts are no longer squeezed."
+        },
+        {
+          "type": "changed",
+          "area": "settings",
+          "breaking": false,
+          "highlight": false,
+          "de": "Einstellungen aufgeräumt: „Zuletzt gelöscht“ und „Speicher“ stehen bei „Sync & Backup“, Update-Prüfung und Änderungen nur noch unter „Updates“.",
+          "en": "Settings tidied up: recently deleted and storage are under \"Sync & backup\", the update check and the changes only under \"Updates\"."
+        },
+        {
+          "type": "changed",
+          "area": "settings",
+          "breaking": false,
+          "highlight": false,
+          "de": "Kürzere Texte bei Benachrichtigungen, Netzwerk und Wetter (Details hinter dem „?“), ein Knopf zum Sync-Server bei Push, und Tastenkürzel am Handy zugeklappt.",
+          "en": "Shorter texts for notifications, network and weather (details behind the \"?\"), a button to the sync server at push, and shortcuts folded on the phone."
+        },
+        {
+          "type": "changed",
+          "area": "settings",
+          "breaking": false,
+          "highlight": false,
+          "de": "Lange Einstellungsseiten zeigen ihre Reiter jetzt auch am Handy, die Abschnitte folgen der Reihenfolge der Reiter und „KI abschalten“ steht nach den Anbietern.",
+          "en": "Long settings pages now show their tabs on the phone too, the sections follow the order of the tabs, and turning AI off comes after the providers."
+        },
+        {
+          "type": "fixed",
+          "area": "app",
+          "breaking": false,
+          "highlight": false,
+          "de": "Planer-Erinnerungen wiederholen sich auch nach Mitternacht, „Nächster Termin“ überspringt ausgelassene Tage, und OFX-Importe lesen Beträge mit mehr als zwei Nachkommastellen.",
+          "en": "Planner reminders keep repeating after midnight, the next date skips days taken out of a series, and OFX imports read amounts with more than two decimals."
+        },
+        {
+          "type": "changed",
+          "area": "app",
+          "breaking": false,
+          "highlight": false,
+          "de": "Beträge in Finanzen und Abos stehen am rechten Rand, Auswertungen liegen auf ruhigen Flächen und die Zeiterfassung schreibt Dauern überall gleich.",
+          "en": "Amounts in Finance and Subscriptions stand at the right edge, reports lie on calm surfaces and time tracking writes durations the same way everywhere."
+        },
+        {
+          "type": "fixed",
+          "area": "tools",
+          "breaking": false,
+          "highlight": false,
+          "de": "Der Einheitenrechner im Taschenrechner kopiert Ergebnisse jetzt mit dem Dezimalzeichen der eingestellten Sprache.",
+          "en": "The calculator's unit converter now copies results with the decimal mark of the chosen language."
+        },
+        {
+          "type": "fixed",
+          "area": "vault",
+          "breaking": false,
+          "highlight": false,
+          "de": "Erinnerungen an Fristen von Unterlagen zeigen das Datum im Format der gewählten Sprache.",
+          "en": "Reminders for document deadlines show the date in the format of the chosen language."
+        },
+        {
+          "type": "changed",
+          "area": "ui",
+          "breaking": false,
+          "highlight": false,
+          "de": "Fehlt beim Speichern eine Angabe, springt der Cursor ins richtige Feld. Der Browser-Tab nennt das offene Modul, und der Kalender meldet beim Laden keine leeren Tage mehr.",
+          "en": "If something is missing on save, the cursor jumps to the right field. The browser tab names the open module, and the calendar no longer reports empty days while loading."
+        },
+        {
+          "type": "changed",
+          "area": "app",
+          "breaking": false,
+          "highlight": false,
+          "de": "KI-Chat mit Reitern für Modelle und Playground, „Fokus-Lesen“ in den Notizen und klarere Hinweise in Kalender, Bibliothek und Browser.",
+          "en": "AI chat with tabs for models and playground, focus reading in notes, and clearer hints in calendar, library and browser."
+        },
+        {
+          "type": "changed",
+          "area": "app",
+          "breaking": false,
+          "highlight": false,
+          "de": "„Zuletzt gelöscht“ zeigt auch Orte, Routen, Routinen, Trainings, Vorlagen, Mahlzeiten und Feeds; „Endgültig löschen“ entfernt auch alles, was mitgelöscht wurde.",
+          "en": "Recently deleted also lists places, routes, routines, workouts, templates, meals and feeds; “Delete for good” also removes everything deleted along with an entry."
+        }
+      ]
+    },
+    {
       "version": "1.2.0",
       "date": "2026-12-21",
       "entries": [
