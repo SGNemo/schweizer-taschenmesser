@@ -1,4 +1,5 @@
 import { compareText } from '@/core/i18n/format';
+import { groupRank } from './groups';
 import {
   isCategoryId,
   SETTINGS_CATEGORY_IDS,
@@ -25,7 +26,7 @@ export function validateSections(sections: readonly SettingsSectionDef[]): strin
 }
 
 const bySort = (a: SettingsSectionDef, b: SettingsSectionDef) =>
-  a.order - b.order || compareText(a.title, b.title);
+  groupRank(a) - groupRank(b) || a.order - b.order || compareText(a.title, b.title);
 
 /**
  * The maturity rule for sections: a `preview` section shows while "In Arbeit anzeigen" is on or
@@ -37,7 +38,7 @@ export const isMaturityVisible = (s: SettingsSectionDef, ctx: SettingsContext): 
   ctx.inUse?.[s.id] === true ||
   s.previewInUse?.(ctx) === true;
 
-/** Visible sections in navigation order (category order, then `order`, then title). */
+/** Visible sections in navigation order (category order, then the category's groups, then `order`, then title). */
 export function visibleSections(
   sections: readonly SettingsSectionDef[],
   ctx: SettingsContext,
