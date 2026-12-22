@@ -1,6 +1,13 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { addAiPreset, backSettled, openConnector, openToolbox, pickTool, showPreview } from './helpers';
+import {
+  addAiPreset,
+  backSettled,
+  openConnector,
+  openToolbox,
+  pickTool,
+  showPreview,
+} from './helpers';
 import { pickTab } from './tabs-helper';
 
 // Preview modules, tools, connectors and sections are listed only with "In Arbeit anzeigen" (maturity).
