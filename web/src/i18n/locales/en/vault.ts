@@ -60,7 +60,7 @@ export const vault: Strings['vault'] & VaultStrings = {
         ? `Contract ends: ${title}`
         : `Expires: ${title}`,
   cancelBy: (title: string) => `Notice period: ${title}`,
-  remindBody: (date: string) => `On ${date.split('-').reverse().join('.')}`,
+  remindBody: (date: string) => `On ${date}`,
   file: 'File',
   localOnly:
     'Files stay on this device only: they are neither synced nor written to the backup. Title, expiry date and notes are synced as usual.',

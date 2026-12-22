@@ -1,6 +1,6 @@
 import type { DueNotification, NotificationSource } from '@/core/modules/types';
 import { getSettings } from '@/core/settings/settings';
-import { addDaysStr, toEpoch } from '@/core/time/dates';
+import { addDaysStr, formatDay, toEpoch } from '@/core/time/dates';
 import { cancelDeadline, endOf } from './logic';
 import { documentRepo } from './repo';
 import { settings, settingsSchema } from './settings';
@@ -24,7 +24,7 @@ const source: NotificationSource = async ({ from, to }) => {
       key: `vault:${d.id}:${target}`,
       at,
       title: deadline ? tVault.cancelBy(d.title) : tVault.endsOn(d.title, d.category),
-      body: tVault.remindBody(target),
+      body: tVault.remindBody(formatDay(target, 'dd.MM.yyyy')),
       url: '/vault',
     });
   }

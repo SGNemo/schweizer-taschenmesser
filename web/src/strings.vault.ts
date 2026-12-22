@@ -48,7 +48,7 @@ export const deVault = {
         ? `Vertragsende: ${title}`
         : `Läuft ab: ${title}`,
   cancelBy: (title: string) => `Kündigungsfrist: ${title}`,
-  remindBody: (date: string) => `Am ${date.split('-').reverse().join('.')}`,
+  remindBody: (date: string) => `Am ${date}`,
   file: 'Datei',
   localOnly:
     'Dateien bleiben nur auf diesem Gerät: Sie werden weder synchronisiert noch ins Backup geschrieben. Titel, Ablaufdatum und Notizen werden wie üblich synchronisiert.',
