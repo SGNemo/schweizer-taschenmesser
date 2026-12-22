@@ -410,6 +410,7 @@ const BookingDays = memo(function BookingDays({
                         })),
                       { id: 'delete', label: t.actions.delete, danger: true, onSelect: remove },
                     ]}
+                    endAtEdge
                     end={
                       <span
                         className={`${styles.amount} ${x.kind === 'income' && !isTr ? styles.income : ''}`}

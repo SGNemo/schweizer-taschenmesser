@@ -1,8 +1,7 @@
-/* A document card: hairline all around and a small tab on the top edge, like a file in a folder (neutral, not a stripe). */
+/* A document card: a tone step with a small tab on the top edge, like a file in a folder (neutral, not a stripe). */
 .doc.doc {
   position: relative;
   margin-top: var(--space-2);
-  border: 1px solid var(--border);
   border-radius: 0 var(--radius-md) var(--radius-md) var(--radius-md);
   box-shadow: none;
 }
@@ -10,15 +9,13 @@
   content: '';
   position: absolute;
   top: -0.6rem;
-  left: -1px;
+  left: 0;
   width: 3.5rem;
   height: 0.6rem;
-  border: 1px solid var(--border);
-  border-bottom: 0;
   border-radius: var(--radius-sm) var(--radius-sm) 0 0;
   background: color-mix(in srgb, var(--module-color) 12%, var(--surface));
 }
-/* The folder shown in the detail panel: one sunken tone inside its frame (the frame stays, it is the signature). */
+/* The folder shown in the detail panel: one sunken tone (the tab stays, it is the signature). */
 .doc.doc:has([aria-current='true']) {
   background: var(--surface-sunken);
 }

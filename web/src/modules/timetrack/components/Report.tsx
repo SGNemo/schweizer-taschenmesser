@@ -1,6 +1,6 @@
 import { useMemo, useState, type CSSProperties } from 'react';
 import type { Stored } from '@/core/db/types';
-import { dateTimeFormat, formatMinutes } from '@/core/i18n/format';
+import { dateTimeFormat } from '@/core/i18n/format';
 import { formatMoney } from '@/core/money';
 import { getPlatform } from '@/core/platform';
 import { useWeekStart } from '@/core/settings/core';
@@ -10,7 +10,7 @@ import { useUiStore } from '@/stores/ui';
 import { Button, Icon, IconButton, Progress, Segmented, categoryColor } from '@/ui';
 import { rangeOf, report, sessionMinutes, shiftPeriod, toCsv, type Period } from '../logic';
 import type { Client, Job, Session } from '../schema';
-import { duration } from './format';
+import { duration, durationWords } from './format';
 import styles from '../timetrack.module.css';
 import { tTimetrack } from '@/strings.timetrack';
 
@@ -106,12 +106,12 @@ export function WeekBars({
               {short.format(at(d.date))}
             </span>
             <span className={styles.weekValue} aria-hidden="true">
-              {d.minutes > 0 ? formatMinutes(d.minutes, { compact: true }) : '–'}
+              {d.minutes > 0 ? duration(d.minutes) : '–'}
             </span>
             <span className="sr-only">
               {tTimetrack.week.dayLabel(
                 long.format(at(d.date)),
-                d.minutes > 0 ? duration(d.minutes) : tTimetrack.week.nothing,
+                d.minutes > 0 ? durationWords(d.minutes) : tTimetrack.week.nothing,
               )}
             </span>
           </li>
@@ -174,7 +174,7 @@ export function Report({
   }
 
   const list = (title: string, lines: typeof r.byJob) => (
-    <>
+    <section className={styles.reportCard}>
       <h2 className={styles.section}>{title}</h2>
       <ul className={styles.bars}>
         {lines.map((l) => (
@@ -190,7 +190,7 @@ export function Report({
           </li>
         ))}
       </ul>
-    </>
+    </section>
   );
 
   return (
@@ -226,7 +226,7 @@ export function Report({
         <p>{tTimetrack.report.none}</p>
       ) : (
         <>
-          <ul className={styles.totals}>
+          <ul className={`${styles.totals} ${styles.reportCard}`}>
             <li>
               <span className={styles.meta}>{tTimetrack.report.total}</span>
               <strong data-testid="report-total">{duration(r.minutes)}</strong>
@@ -242,10 +242,12 @@ export function Report({
               </li>
             ) : null}
           </ul>
-          {list(tTimetrack.report.byJob, r.byJob)}
-          {r.byClient.length > 1 || r.byClient[0]?.key
-            ? list(tTimetrack.report.byClient, r.byClient)
-            : null}
+          <div className={styles.reportGrid}>
+            {list(tTimetrack.report.byJob, r.byJob)}
+            {r.byClient.length > 1 || r.byClient[0]?.key
+              ? list(tTimetrack.report.byClient, r.byClient)
+              : null}
+          </div>
           {hasRates ? <p className={styles.meta}>{tTimetrack.report.roundNote}</p> : null}
           <Button variant="secondary" onClick={() => void exportCsv()}>
             <Icon name="download" size={18} />

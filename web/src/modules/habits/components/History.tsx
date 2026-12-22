@@ -164,13 +164,15 @@ export function GoalHistory({
   const per = perWeekday(goal, map, from(180), day);
   const run = longestRun(goal, map, from(365), day);
   // In the detail panel the goal's name is the h2; the sections lie one level below it.
+  // On the page each block is a tone step; in the panel they already lie on its surface.
+  const card = compact ? styles.section : `${styles.section} ${styles.historyCard}`;
   const Heading = compact ? 'h3' : 'h2';
   // The first week shows no numbers: they would only count the days before the habit existed.
   const young = daysTracked(goal.createdAt, map, day) < HISTORY_AFTER_DAYS;
   return (
     <>
       {compact ? null : (
-        <section className={styles.section} aria-label={tHabits.history.grid}>
+        <section className={card} aria-label={tHabits.history.grid}>
           <h2 className={styles.sectionTitle}>{tHabits.history.grid}</h2>
           <div ref={heatRef} className={styles.heat} role="img" aria-label={tHabits.history.grid}>
             {grid.flat().map((c) => (
@@ -204,7 +206,7 @@ export function GoalHistory({
       ) : null}
 
       {young ? null : (
-        <section className={styles.section}>
+        <section className={card}>
           <Heading className={styles.sectionTitle}>{tHabits.history.last30}</Heading>
           <p data-testid="habit-rate">
             {last30
@@ -218,7 +220,7 @@ export function GoalHistory({
       )}
 
       {goal.period === 'day' && !young ? (
-        <section className={styles.section}>
+        <section className={card}>
           <Heading className={styles.sectionTitle}>{tHabits.history.perWeekday}</Heading>
           <ul className={styles.weekdays}>
             {per.map((share, i) => (

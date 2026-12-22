@@ -427,6 +427,7 @@ export function ItemRow({
   link,
   lead,
   end,
+  endAtEdge = false,
   actions,
   menu,
   menuLabel,
@@ -479,6 +480,11 @@ export function ItemRow({
   link?: { to: string; hint: string };
   lead?: ReactNode;
   end?: ReactNode;
+  /**
+   * `end` is plain text (an amount) and stands at the row's edge while the row's "⋯" is hidden; on hover and focus it
+   * makes room. Only for an `end` without controls: a button must not move under the pointer.
+   */
+  endAtEdge?: boolean;
   /** Row actions (icon buttons); shown on hover/focus, always on devices without hover. */
   actions?: ReactNode;
   /** Overflow menu ("⋯"); also opens on right-click and long press. Entries are shortcuts: each one stays reachable in the edit dialog. */
@@ -740,7 +746,7 @@ export function ItemRow({
         ) : (
           main
         )}
-        {end}
+        {endAtEdge && end ? <div className={styles.endAtEdge}>{end}</div> : end}
         {actions || menu?.length ? (
           <div
             className={`${styles.actions} ${menuOpen ? styles.actionsOpen : ''} ${controls === 'always' ? styles.actionsAlways : ''}`}

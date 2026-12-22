@@ -430,6 +430,24 @@
     opacity: 1;
   }
 }
+/* `endAtEdge`: the amount uses the room of the hidden "⋯" (one icon button and the row's gap) and gives it back when
+   the button shows. Transform only: nothing in the row is laid out anew. */
+@media (hover: hover) {
+  .endAtEdge:has(+ .actions) {
+    transform: translateX(calc(2.5rem + var(--space-3)));
+    transition: transform var(--dur-fast);
+  }
+  .item:hover > .row > .endAtEdge,
+  .item:focus-within > .row > .endAtEdge,
+  .endAtEdge:has(+ .actionsOpen) {
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .endAtEdge {
+    transition: none;
+  }
+}
 /* `controls="always"`: the actions stay in sight at rest. */
 .actionsAlways {
   opacity: 1;

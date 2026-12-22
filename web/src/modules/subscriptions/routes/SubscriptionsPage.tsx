@@ -434,6 +434,7 @@ export default function SubscriptionsPage() {
                             },
                           ]
                     }
+                    endAtEdge
                     end={
                       <span className={styles.price}>
                         <Amount className={styles.amount}>

@@ -47,7 +47,7 @@ test.describe('Time tracking (plan group, new module)', () => {
     await dialog.getByRole('button', { name: /^(Speichern|.+ eintragen)$/ }).click();
     await expect(page.getByRole('dialog')).toHaveCount(0);
     await page.getByRole('button', { name: 'Auswertung', exact: true }).click();
-    await expect(page.getByTestId('report-total')).toHaveText('2 Std 30 Min');
+    await expect(page.getByTestId('report-total')).toHaveText('2 h 30');
     await expect(page.getByTestId('report-amount')).toContainText('150,00');
   });
 
