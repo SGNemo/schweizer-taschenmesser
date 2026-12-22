@@ -200,8 +200,7 @@ export async function moduleHasData(
   database: TaschenmesserDB = defaultDb,
 ): Promise<boolean> {
   for (const collection of Object.keys(manifest.dataSchema.collections)) {
-    if ((await createCollectionRepo(manifest, collection, database).active().count()) > 0)
-      return true;
+    if (await createCollectionRepo(manifest, collection, database).active().first()) return true;
   }
   return false;
 }
@@ -218,8 +217,7 @@ export async function moduleHasEntries(
 ): Promise<boolean> {
   for (const collection of Object.keys(manifest.dataSchema.collections)) {
     if (ignore.includes(collection)) continue;
-    if ((await createCollectionRepo(manifest, collection, database).active().count()) > 0)
-      return true;
+    if (await createCollectionRepo(manifest, collection, database).active().first()) return true;
   }
   return false;
 }

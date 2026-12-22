@@ -159,6 +159,10 @@ The long tasks grow a little: rows arrive in one block, and Dexie's live-query c
 The health check alone, raw IndexedDB, 73 stores, median of 9: 32 → 3 ms at 1×, 83 → 8 ms at 4×; the first render waits
 for it (rank 5).
 
+Follow-up the same day: "does this module hold entries?" (`moduleHasEntries`, asked twice at every start) stops at the
+first live row instead of counting the whole table. Tried and discarded: all widget files of `src/modules/*/widgets` in
+one chunk (rank 3): settled 1872 → 1887 ms (7 rounds), with `FEEL_LATENCY=5` 2002 → 1971 ms (5 rounds), both noise.
+
 ## Packages (one chat each)
 
 Each block is a ready prompt. Common part for all: `Repo schweizer-taschenmesser, own branch from develop, PR into develop, do not merge. Read docs/perf/README.md (ranked list) first. Before/after with npm run measure:feel:ab (15 alternating runs, CPU 1× and 4×) in the PR.`
