@@ -22,4 +22,9 @@ export {
   verifyDek,
   type KeychainHeader,
 } from './keychain';
-export { decryptWithPassword, encryptWithPassword, type PasswordBlob } from './passwordBlob';
+export {
+  decryptWithPassword,
+  encryptWithPassword,
+  passwordBlobSchema,
+  type PasswordBlob,
+} from './passwordBlob';

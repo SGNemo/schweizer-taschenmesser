@@ -1,7 +1,13 @@
 import { CHANNELS, channelOn, withChannel, type Channel } from '@/core/notifications/channels';
 import { useModuleStates } from '@/core/modules/activation';
 import { availableManifests } from '@/core/modules/available';
-import { useFocusSettings } from '@/core/settings/focus';
+import {
+  DEFAULT_FOCUS,
+  FOCUS_SCOPE,
+  useFocusSettings,
+  type FocusSettings,
+} from '@/core/settings/focus';
+import { updateSettings } from '@/core/settings/settings';
 import { tSettings4 } from '@/strings.settings4';
 import { SettingsGroup, Switch } from '@/ui';
 import settingsStyles from './settings.module.css';
@@ -14,7 +20,7 @@ import styles from './NotificationSourcesSection.module.css';
  */
 export function NotificationSourcesSection() {
   const n = tSettings4.use().notifySources;
-  const [focus, patch] = useFocusSettings();
+  const [focus] = useFocusSettings();
   const states = useModuleStates();
   const modules = availableManifests().filter(
     (m) => states?.[m.id] && m.contributions?.notifications,
@@ -53,9 +59,19 @@ export function NotificationSourcesSection() {
                         labelHidden
                         checked={channelOn(focus.notifyChannels, m.id, c)}
                         onChange={(on) =>
-                          void patch({
-                            notifyChannels: withChannel(focus.notifyChannels, m.id, c, on),
-                          })
+                          // From the stored values: two quick clicks must not undo each other.
+                          void updateSettings(
+                            FOCUS_SCOPE,
+                            (stored) => ({
+                              notifyChannels: withChannel(
+                                (stored.notifyChannels ?? {}) as FocusSettings['notifyChannels'],
+                                m.id,
+                                c,
+                                on,
+                              ),
+                            }),
+                            DEFAULT_FOCUS,
+                          )
                         }
                       />
                     </td>

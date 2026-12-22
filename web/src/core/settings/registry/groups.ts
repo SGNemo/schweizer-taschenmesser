@@ -9,7 +9,8 @@ import type { SettingsCategoryId, SettingsSectionDef } from './types';
 export const CATEGORY_GROUPS: Partial<Record<SettingsCategoryId, readonly string[]>> = {
   allgemein: ['profile', 'manage', 'input', 'data'],
   darstellung: ['look', 'more'],
-  ki: ['switch', 'providers', 'usage'],
+  // Switching AI off for good comes after setting it up; the usage sits in the fold below.
+  ki: ['providers', 'switch', 'usage'],
   verbindungen: ['services', 'network'],
   ueber: ['app', 'legal', 'support'],
 };
@@ -56,6 +57,10 @@ export function groupOf(
   const g = s.group ?? SECTION_GROUP[s.id];
   return g && CATEGORY_GROUPS[s.category]?.includes(g) ? g : undefined;
 }
+
+/** Place of a section's group within its category, so a page runs in the order of its tabs; no group comes first. */
+export const groupRank = (s: Pick<SettingsSectionDef, 'id' | 'category' | 'group'>): number =>
+  (CATEGORY_GROUPS[s.category] ?? []).indexOf(groupOf(s) ?? '');
 
 export interface SectionGroup<S> {
   /** `undefined` = sections without a group (listed first, without a heading). */

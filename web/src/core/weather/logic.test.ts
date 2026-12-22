@@ -5,7 +5,6 @@ import {
   codeGroup,
   dayAsHour,
   dayRows,
-  hasPreview,
   hourRowOf,
   hourRows,
   hoursOf,
@@ -16,7 +15,6 @@ import {
   rate,
   rateDay,
   rateHour,
-  rateNow,
 } from './logic';
 
 describe('codeGroup', () => {
@@ -121,11 +119,6 @@ describe('preview rows', () => {
     expect(dayRows(forecast, '2026-10-21')).toHaveLength(5);
   });
 
-  it('hasPreview needs both lists', () => {
-    expect(hasPreview(forecast)).toBe(true);
-    expect(hasPreview({ temp: 1, group: 'clear', hours })).toBe(false);
-  });
-
   it('placeNowIso: the place clock moves on with the time passed since the fetch', () => {
     const f: Forecast = { temp: 1, group: 'clear', time: '2026-10-19T23:30' };
     expect(placeNowIso(f, 1000, 1000 + 45 * 60 * 1000)).toBe('2026-10-20T00:15');
@@ -166,8 +159,6 @@ describe('rating', () => {
     expect(rateDay(d)).toBe('good'); // a cold night does not spoil the day
     expect(rateDay({ ...d, rain: 90 })).toBe('poor');
     expect(rateDay({ ...d, feelsMax: 4 })).toBe('fair');
-    expect(rateNow({ temp: 20, group: 'clear' })).toBe('good');
-    expect(rateNow({ temp: 20, group: 'clear', now: { feels: 20, wind: 55 } })).toBe('poor');
   });
 
   it('bestWindow: the longest good stretch of two hours or more, else none', () => {

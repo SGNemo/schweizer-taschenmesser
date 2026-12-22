@@ -86,11 +86,6 @@ export function useCoverTone(src: string | undefined, key: string | undefined): 
   return tone && tone.key === key ? tone.rgb : undefined;
 }
 
-/** Test helper. */
-export function clearCoverToneCache(): void {
-  cache.clear();
-}
-
 const hex = (value: string): Rgb | undefined => {
   const m = /^#([0-9a-f]{6})$/i.exec(value.trim());
   if (!m) return undefined;

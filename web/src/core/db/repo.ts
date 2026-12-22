@@ -16,6 +16,7 @@ import { recordWrite, type UndoStep } from './recorder';
 import { hasWriteListener, signalWrite, type WriteSignal } from './writeHook';
 import { maxHlc, parseHlc } from './hlc';
 import { ENVELOPE_KEYS, type Stored } from './types';
+import { live, notDeleted } from './live';
 import { deepEqual, randomId } from './util';
 
 type ReadTable<T> = Pick<
@@ -60,7 +61,7 @@ const notify = (make: () => WriteSignal): void => {
   if (hasWriteListener()) signalWrite(make());
 };
 
-export const notDeleted = (r: { deletedAt: number | null }): boolean => r.deletedAt === null;
+export { notDeleted };
 
 const envelope = new Set<string>(ENVELOPE_KEYS);
 
@@ -320,7 +321,7 @@ export function createRepo<T extends Record<string, unknown>>(
     get table() {
       return table();
     },
-    active: () => table().toCollection().filter(notDeleted),
+    active: () => live(table().toCollection()),
     async get(id) {
       const r = await table().get(id);
       return r && notDeleted(r) ? r : undefined;

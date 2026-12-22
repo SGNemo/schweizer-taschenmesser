@@ -239,13 +239,6 @@ export function trialDaysLeft(s: { trialEndsOn?: string }, today: string): numbe
   return s.trialEndsOn && s.trialEndsOn >= today ? daysBetween(today, s.trialEndsOn) : undefined;
 }
 
-/** The same name always gets the same entry of `palette` (a small string hash, no randomness). */
-export function paletteIndex(name: string, size: number): number {
-  let h = 0;
-  for (const c of name.trim().toLocaleLowerCase()) h = (h * 31 + c.codePointAt(0)!) >>> 0;
-  return size > 0 ? h % size : 0;
-}
-
 /** Days before a cancellation deadline from which the list marks it (warning colour, clock, "in n Tagen"). */
 export const WARN_DAYS = 14;
 

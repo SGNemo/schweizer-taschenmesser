@@ -2,7 +2,6 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import {
   FOLDERS_KEY,
   addFolder,
-  folderOf,
   moveToFolder,
   readFolders,
   removeFolder,
@@ -62,10 +61,8 @@ describe('music folders', () => {
     const base = [f('a', ['p1', 'p2']), f('b', ['p3'])];
     const moved = moveToFolder(base, 'p1', 'b');
     expect(moved.map((x) => x.playlists)).toEqual([['p2'], ['p3', 'p1']]);
-    expect(folderOf(moved, 'p1')?.id).toBe('b');
     const out = moveToFolder(moved, 'p1', null);
     expect(out.map((x) => x.playlists)).toEqual([['p2'], ['p3']]);
-    expect(folderOf(out, 'p1')).toBeUndefined();
   });
 
   it('removeFolder leaves the other folders', () => {

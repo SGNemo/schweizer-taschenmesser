@@ -41,6 +41,15 @@ describe('settings registry', () => {
     expect(visibleSections(all, ctx()).map((s) => s.id)).toEqual(['first', 'a', 'z', 'b']);
   });
 
+  it('keeps the groups of a category together, in the order of its tabs', () => {
+    const all = [
+      sec({ id: 'net', category: 'verbindungen', group: 'network', order: 10 }),
+      sec({ id: 'late', category: 'verbindungen', group: 'services', order: 90 }),
+      sec({ id: 'ungrouped', category: 'verbindungen', order: 99 }),
+    ];
+    expect(visibleSections(all, ctx()).map((s) => s.id)).toEqual(['ungrouped', 'late', 'net']);
+  });
+
   it('hides sections by visibleWhen (dev build, platform, module state)', () => {
     const all = [
       sec({ id: 'dev', category: 'entwickler', visibleWhen: (c) => c.isDev }),

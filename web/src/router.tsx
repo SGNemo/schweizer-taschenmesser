@@ -19,6 +19,7 @@ import {
 import { lazyComponent, preloadComponent } from '@/core/modules/lazy';
 import { loadModuleStates, useModuleStates, type ModuleStates } from '@/core/modules/activation';
 import { offerEnableModule } from '@/core/modules/offerEnable';
+import { getManifest } from '@/core/modules/registry';
 import { appOnlyManifests, availableManifests } from '@/core/modules/available';
 import { areaTarget, buildNavTree, type NavArea } from '@/core/modules/areas';
 import { t } from '@/strings';
@@ -91,7 +92,7 @@ const ShareTarget = lazyOnline<object>(() =>
 const page = (node: ReactNode) => <Suspense fallback={<PageFallback />}>{node}</Suspense>;
 
 /**
- * A switched-off module's address: to the library, with the one toast „Dieses Modul ist nicht aktiv.“ – which can
+ * A switched-off module's address: to the library, with the one toast „Name“ ist ausgeschaltet. – which can
  * switch it on right there and then opens the address that was asked for (QA round 7, E3).
  */
 function ModuleDisabled({ moduleId }: { moduleId: string }) {
@@ -104,9 +105,13 @@ function ModuleDisabled({ moduleId }: { moduleId: string }) {
     shown.current = true;
     const target = `${pathname}${search}${hash}`;
     // Only once the module really is on (never in safe mode, where everything stays off): no loop back to here.
-    offerEnableModule(moduleId, t.errors.moduleDisabled, async () => {
-      if ((await loadModuleStates())[moduleId]) void navigate(target);
-    });
+    offerEnableModule(
+      moduleId,
+      t.errors.moduleDisabled(getManifest(moduleId)?.name ?? moduleId),
+      async () => {
+        if ((await loadModuleStates())[moduleId]) void navigate(target);
+      },
+    );
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once, for the address that was asked for
   }, []);
   return <Navigate to="/library" replace />;

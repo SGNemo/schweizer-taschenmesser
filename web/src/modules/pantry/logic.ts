@@ -82,12 +82,6 @@ export function parseCount(text: string): number | undefined {
   return Number(v);
 }
 
-/** The count with its unit, e.g. "2 kg"; `fallback` formats a bare count (the pieces wording). */
-export const countLabel = (
-  item: Pick<PantryItem, 'count' | 'unit'>,
-  fallback: (n: number) => string,
-): string => (item.unit ? `${item.count} ${item.unit}` : fallback(item.count));
-
 /** Words that name a piece (pack, bottle, can …): "2 Packungen" is two pieces. */
 const PIECE_UNIT =
   /^(x|×|stk\.?|st\.?|stück|pkg\.?|pack|packung(en)?|flasche(n)?|dose(n)?|glas|gläser)$/i;

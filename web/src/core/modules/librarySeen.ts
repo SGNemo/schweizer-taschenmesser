@@ -52,11 +52,3 @@ export function markLibrarySeen(
     // Storage may be blocked; the marks are a convenience only.
   }
 }
-
-export function clearLibrarySeen(): void {
-  try {
-    localStorage.removeItem(KEY);
-  } catch {
-    // Nothing to clear.
-  }
-}

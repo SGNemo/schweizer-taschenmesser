@@ -439,6 +439,7 @@ export default function CalendarPage() {
             />
           ) : shown === 'agenda' ? (
             <AgendaView
+              loading={!items}
               items={list}
               holidays={holidays}
               onOpenItem={(i) => void openItem(i)}
@@ -483,6 +484,7 @@ export default function CalendarPage() {
                 ) : null}
               </h3>
               <DayView
+                loading={!items}
                 date={date}
                 items={dayList}
                 onOpenItem={(i) => void openItem(i)}
@@ -491,6 +493,7 @@ export default function CalendarPage() {
             </>
           ) : view === 'week' ? (
             <WeekView
+              loading={!items}
               days={eachDay(range.from, range.to)}
               items={list}
               onMoveItem={(i, slot) => void moveItem(i, slot)}
@@ -503,6 +506,7 @@ export default function CalendarPage() {
             />
           ) : (
             <DayView
+              loading={!items}
               date={date}
               items={list}
               onMoveItem={(i, slot) => void moveItem(i, slot)}

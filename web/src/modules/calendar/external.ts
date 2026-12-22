@@ -85,7 +85,7 @@ const sink: ExternalCalendarSink = {
   },
 
   async clear(source, calendarId) {
-    const stored = (await externalRepo.table.filter(notDeleted).toArray()).filter(
+    const stored = (await externalRepo.active().toArray()).filter(
       (e) => e.source === source && (calendarId === undefined || e.calendarId === calendarId),
     );
     for (const e of stored) await externalRepo.remove(e.id);
@@ -93,13 +93,11 @@ const sink: ExternalCalendarSink = {
   },
 
   async count(source) {
-    return (await externalRepo.table.filter(notDeleted).toArray()).filter(
-      (e) => e.source === source,
-    ).length;
+    return (await externalRepo.active().toArray()).filter((e) => e.source === source).length;
   },
 
   async knownKeys() {
-    return new Set((await externalRepo.table.filter(notDeleted).toArray()).map(eventKey));
+    return new Set((await externalRepo.active().toArray()).map(eventKey));
   },
 };
 

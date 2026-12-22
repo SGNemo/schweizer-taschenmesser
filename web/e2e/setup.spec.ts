@@ -690,7 +690,7 @@ for (const viewport of [
       // E1: the planner is still on after the profile.
       await page.goto('/planner');
       await expect(page.locator('main h1')).toBeVisible();
-      await expect(page.getByText('Dieses Modul ist nicht aktiv.')).toHaveCount(0);
+      await expect(page.getByText(/ist ausgeschaltet\.$/)).toHaveCount(0);
     });
   });
 }

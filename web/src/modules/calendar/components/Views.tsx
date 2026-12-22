@@ -30,6 +30,8 @@ interface ViewProps {
   /** Hour-grid editing (wide screens): move / stretch an event, draw a new slot. */
   onMoveItem?: (item: CalendarItem, slot: Slot) => void;
   onCreateSlot?: (date: string, startTime: string, endTime: string) => void;
+  /** The entries are still being read: an empty day does not claim yet that nothing is planned. */
+  loading?: boolean;
 }
 
 /**
@@ -400,6 +402,7 @@ export function WeekView({
   holidays,
   onMoveItem,
   onCreateSlot,
+  loading,
 }: Omit<ViewProps, 'date'> & { days: string[] }) {
   const byDate = groupByDate(items);
   const now = today();
@@ -437,7 +440,7 @@ export function WeekView({
               ) : null}
             </h3>
             {empty ? (
-              <span className={styles.muted}>{tCalendar.nothing}</span>
+              <span className={styles.muted}>{loading ? null : tCalendar.nothing}</span>
             ) : (
               <ul className={styles.itemList}>
                 {list.map((i) => (
@@ -464,6 +467,7 @@ export function DayView({
   onAdd,
   onMoveItem,
   onCreateSlot,
+  loading,
 }: Omit<ViewProps, 'onPickDay'> & { onAdd: (date: string) => void }) {
   const grid = useTimeGrid();
   const people = usePeople();
@@ -481,7 +485,7 @@ export function DayView({
   return (
     <div>
       {/* B6: an empty day is one sentence and one verb; a day with entries has no second "add" (rule 4). */}
-      {items.length === 0 ? (
+      {items.length === 0 && !loading ? (
         <EmptyState compact title={tCalendar.nothing}>
           <Button onClick={() => onAdd(date)}>{tCalendar.emptyAction}</Button>
         </EmptyState>

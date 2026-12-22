@@ -32,18 +32,6 @@ function initial(): NowPlaying | undefined {
   return stored && now() - stored.at < SHOW_STALE_MS ? stored.value : undefined;
 }
 
-/** True while a media connector is connected with "Anzeigen" (what the Overview needs to offer the switch). */
-export function useNowPlayingAvailable(): boolean {
-  const status = useConnectorStatus(def?.id ?? '');
-  return (
-    !!def?.nowPlaying &&
-    !!status &&
-    status.state !== 'disconnected' &&
-    status.state !== 'expired' &&
-    status.features.includes('show')
-  );
-}
-
 export interface NowPlayingHandle {
   source: NowPlayingSource;
   ctx: ConnectorContext;

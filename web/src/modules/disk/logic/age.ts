@@ -46,9 +46,6 @@ export function ageShares(node: Pick<DiskNode, 'ageBytes'>): {
 export const oldBytes = (node: Pick<DiskNode, 'ageBytes'>): number =>
   node.ageBytes.slice(OLD_FROM).reduce((s, b) => s + b, 0);
 
-export const sumBytes = (nodes: readonly Pick<DiskNode, 'bytes'>[]): number =>
-  nodes.reduce((s, n) => s + n.bytes, 0);
-
 /**
  * Bytes of query results without counting anything twice: an entry inside a listed folder is
  * already part of that folder's size. Uses `relPath` (the parent folder below the scan root).

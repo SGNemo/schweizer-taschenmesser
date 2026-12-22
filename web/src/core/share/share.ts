@@ -15,6 +15,7 @@ import {
   CryptoError,
   decryptWithPassword,
   encryptWithPassword,
+  passwordBlobSchema,
   type PasswordBlob,
 } from '@/core/crypto';
 import { applyBackup, moduleOfTable, planRestore, type RestorePlan } from '@/core/backup/apply';
@@ -46,18 +47,7 @@ const fileSchema = z.object({
     .regex(/^[A-Za-z0-9_-]{4,64}$/)
     .optional(),
   checksum: z.string().regex(/^[0-9a-f]{64}$/),
-  blob: z.object({
-    format: z.string(),
-    v: z.literal(1),
-    kdf: z.object({
-      alg: z.literal('argon2id'),
-      m: z.number(),
-      t: z.number(),
-      p: z.number(),
-      salt: z.string(),
-    }),
-    data: z.string().min(1),
-  }),
+  blob: passwordBlobSchema,
 });
 
 interface ShareFile {

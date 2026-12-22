@@ -20,11 +20,6 @@ export interface ParsedNote {
   updatedAt?: number;
 }
 
-export interface PickedText {
-  name: string;
-  text: string;
-}
-
 const EXTENSION = /\.(?:md|markdown|txt)$/i;
 const HEADING = /^ {0,3}#{1,6}[ \t]+(.+?)[ \t#]*$/;
 const FENCE = /^ {0,3}(?:```|~~~)/;
@@ -216,23 +211,6 @@ export function parseMarkdownNote(raw: string, fileName = ''): ParsedNote | unde
     ...(fm.modified !== undefined ? { updatedAt: fm.modified } : {}),
   };
   return note.title.trim() === '' && note.body.trim() === '' ? undefined : note;
-}
-
-export interface MarkdownNotesResult {
-  notes: ParsedNote[];
-  /** Files without any content. */
-  empty: number;
-}
-
-export function parseMarkdownNotes(files: PickedText[]): MarkdownNotesResult {
-  const notes: ParsedNote[] = [];
-  let empty = 0;
-  for (const file of files) {
-    const note = parseMarkdownNote(file.text, file.name);
-    if (note) notes.push(note);
-    else empty++;
-  }
-  return { notes, empty };
 }
 
 /**

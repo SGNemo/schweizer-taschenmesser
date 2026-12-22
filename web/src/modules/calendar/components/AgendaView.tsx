@@ -15,13 +15,16 @@ interface Props {
   onOpenItem: (item: CalendarItem) => void;
   /** The empty state's one verb. */
   onAdd?: () => void;
+  /** The entries are still being read: no empty state yet. */
+  loading?: boolean;
 }
 
 /** One list for the next days: only days with entries or a holiday, newest decisions on top. */
-export function AgendaView({ items, holidays, onOpenItem, onAdd }: Props) {
+export function AgendaView({ items, holidays, onOpenItem, onAdd, loading }: Props) {
   const people = usePeople();
   const byDate = groupByDate(items);
   const days = [...new Set([...byDate.keys(), ...holidays.keys()])].sort();
+  if (loading && days.length === 0) return null;
   if (days.length === 0)
     return (
       <EmptyState

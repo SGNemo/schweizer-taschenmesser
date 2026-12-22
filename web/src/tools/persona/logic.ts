@@ -1,6 +1,6 @@
 import { csprng, generatePassword, type PasswordOptions, type Rng } from '@nemo/vault-core';
 import { addDaysStr, addMonthsStr, daysBetween, today } from '@/core/time/dates';
-import { COUNTRIES, DATA, DE_DRAMA, type City, type CountryId } from './data';
+import { DATA, DE_DRAMA, type City, type CountryId } from './data';
 
 /**
  * An invented person for sign-ups that do not need real details, and for tests. Only these fields exist:
@@ -265,9 +265,6 @@ export function postcodeFits(country: CountryId, cityName: string, postcode: str
   const n = Number(m[1]);
   return n >= lo && n <= hi;
 }
-
-export const isCountry = (v: unknown): v is CountryId =>
-  typeof v === 'string' && (COUNTRIES as readonly string[]).includes(v);
 
 /** Which country to start with for a UI language. */
 export function countryForLang(lang: string): CountryId {

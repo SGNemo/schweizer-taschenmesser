@@ -1,4 +1,3 @@
-import { notDeleted } from '@/core/db/repo';
 import type { CalendarItem, CalendarSource } from '@/core/modules/types';
 import { birthdaysInRange, birthdayTitle } from './logic';
 import { giftRepo, personRepo } from './repo';
@@ -7,8 +6,8 @@ import { tPeople } from '@/strings.people';
 /** Birthdays repeat every year; the day of a gift occasion shows until the gift has been given. */
 const source: CalendarSource = async (range) => {
   const [people, gifts] = await Promise.all([
-    personRepo.table.filter(notDeleted).toArray(),
-    giftRepo.table.filter(notDeleted).toArray(),
+    personRepo.active().toArray(),
+    giftRepo.active().toArray(),
   ]);
   const items: CalendarItem[] = people.flatMap((p) =>
     p.birthday
