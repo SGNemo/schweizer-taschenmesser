@@ -148,6 +148,23 @@ updates:
       gradle-minor-patch:
         update-types: [minor, patch]
   - package-ecosystem: gradle
+    directory: "/web/src-tauri/plugins/apk-installer/android/rules-test"
+    target-branch: develop
+    schedule:
+      interval: weekly
+      day: friday
+      time: "05:00"
+      timezone: Europe/Berlin
+    open-pull-requests-limit: 5
+    labels:
+      - dependencies
+      - gradle
+    commit-message:
+      prefix: "chore(deps)"
+    groups:
+      gradle-minor-patch:
+        update-types: [minor, patch]
+  - package-ecosystem: gradle
     directory: "/web/src-tauri/plugins/secure-store/android"
     target-branch: develop
     schedule:
@@ -169,6 +186,23 @@ updates:
       # Lift together with a compileSdk bump (the APK build on the PR proves it).
       - dependency-name: androidx.biometric:biometric
         versions: [">= 1.4.0"]
+  - package-ecosystem: gradle
+    directory: "/web/src-tauri/plugins/secure-store/android/rules-test"
+    target-branch: develop
+    schedule:
+      interval: weekly
+      day: friday
+      time: "05:00"
+      timezone: Europe/Berlin
+    open-pull-requests-limit: 5
+    labels:
+      - dependencies
+      - gradle
+    commit-message:
+      prefix: "chore(deps)"
+    groups:
+      gradle-minor-patch:
+        update-types: [minor, patch]
   - package-ecosystem: gradle
     directory: "/web/src-tauri/plugins/share-intent/android"
     target-branch: develop
