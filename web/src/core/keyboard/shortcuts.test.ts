@@ -93,6 +93,28 @@ describe('global shortcuts', () => {
   });
 });
 
+describe('Space on a row that leaves its list', () => {
+  const row = (id: string) =>
+    `<li><button data-row id="${id}">${id}</button><button data-row-tick></button></li>`;
+  const tickRow = async (id: string) => {
+    handle = createShortcutHandler(ctx);
+    document.body.innerHTML = `<main><ul>${row('a')}${row('b')}${row('c')}</ul></main>`;
+    const li = document.getElementById(id)!.closest('li')!;
+    // The row goes a moment later, as after a write.
+    li.querySelector('[data-row-tick]')!.addEventListener('click', () =>
+      setTimeout(() => li.remove(), 40),
+    );
+    document.getElementById(id)!.focus();
+    press(' ');
+    await new Promise((r) => setTimeout(r, 120));
+    return document.activeElement?.id;
+  };
+  it('moves the focus to the next row, at the end to the previous one', async () => {
+    expect(await tickRow('b')).toBe('c');
+    expect(await tickRow('c')).toBe('b');
+  });
+});
+
 describe('single-key switch (WCAG 2.1.4)', () => {
   it('off: letters, chords and symbols do nothing; F-keys, Ctrl+Z and Space stay', () => {
     let on = false;
