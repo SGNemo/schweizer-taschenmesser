@@ -33,6 +33,25 @@ describe('settings search (package 4)', () => {
     expect(find('tastenkürzel').some((r) => r.sectionId === 'shortcuts')).toBe(true);
   });
 
+  it('puts a setting named or described by the word before hits inside a word or by category', () => {
+    const all = [...CORE_SECTIONS, ...moduleSections(availableManifests())];
+    const first = (q: string) => searchSettings(all, SETTINGS_CATEGORIES, q)[0];
+    // "Beschriften" (mail) contains "schrift", but nobody looks for it that way.
+    expect(first('schrift')?.sectionId).toBe('appearance');
+    expect(first('schrift')?.fieldKey).toBe('textSize');
+    // "dunkel" is a keyword of the whole category; the colour scheme is the setting it names.
+    expect(first('dunkel')?.fieldKey).toBe('theme');
+    expect(first('api')?.sectionId).not.toBe('recently-deleted'); // "Papierkorb"
+  });
+
+  it('finds sound, language, pairing and the start page by everyday words', () => {
+    expect(find('lautstärke').some((r) => r.sectionId === 'notifications')).toBe(true);
+    expect(find('englisch').some((r) => r.fieldKey === 'language')).toBe(true);
+    expect(find('koppeln').some((r) => r.sectionId === 'sync')).toBe(true);
+    expect(find('startseite').some((r) => r.fieldKey === 'homeView')).toBe(true);
+    expect(find('darkmode').some((r) => r.fieldKey === 'theme')).toBe(true);
+  });
+
   it('marks exactly the quick switches as switchable in the hit', () => {
     const switchable = new Set<string>();
     for (const s of CORE_SECTIONS)

@@ -51,3 +51,7 @@ nemo-accounts-*.csv
 
 # personal Claude Code settings
 .claude/settings.local.json
+
+# Gradle output of the plugins' JVM tests (web/src-tauri/plugins/*/android/rules-test)
+**/rules-test/.gradle/
+**/rules-test/build/

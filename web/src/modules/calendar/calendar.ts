@@ -1,4 +1,4 @@
-import { notDeleted } from '@/core/db/repo';
+import { live } from '@/core/db/live';
 import type { CalendarSource } from '@/core/modules/types';
 import { categoryColor } from '@/ui';
 import { calendarRepo, eventRepo, externalRepo } from './repo';
@@ -8,9 +8,9 @@ import { expandEvent } from './views';
 const source: CalendarSource = async (range) => {
   // Through the `startDate` index: an event (and every repeat of it) that starts after the range never reaches it.
   const [events, external, calendars] = await Promise.all([
-    eventRepo.table.where('startDate').belowOrEqual(range.to).filter(notDeleted).toArray(),
-    externalRepo.table.where('startDate').belowOrEqual(range.to).filter(notDeleted).toArray(),
-    calendarRepo.table.filter(notDeleted).toArray(),
+    live(eventRepo.table.where('startDate').belowOrEqual(range.to)).toArray(),
+    live(externalRepo.table.where('startDate').belowOrEqual(range.to)).toArray(),
+    calendarRepo.active().toArray(),
   ]);
   const byId = new Map(calendars.map((c) => [c.id, c]));
   // A paused reminder (notification off) stays out of the calendar, like the old module did.

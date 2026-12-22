@@ -2,6 +2,41 @@
 
 Generated from the change notes (`.changes/`) at release time; German version: [CHANGELOG.de.md](CHANGELOG.de.md). What came after the latest release lives as notes in `.changes/`.
 
+## [1.3.0] – 2026-12-22
+
+### Changed
+- **App:** On the phone tasks take fewer lines, the ⋯ menu no longer takes a row of its own in Notes, Mail, Maps, Fitness and Time tracking, and choice buttons look the same everywhere.
+- **App:** Section titles have the same size in every area.
+- **App:** Amounts in Finance and Subscriptions stand at the right edge, reports lie on calm surfaces and time tracking writes durations the same way everywhere.
+- **App:** AI chat with tabs for models and playground, focus reading in notes, and clearer hints in calendar, library and browser.
+- **App:** Recently deleted also lists places, routes, routines, workouts, templates, meals and feeds; “Delete for good” also removes everything deleted along with an entry.
+- **Interface:** If something is missing on save, the cursor jumps to the right field. The browser tab names the open module, and the calendar no longer reports empty days while loading.
+- **Lists:** Lists: the add field stays in view on long lists, and the plus adds an item; “New list” is in the ⋯ menu.
+- **Planner:** Typing in the planner's field is smoother, most of all with many things in the plan.
+- **Settings:** Settings are clearer: search finds more everyday words, folding rows show an arrow and long texts are no longer squeezed.
+- **Settings:** Settings tidied up: recently deleted and storage are under "Sync & backup", the update check and the changes only under "Updates".
+- **Settings:** Shorter texts for notifications, network and weather (details behind the "?"), a button to the sync server at push, and shortcuts folded on the phone.
+- **Settings:** Long settings pages now show their tabs on the phone too, the sections follow the order of the tabs, and turning AI off comes after the providers.
+
+### Fixed
+- **App:** A full storage no longer leaves documents or invoices without their file, and two devices no longer create the same follow-up invoice twice.
+- **App:** On the phone the entry sheet no longer opens again by itself at times after "Done".
+- **App:** Recently deleted restores savings goals, to-dos, to-do lists and people with their deposits, subtasks and gifts; also small fixes for copied lists and phone widgets.
+- **App:** Updated the libraries of app, sync server and browser extension; known security holes in server and build tools are closed.
+- **App:** Home-network sync uses a current SQLite version without the known security hole; more building blocks of the Windows and Android app are updated.
+- **App:** Planner reminders keep repeating after midnight, the next date skips days taken out of a series, and OFX imports read amounts with more than two decimals.
+- **Calendar:** Unanswered reminders keep repeating after midnight; an invoice counts as paid once its part payments cover the changed amount.
+- **Finance:** A paid invoice is no longer booked twice when Finance adds the matching repeating booking at the same moment.
+- **Interface:** A more even look: the same paging arrows everywhere, more room on the phone, and "Next week" in the habits history is no longer covered.
+- **Lists:** Lists: typing several items quickly one after another no longer loses any.
+- **Mail:** Closing Nemo right after “Send” no longer loses the mail: at the next start it is there to send, edit or discard.
+- **Tools:** The calculator's unit converter now copies results with the decimal mark of the chosen language.
+- **Vault:** Reminders for document deadlines show the date in the format of the chosen language.
+
+### Performance
+- **App:** At startup, Nemo checks faster whether entries already exist.
+- **App:** Nemo opens the overview and pages with many entries much faster: data is read in one go instead of entry by entry.
+
 ## [1.2.0] – 2026-12-21
 
 ### Added

@@ -10,7 +10,6 @@ import {
   suggestNames,
   totals,
   findOpen,
-  isDuplicate,
   mergeQuantity,
   nextOrder,
   parseEntry,
@@ -94,8 +93,6 @@ describe('lists module', () => {
       { name: 'Milch', done: false },
       { name: 'Brot', done: true },
     ];
-    expect(isDuplicate(items, ' milch ')).toBe(true);
-    expect(isDuplicate(items, 'Brot')).toBe(false);
     expect(findOpen(items, 'MILCH')?.name).toBe('Milch');
     expect(progress(items)).toEqual({ done: 1, total: 2, complete: false });
     expect(progress([{ done: true }]).complete).toBe(true);
@@ -173,6 +170,18 @@ describe('lists repo', () => {
     expect(await listRepo.get('camp')).toBeUndefined();
     expect(await itemsOf('camp')).toEqual([]);
     expect((await itemsOf(copyId)).length).toBe(2);
+  });
+
+  it('a copied shopping list keeps section, price and "comes back" of its entries', async () => {
+    await listRepo.create(
+      { name: 'Woche', kind: 'shopping', order: 1, icon: 'cart', tone: 0 },
+      { id: 'week' },
+    );
+    const entry = { name: 'Milch', section: 'dairy', priceCents: 129, recurring: true } as const;
+    await itemRepo.create({ listId: 'week', ...entry, done: true, order: 0 });
+    const copyId = await duplicateList('week');
+    expect(await listRepo.get(copyId)).toMatchObject({ icon: 'cart', tone: 0 });
+    expect(await itemsOf(copyId)).toMatchObject([{ ...entry, done: false }]);
   });
 
   it('shopping.requested lands on the shopping list once', async () => {

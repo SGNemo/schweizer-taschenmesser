@@ -1,4 +1,3 @@
-import { formatTimestamp, DATE_TIME_NUMERIC } from '@/core/i18n/format';
 import { useEffect, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router';
 import { settingsPath } from '@/core/settings/registry/paths';
@@ -16,12 +15,6 @@ import { NoReadAid } from '@/core/text/ReadableText';
 import { tDiag } from '@/strings.diagnostics';
 import { getPlatform } from '@/core/platform';
 import { resetDevice } from '@/core/reset/device';
-import { checkForUpdate, useUpdateStore } from '@/core/update/controller';
-import { parseReleaseNotes } from '@/core/changelog/notes';
-import { useLang } from '@/core/i18n/lang';
-import { ReleaseNotes } from '@/layout/ReleaseNotes';
-import { ChangelogList } from './ChangelogList';
-import { getLastCheckAt } from '@/core/update/prefs';
 import { t } from '@/strings';
 import { tAbout } from '@/strings.about';
 import { useUiStore } from '@/stores/ui';
@@ -94,6 +87,10 @@ export function AboutSection() {
       <SettingRow id="about--version" label={tAbout.version}>
         <Value testId="about-version">{versionLabel(info ?? now)}</Value>
       </SettingRow>
+      {/* The update check and the changes live in their own tab; here only the way there. */}
+      <SettingRow id="about--updates" label={tAbout.updates.title}>
+        <Button onClick={() => void navigate(settingsPath('updates'))}>{tAbout.links.open}</Button>
+      </SettingRow>
       {now.commit || now.buildDate ? (
         <SettingRow id="about--build" label={tAbout.build}>
           <Value>
@@ -130,51 +127,6 @@ export function AboutSection() {
       <SettingRow id="about--license" label={tAbout.license}>
         <Value>{tAbout.licenseValue}</Value>
       </SettingRow>
-    </SettingsGroup>
-  );
-}
-
-function Notes({ markdown }: { markdown: string }) {
-  const lang = useLang();
-  const { blocks } = parseReleaseNotes(markdown, lang);
-  if (blocks.length === 0) return <p className={styles.muted}>{tAbout.updates.none}</p>;
-  return <ReleaseNotes blocks={blocks} />;
-}
-
-/** Last update check, "check now" and the changes of this and the available version (collapsed). */
-export function AboutUpdatesSection() {
-  const platform = getPlatform();
-  const state = useUpdateStore((s) => s.state);
-  const [last, setLast] = useState<number | undefined>();
-  useEffect(() => {
-    void getLastCheckAt().then(setLast);
-  }, [state]);
-  const info = useAboutInfo();
-  return (
-    <SettingsGroup id="about-updates" title={tAbout.updates.title}>
-      {platform.updater.supported ? (
-        <SettingRow
-          id="about-updates--check"
-          label={tAbout.updates.lastCheck}
-          description={last ? formatTimestamp(last, DATE_TIME_NUMERIC) : tAbout.updates.never}
-        >
-          <Button
-            onClick={() => void checkForUpdate({ manual: true })}
-            disabled={state.phase === 'checking' || state.phase === 'installing'}
-          >
-            {t.update.settings.checkNow}
-          </Button>
-        </SettingRow>
-      ) : (
-        <SettingRow label={t.update.title} description={tAbout.updates.browser} />
-      )}
-      {state.phase === 'available' ? (
-        <details className={styles.details}>
-          <summary>{tAbout.updates.available(state.info.version)}</summary>
-          <Notes markdown={state.info.notes} />
-        </details>
-      ) : null}
-      <ChangelogList version={info?.version ?? aboutInfoNow().version} />
     </SettingsGroup>
   );
 }

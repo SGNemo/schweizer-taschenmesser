@@ -7,5 +7,5 @@
 .context {
   margin: var(--space-2) 0 0;
   font-size: var(--text-meta);
-  color: var(--text-2);
+  color: var(--text-muted);
 }

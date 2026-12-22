@@ -7,7 +7,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { formatMoney } from '@/core/money';
 import { t } from '@/strings';
-import { Button, Icon } from '@/ui';
+import { Button, Icon, SectionTitle } from '@/ui';
 import type { FreeGoing, FreeResult } from '../free';
 import { longDate, Masked, sentence, shortDate, slot } from './Amounts';
 import styles from './pageBlocks.module.css';
@@ -50,9 +50,7 @@ export function ComingList({
 
   return (
     <section className={styles.blk} aria-labelledby="coming-title" data-testid="coming">
-      <h2 className={styles.blockH} id="coming-title">
-        {t.finance.ext.month.open}
-      </h2>
+      <SectionTitle id="coming-title">{t.finance.ext.month.open}</SectionTitle>
       {going.length === 0 ? (
         <p className={styles.empty} data-testid="coming-empty">
           {tFinance.page.comingEmpty(shortDate(free.horizon))}

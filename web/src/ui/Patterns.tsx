@@ -128,6 +128,7 @@ export function PageHeader({
   title,
   views,
   besideContent = false,
+  besideViews = false,
   children,
 }: {
   title: string;
@@ -138,6 +139,11 @@ export function PageHeader({
    * For pages whose first row is short and starts at the left (a month switch, a group heading, one line of text).
    */
   besideContent?: boolean;
+  /**
+   * Phone only: the "⋯" menu lies at the end of the views' row, for pages with few views whose content starts with a
+   * full-width stage (the menu can lie beside no first row there). The tabs fold into „Weitere“ before they reach it.
+   */
+  besideViews?: boolean;
   children?: ReactNode;
 }) {
   const hero = useHeroTargets();
@@ -149,7 +155,15 @@ export function PageHeader({
         <PageTitle title={title} />
         {views && hero.tabs ? createPortal(views, hero.tabs) : null}
         {children && inHead ? (hero.actions ? createPortal(children, hero.actions) : null) : null}
-        {children && !inHead ? (
+        {children && !inHead && besideViews && views && hero.tabs
+          ? createPortal(
+              <div className={styles.besideViews} data-beside-views>
+                {headerActions(children)}
+              </div>,
+              hero.tabs,
+            )
+          : null}
+        {children && !inHead && !besideViews ? (
           <div
             className={styles.header}
             data-in-head="true"
@@ -232,10 +246,21 @@ export function Split({ children }: { children: ReactNode }) {
   return <div className={styles.split}>{children}</div>;
 }
 
+/** Moves the focus to the form's first field with an error, unless the person is in such a field already. */
+function focusFirstError(form: HTMLFormElement): void {
+  if (!form.isConnected || document.activeElement?.matches('[aria-invalid="true"]')) return;
+  form
+    .querySelector<HTMLElement>(
+      'input[aria-invalid="true"], textarea[aria-invalid="true"], select[aria-invalid="true"]',
+    )
+    ?.focus();
+}
+
 /**
  * An editor form. When `onSubmit` returns a promise, submits are ignored until it has settled (no double save):
  * pass the save function itself (`onSubmit={save}`), never `() => void save()` (`modules/editorSubmit.test.ts`).
  * An empty required field says so in its own error line (the fields of `./Fields`), not in the browser's bubble.
+ * A save that stops at a field's `error` puts the focus into the first such field, like the native check does.
  * `id` lets a button outside the form submit it (`<Button type="submit" form={id}>` in a dialog's footer).
  */
 export function Form({
@@ -254,7 +279,11 @@ export function Form({
       className={styles.form}
       onSubmit={(e) => {
         e.preventDefault();
-        void submit();
+        const form = e.currentTarget;
+        // A frame later the error a refused save has set is drawn.
+        void Promise.resolve(submit()).then(() =>
+          requestAnimationFrame(() => focusFirstError(form)),
+        );
       }}
     >
       {children}
@@ -413,6 +442,7 @@ export function ItemRow({
   link,
   lead,
   end,
+  endAtEdge = false,
   actions,
   menu,
   menuLabel,
@@ -465,6 +495,11 @@ export function ItemRow({
   link?: { to: string; hint: string };
   lead?: ReactNode;
   end?: ReactNode;
+  /**
+   * `end` is plain text (an amount) and stands at the row's edge while the row's "⋯" is hidden; on hover and focus it
+   * makes room. Only for an `end` without controls: a button must not move under the pointer.
+   */
+  endAtEdge?: boolean;
   /** Row actions (icon buttons); shown on hover/focus, always on devices without hover. */
   actions?: ReactNode;
   /** Overflow menu ("⋯"); also opens on right-click and long press. Entries are shortcuts: each one stays reachable in the edit dialog. */
@@ -726,7 +761,7 @@ export function ItemRow({
         ) : (
           main
         )}
-        {end}
+        {endAtEdge && end ? <div className={styles.endAtEdge}>{end}</div> : end}
         {actions || menu?.length ? (
           <div
             className={`${styles.actions} ${menuOpen ? styles.actionsOpen : ''} ${controls === 'always' ? styles.actionsAlways : ''}`}
@@ -851,12 +886,21 @@ export function SplitView({
 
 export function Chip({
   label,
+  name,
+  icon,
   selected,
+  lockedBy,
   onClick,
   focusFirst,
 }: {
   label: string;
+  /** The accessible name where the label alone says too little ("3" → „Farbe 3“); contains the label. */
+  name?: string;
+  /** A small glyph or colour dot before the label. */
+  icon?: ReactNode;
   selected?: boolean;
+  /** The id of the line that says why this chip cannot change right now: it stays in the tab order, a click does nothing. */
+  lockedBy?: string;
   onClick?: () => void;
   /** In a dialog: this chip takes the focus on open (`data-autofocus`). */
   focusFirst?: boolean;
@@ -865,14 +909,21 @@ export function Chip({
     <button
       type="button"
       className={styles.chip}
+      aria-label={name}
       aria-pressed={selected}
-      onClick={onClick}
+      aria-disabled={lockedBy ? true : undefined}
+      aria-describedby={lockedBy}
+      onClick={lockedBy ? undefined : onClick}
       data-autofocus={focusFirst ? '' : undefined}
     >
+      {icon}
       {label}
     </button>
   ) : (
-    <span className={styles.chip}>{label}</span>
+    <span className={styles.chip}>
+      {icon}
+      {label}
+    </span>
   );
 }
 

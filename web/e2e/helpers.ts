@@ -212,6 +212,15 @@ export async function openTodosMenu(page: Page) {
   return menu;
 }
 
+/** Opens „Neue Liste“ of the Listen page from its "⋯" menu and returns the dialog. */
+export async function newList(page: Page) {
+  await page.getByRole('button', { name: 'Weitere Aktionen', exact: true }).first().click();
+  await page.getByRole('menuitem', { name: 'Neue Liste', exact: true }).click();
+  const dialog = page.getByRole('dialog', { name: 'Neue Liste' });
+  await expect(dialog).toBeVisible();
+  return dialog;
+}
+
 /** The "⋯" menu of the Merkliste page (status, type, tag filter, grouping, "Erweitert"): same pattern as the ToDos menu. */
 export const openBookmarksMenu = openTodosMenu;
 

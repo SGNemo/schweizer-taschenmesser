@@ -10,6 +10,13 @@
   flex-wrap: wrap;
   margin-bottom: var(--space-4);
 }
+@media (max-width: 899px) {
+  /* The page's "⋯" menu lies at the right edge of this first row (`besideContent`). */
+  .bar {
+    min-height: var(--touch);
+    padding-inline-end: calc(var(--touch) + var(--space-2));
+  }
+}
 /* The page's one promise as a quiet line with its lock (P8): beside the filter, at the end on a wide page. */
 .safe {
   display: inline-flex;
@@ -70,10 +77,6 @@
   display: inline-flex;
   align-items: center;
   gap: var(--space-1);
-}
-.titleRow h2 {
-  margin: 0;
-  font-size: var(--text-xl);
 }
 .stateChip {
   display: inline-flex;
@@ -198,8 +201,4 @@
 }
 .section + .section {
   margin-top: var(--space-6);
-}
-.sectionTitle {
-  margin: 0;
-  font-size: var(--text-lg);
 }

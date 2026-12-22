@@ -160,8 +160,10 @@ export async function bookDueRepeats(): Promise<number> {
   const message = tFinance.repeatBooked(fresh.length);
   const apply = () =>
     keepBooked(async () => {
-      for (const id of clear) await transactionRepo.update(id, { repeat: undefined });
+      // The new entry first: a paid invoice asking meanwhile (`coveredByRepeatingBooking`) must find the series,
+      // or it is booked a second time; and a run that breaks off in between does not end the series.
       for (const p of fresh) await transactionRepo.create(p.data, { id: p.id });
+      for (const id of clear) await transactionRepo.update(id, { repeat: undefined });
     });
   if (fresh.length > 0) await undoableWithToast(message, message, apply);
   else await apply();

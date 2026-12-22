@@ -23,6 +23,7 @@ import { categoryDef, SETTINGS_CATEGORIES } from '@/core/settings/registry/categ
 import { groupSections } from '@/core/settings/registry/groups';
 import {
   categoryOfSlug,
+  currentAnchor,
   legacyTarget,
   moduleIdOfSection,
   settingsPath,
@@ -411,7 +412,8 @@ export function SettingsIndex() {
 const SETTLE_MS = 1500;
 
 function useDeepLink(ready: boolean) {
-  const { hash, pathname } = useLocation();
+  // `key`: the same link again (after scrolling away) jumps again.
+  const { hash, pathname, key } = useLocation();
   const [focus] = useFocusSettings();
   const historyOn = focus.searchHistory;
   useEffect(() => {
@@ -497,7 +499,7 @@ function useDeepLink(ready: boolean) {
       clearTimeout(timer);
       if (marked) delete marked.dataset.highlight;
     };
-  }, [ready, hash, pathname, historyOn]);
+  }, [ready, hash, pathname, key, historyOn]);
 }
 
 /** Does the section differ from its defaults? Re-checked when the look or the focus settings move. */
@@ -739,7 +741,7 @@ export function CategoryPage() {
       <Navigate to={settingsPath('module', `module-${legacyModule[1]}`, legacyModule[2])} replace />
     );
   // A link to a section that lives in another category now (Lesehilfe, Fokus moved to Barrierefreiheit) follows it.
-  const wanted = decodeURIComponent(hash.slice(1));
+  const wanted = currentAnchor(decodeURIComponent(hash.slice(1)));
   const moved = sections.find((x) => x.id === wanted.split('--')[0] && x.category !== category);
   if (moved && !moduleIdOfSection(moved.category, moved.id)) {
     const field = wanted.split('--')[1];
@@ -764,7 +766,8 @@ export function CategoryPage() {
     >
       {/* Phone: the way back is the button beside the title (`SettingsHead`), no row of its own. */}
       {wide ? <Breadcrumb items={crumbsFor(category, current)} /> : null}
-      {wide ? <SubNav id={category} /> : null}
+      {/* On the phone too: the long tabs (Allgemein, Über Nemo) are six screens there. */}
+      <SubNav id={category} />
       <TabBody key={category}>
         {basic.map((s) => (
           <SectionFrame key={s.id} s={s} />

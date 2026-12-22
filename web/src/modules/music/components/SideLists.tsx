@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { SectionTitle } from '@/ui';
 import type { PlayerQueue } from '@/core/connectors/types';
 import { tMusicPage } from '@/strings.musicPage';
 import { clock } from '../nowPlayingTime';
@@ -34,9 +35,9 @@ export function SideLists({ api }: { api: PlayerApi }) {
         <section className={styles.asideCard} aria-labelledby="music-queue">
           {/* The queue has no tab of its own (five views under the stage): "Alle anzeigen" opens it whole. */}
           <div className={styles.sectionHead}>
-            <h2 id="music-queue" className={styles.sectionTitle}>
+            <SectionTitle id="music-queue" className={styles.sectionTitle}>
               {tm.queueTitle}
-            </h2>
+            </SectionTitle>
             <button
               type="button"
               className={`${sx.linkButton} ${styles.sectionLink}`}

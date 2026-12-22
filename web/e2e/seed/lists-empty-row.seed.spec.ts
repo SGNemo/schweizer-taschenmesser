@@ -1,13 +1,14 @@
 import { expect, type Page } from '@playwright/test';
+import { newList } from '../helpers';
 import { test } from './helpers';
 import { DESKTOP, openPage, PHONE, startSeeded } from './guards';
 
 /**
  * Lists after 0b-8 follow-up 3 (`docs/design/ui-audit-2026-11/REPORT.md`, "Abnahme 0b-8"):
  * 1. An empty list's next step is its first entry (M10, follow-up (a) of "Abschlussmessung 2"): one way in – the add
- *    field right under the empty state, its button with the verb ("Artikel eintragen" on a desktop shopping list,
- *    "Eintragen" on the others and on the phone). On the desktop that button is the filled one and "Neue Liste" steps
- *    back; on the phone the plus is "Neu: Liste" and the button is outlined. No head figure
+ *    field right under the empty state, its button "Eintragen". On the desktop that button is the filled one and the
+ *    head's action (it leads to the same field) steps back; on the phone the plus is the filled one and the button is
+ *    outlined. No head figure
  *    ("0 offen · 1 Ladenbereich").
  * 2. On the phone a row keeps its pencil on the same line as the entry, ticked rows included (before, a row with price
  *    and quantity broke the pencil onto a second line and was twice as high).
@@ -15,11 +16,7 @@ import { DESKTOP, openPage, PHONE, startSeeded } from './guards';
 
 async function openEmptyList(page: Page, kind: 'Einkauf' | 'Checkliste') {
   await openPage(page, '/lists');
-  await page
-    .getByRole('button', { name: /^(Neue Liste|Neu: Liste)$/ })
-    .first()
-    .click();
-  const dialog = page.getByRole('dialog');
+  const dialog = await newList(page);
   await dialog.getByLabel('Name der Liste').fill('Leere Liste');
   await dialog.getByLabel('Art').selectOption({ label: kind });
   await dialog.getByRole('button', { name: 'Speichern' }).click();
@@ -27,12 +24,12 @@ async function openEmptyList(page: Page, kind: 'Einkauf' | 'Checkliste') {
   await expect(page.getByTestId('lists-empty')).toBeVisible();
 }
 
-async function emptyStateLeadsToField(page: Page, name: string, phone: boolean) {
+async function emptyStateLeadsToField(page: Page, phone: boolean) {
   // One way in: the empty state holds no button of its own.
   await expect(page.getByTestId('lists-empty').getByRole('button')).toHaveCount(0);
   await expect(page.getByTestId('lists-open')).toHaveCount(0);
   const add = page.getByTestId('lists-add');
-  const button = add.getByRole('button', { name });
+  const button = add.getByRole('button', { name: 'Eintragen' });
   await expect(button).toBeVisible();
   await expect(button).toHaveAttribute('data-variant', phone ? 'secondary' : 'primary');
   if (!phone)
@@ -49,7 +46,7 @@ async function emptyStateLeadsToField(page: Page, name: string, phone: boolean) 
   await field.fill('Milch');
   await button.click();
   await expect(page.getByTestId('lists-empty')).toHaveCount(0);
-  await expect(add.getByRole('button', { name })).toHaveAttribute('data-variant', 'ghost');
+  await expect(button).toHaveAttribute('data-variant', 'ghost');
 }
 
 test.describe('desktop', () => {
@@ -58,7 +55,7 @@ test.describe('desktop', () => {
   test('an empty list has one way in: the add field and its filled button', async ({ page }) => {
     await startSeeded(page);
     await openEmptyList(page, 'Einkauf');
-    await emptyStateLeadsToField(page, 'Artikel eintragen', false);
+    await emptyStateLeadsToField(page, false);
   });
 
   test('a ticked entry is a quiet tint, never the accent, and prices are not in mono', async ({
@@ -148,6 +145,6 @@ test.describe('phone', () => {
   test('an empty list has one way in: the add field and its button', async ({ page }) => {
     await startSeeded(page, { phone: true });
     await openEmptyList(page, 'Checkliste');
-    await emptyStateLeadsToField(page, 'Eintragen', true);
+    await emptyStateLeadsToField(page, true);
   });
 });

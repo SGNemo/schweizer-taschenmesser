@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { backSettled, enable, moreFields } from './helpers';
+import { backSettled, enable, moreFields, newList } from './helpers';
 import { openPageMenu } from './money-helpers';
 import { primaryActions } from './primaries';
 
@@ -50,12 +50,12 @@ test('Einkauf: quantities, duplicates, ticking, clearing bought entries (and und
   await input.press('Enter');
   await expect(rows(page)).toHaveCount(2);
   await expect(page.getByText('2', { exact: true })).toBeVisible(); // the quantity
-  // One primary per view: "Neue Liste"; the inline add is secondary (round 6, U12).
+  // One primary per view, an entry for this list; the field's own button is quiet (round 6, U12).
   // Identity 4.0: on the phone the page's one action is the plus of the bottom bar, no filled button in the page.
   if ((page.viewportSize()?.width ?? 1280) < 900) {
     expect(await primaryActions(page)).toEqual([]);
-    await expect(page.getByTestId('bottom-plus')).toHaveAccessibleName('Neu: Liste');
-  } else expect(await primaryActions(page)).toEqual(['Neue Liste']);
+    await expect(page.getByTestId('bottom-plus')).toHaveAccessibleName('Neu: Artikel');
+  } else expect(await primaryActions(page)).toEqual(['Artikel eintragen']);
 
   await tick(page.getByRole('checkbox', { name: 'Milch' }));
   await page.getByRole('button', { name: 'Gekauftes entfernen (1)' }).click();
@@ -68,8 +68,7 @@ test('Einkauf: quantities, duplicates, ticking, clearing bought entries (and und
 test('Packliste: pack, reset, copy as template, checklist and delete', async ({ page }) => {
   await enable(page, 'lists');
   await open(page, '/lists');
-  await page.locator('[data-page-action]:visible, [data-testid="bottom-plus"]:visible').click();
-  const dialog = page.getByRole('dialog', { name: 'Neue Liste' });
+  const dialog = await newList(page);
   await dialog.getByLabel('Name der Liste').fill('Urlaub');
   await dialog.getByLabel('Art').selectOption({ label: 'Packliste' });
   await save(page);
@@ -117,8 +116,7 @@ test('Packliste: pack, reset, copy as template, checklist and delete', async ({ 
 test('Listen verwalten: icon and colour, order, archive and bring back', async ({ page }) => {
   await enable(page, 'lists');
   await open(page, '/lists');
-  await page.locator('[data-page-action]:visible, [data-testid="bottom-plus"]:visible').click();
-  const dialog = page.getByRole('dialog', { name: 'Neue Liste' });
+  const dialog = await newList(page);
   await dialog.getByLabel('Name der Liste').fill('Geschenke');
   await dialog.getByRole('button', { name: 'Geschenk', exact: true }).click();
   await expect(dialog.getByRole('button', { name: 'Geschenk', exact: true })).toHaveAttribute(
@@ -189,8 +187,7 @@ test('Lesezeichen: links as tiles, grouped by the first tag', async ({ page }) =
 test('Vorlage als Start und Einträge zwischen Listen verschieben', async ({ page }) => {
   await enable(page, 'lists');
   await open(page, '/lists');
-  await page.locator('[data-page-action]:visible, [data-testid="bottom-plus"]:visible').click();
-  const dialog = page.getByRole('dialog', { name: 'Neue Liste' });
+  const dialog = await newList(page);
   await dialog.getByLabel('Vorlage').selectOption({ label: 'Wocheneinkauf' });
   await expect(dialog.getByLabel('Name der Liste')).toHaveValue('Wocheneinkauf');
   await expect(dialog.getByLabel('Art')).toHaveValue('shopping');
@@ -219,8 +216,7 @@ test('Vorlage als Start und Einträge zwischen Listen verschieben', async ({ pag
 test('Teilen auf eine Liste und das Widget zeigt die gewählte Liste', async ({ page }) => {
   await enable(page, 'lists');
   await open(page, '/lists');
-  await page.locator('[data-page-action]:visible, [data-testid="bottom-plus"]:visible').click();
-  const dialog = page.getByRole('dialog', { name: 'Neue Liste' });
+  const dialog = await newList(page);
   await dialog.getByLabel('Name der Liste').fill('Baumarkt');
   await save(page);
 

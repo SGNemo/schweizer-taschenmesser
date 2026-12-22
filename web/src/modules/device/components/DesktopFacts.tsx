@@ -3,7 +3,7 @@ import { getPlatform } from '@/core/platform';
 import type { DriveInfo } from '@/core/platform/disk';
 import type { SystemInfo } from '@/core/platform/system';
 import { formatBytes, formatRate, formatUptime } from '@/core/i18n/format';
-import { Button, Icon, Progress, Ring, Segmented, type IconName } from '@/ui';
+import { Button, Icon, Progress, Ring, Segmented, type IconName, SectionTitle } from '@/ui';
 import {
   connection,
   driveViews,
@@ -203,7 +203,7 @@ function Programs({ live }: { live: LiveState }) {
       data-testid="device-programs"
     >
       <div className={styles.head}>
-        <h2 id="device-programs">{p.title}</h2>
+        <SectionTitle id="device-programs">{p.title}</SectionTitle>
         <Segmented
           label={p.title}
           value={by}
@@ -347,9 +347,9 @@ function Drives() {
   let other = 1; // The system drive is the first; the others count on from 2.
   return (
     <section className={styles.section} aria-labelledby="device-drives" data-testid="device-drives">
-      <h2 id="device-drives" className={styles.head}>
+      <SectionTitle id="device-drives" className={styles.head}>
         {tDevice.drives.title}
-      </h2>
+      </SectionTitle>
       <ul className={styles.tiles}>
         {drives.map((drive, i) => (
           <DriveItem key={i} drive={drive} n={drive.system ? 0 : ++other} />
@@ -399,7 +399,7 @@ export default function DesktopFacts({
       {supported ? (
         <section className={styles.section} aria-labelledby="device-live" data-testid="device-live">
           <div className={styles.head}>
-            <h2 id="device-live">{l.title}</h2>
+            <SectionTitle id="device-live">{l.title}</SectionTitle>
             <Button
               variant="secondary"
               aria-pressed={paused}

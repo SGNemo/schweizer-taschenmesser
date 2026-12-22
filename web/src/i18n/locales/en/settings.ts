@@ -124,7 +124,7 @@ export const settings: Strings['settings'] = {
     other: 'Other',
   },
   moduleGroups: {
-    fields: 'Fields',
+    fields: 'Settings',
     more: (n: number) => `+ ${n}`,
   },
   maturity: {
@@ -153,7 +153,7 @@ export const settings: Strings['settings'] = {
   cat: {
     allgemein: {
       title: 'General',
-      description: 'Name, week start, language and formats',
+      description: 'Language, formats, profiles and shortcuts',
       keywords: ['Language', 'Currency', 'Time zone', 'Date', 'Name'],
     },
     darstellung: {
@@ -183,27 +183,27 @@ export const settings: Strings['settings'] = {
     },
     sync: {
       title: 'Sync & backup',
-      description: 'Server, devices, backups, export and import',
+      description: 'Server, backups, recently deleted and storage',
       keywords: ['Synchronisation', 'Backup', 'Server', 'Encryption'],
     },
     ki: {
       title: 'AI',
-      description: 'Providers, order, limits and statistics',
+      description: 'Providers, local model, adding entries, usage',
       keywords: ['Assistant', 'Claude', 'OpenAI', 'Ollama', 'API key', 'Model'],
     },
     verbindungen: {
       title: 'Connections',
-      description: 'Google, calendar subscriptions and local interface',
+      description: 'Google, calendar subscriptions, weather and network',
       keywords: ['Connector', 'Calendar', 'Google', 'ICS', 'API', 'MCP'],
     },
     schnellerfassung: {
       title: 'Quick capture',
-      description: 'Keyboard shortcut, tray and autostart',
+      description: 'Where a short sentence goes, keys and voice',
       keywords: ['Hotkey', 'Keyboard shortcut', 'Tray', 'Autostart'],
     },
     updates: {
       title: 'Updates',
-      description: 'Channel and automatic checks',
+      description: 'Channel, automatic checks and changes',
       keywords: ['Update', 'Beta', 'Version'],
     },
     entwickler: {

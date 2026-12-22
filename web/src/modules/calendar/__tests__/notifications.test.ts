@@ -140,6 +140,20 @@ describe('calendar notifications: the series over a day', () => {
     expect(await source({ from: at('14:10'), to: toEpoch('2026-10-06', '12:00') })).toEqual([]);
   });
 
+  it('repeats that run past midnight still come when the window begins on the next day', async () => {
+    const e = await reminder({ startTime: '23:15', notify: { enabled: true, minutesBefore: 0 } });
+    await patchFocusSettings({ repeatMinutes: 30, repeatMax: 4 });
+    const key = `event:${e.id}:2026-10-05T23:15`;
+    const night = { from: toEpoch('2026-10-06', '00:10'), to: toEpoch('2026-10-06', '12:00') };
+    expect((await source(night)).map((n) => [n.key, n.at])).toEqual([
+      [`${key}:r2`, toEpoch('2026-10-06', '00:15')],
+      [`${key}:r3`, toEpoch('2026-10-06', '00:45')],
+      [`${key}:r4`, toEpoch('2026-10-06', '01:15')],
+    ]);
+    await ackNotification(key);
+    expect(await source(night)).toEqual([]);
+  });
+
   it('several reminders: answering one leaves the others repeating', async () => {
     const a = await reminder({ title: 'A', notify: { enabled: true, minutesBefore: 0 } });
     const b = await reminder({ title: 'B', notify: { enabled: true, minutesBefore: 0 } });

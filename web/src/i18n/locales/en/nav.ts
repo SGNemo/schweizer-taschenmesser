@@ -34,6 +34,8 @@ export const nav: Strings['nav'] = {
   plusModule: (module: string) => `New: ${module}`,
   plusThings: {
     list: 'List',
+    article: 'Item',
+    entry: 'Entry',
     budget: 'Limit',
     link: 'Bookmark',
     chat: 'Chat',

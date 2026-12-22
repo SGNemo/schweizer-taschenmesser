@@ -7,9 +7,10 @@ import type { SettingsCategoryId, SettingsSectionDef } from './types';
 
 /** Group ids per category, in display order (texts: `tSettings2.groups`). */
 export const CATEGORY_GROUPS: Partial<Record<SettingsCategoryId, readonly string[]>> = {
-  allgemein: ['profile', 'manage', 'input', 'data'],
+  allgemein: ['profile', 'manage', 'input'],
   darstellung: ['look', 'more'],
-  ki: ['switch', 'providers', 'usage'],
+  // Switching AI off for good comes after setting it up; the usage sits in the fold below.
+  ki: ['providers', 'switch', 'usage'],
   verbindungen: ['services', 'network'],
   ueber: ['app', 'legal', 'support'],
 };
@@ -21,8 +22,6 @@ const SECTION_GROUP: Readonly<Record<string, string>> = {
   'settings-transfer': 'manage',
   'settings-history': 'manage',
   shortcuts: 'input',
-  'recently-deleted': 'data',
-  storage: 'data',
   appearance: 'look',
   favourites: 'look',
   advanced: 'more',
@@ -38,7 +37,6 @@ const SECTION_GROUP: Readonly<Record<string, string>> = {
   network: 'network',
   localapi: 'network',
   about: 'app',
-  'about-updates': 'app',
   supporter: 'app',
   links: 'legal',
   'legal-imprint': 'legal',
@@ -56,6 +54,10 @@ export function groupOf(
   const g = s.group ?? SECTION_GROUP[s.id];
   return g && CATEGORY_GROUPS[s.category]?.includes(g) ? g : undefined;
 }
+
+/** Place of a section's group within its category, so a page runs in the order of its tabs; no group comes first. */
+export const groupRank = (s: Pick<SettingsSectionDef, 'id' | 'category' | 'group'>): number =>
+  (CATEGORY_GROUPS[s.category] ?? []).indexOf(groupOf(s) ?? '');
 
 export interface SectionGroup<S> {
   /** `undefined` = sections without a group (listed first, without a heading). */

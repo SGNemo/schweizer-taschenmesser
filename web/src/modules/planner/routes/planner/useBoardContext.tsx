@@ -2,7 +2,14 @@
  * PlannerBoard, stage: The sheet's empty state, the context column, the level's arrival, the round's stage and the page's keys.
  * Code moved verbatim from `PlannerPage.tsx`; each stage takes the stages before it and hands on what later ones use.
  */
-import { type AnimationEvent, type MouseEvent, useEffect, useRef, useState } from 'react';
+import {
+  type AnimationEvent,
+  type MouseEvent,
+  useEffect,
+  useEffectEvent,
+  useRef,
+  useState,
+} from 'react';
 import { singleKeyAllowed } from '@/core/keyboard/typing';
 import { motionReduced } from '@/core/shell/topbarCollapse';
 import { addDaysStr, formatDay } from '@/core/time/dates';
@@ -34,7 +41,7 @@ export function useBoardContext(c: BoardWaiting) {
     canPrev,
     closeStage,
     data,
-    dayPicking,
+    dayPick,
     dayRows,
     days,
     dropSteps,
@@ -64,7 +71,7 @@ export function useBoardContext(c: BoardWaiting) {
     roundShown,
     roundTitle,
     rowOf,
-    selecting,
+    openPick,
     session,
     setRoundOpen,
     setSettingUp,
@@ -227,11 +234,11 @@ export function useBoardContext(c: BoardWaiting) {
     mode.kind === 'room' ? `room:${mode.date}` : mode.kind === 'overview' ? 'overview' : undefined;
   const lastMode = useRef<string | undefined>(undefined);
   const focusTitle = useRef(false);
-  useEffect(() => {
-    if (!modeKey) return;
+  // Said once per change of the mode, not per render.
+  const modeChanged = useEffectEvent((key: string) => {
     const was = lastMode.current;
-    lastMode.current = modeKey;
-    if (was === undefined || was === modeKey) return;
+    lastMode.current = key;
+    if (was === undefined || was === key) return;
     // A row to reveal (`?item=`, a row of the overview) takes the focus itself (A11Y „Focus after an action“).
     focusTitle.current = !params.get('item') && !lookForRef.current;
     const range = bandDays?.[0]?.date ?? start;
@@ -240,7 +247,9 @@ export function useBoardContext(c: BoardWaiting) {
         ? tPlanner.room.saidDay(formatDay(room, 'EEEE, d. MMMM'))
         : tPlanner.room.saidWeek(formatDay(range, 'd. MMMM')),
     );
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- said once per change of the mode, not per render
+  });
+  useEffect(() => {
+    if (modeKey) modeChanged(modeKey);
   }, [modeKey]);
   useEffect(() => {
     if (!focusTitle.current || !shownDay) return;
@@ -249,7 +258,7 @@ export function useBoardContext(c: BoardWaiting) {
     titleRef.current?.focus({ preventScroll: false });
   });
   // A `run` waits for its row: starts the round (a later day only shows one that runs), opens „Los“, or asks first.
-  useEffect(() => {
+  const startRun = useEffectEvent(() => {
     const want = pendingRunRef.current;
     if (!want || !room || !shownDay || session === undefined) return;
     pendingRunRef.current = undefined;
@@ -269,8 +278,9 @@ export function useBoardContext(c: BoardWaiting) {
     if (!session && !shownDay.isToday) return;
     const unit = { unitId: row.unitId, title: roundTitle(row), minutes: row.minutes };
     void beginPlanFocus(unit).then((ok) => ok && setRoundOpen(true));
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- acts once per `run`, when the room's day and the round are read
-  }, [room, shownDay, session]);
+  });
+  // Tried again when the room's day or the round is read; acts once per `run`.
+  useEffect(() => startRun(), [room, shownDay, session]);
   useEffect(() => {
     const want = refocusRef.current;
     if (!want) return;
@@ -314,7 +324,7 @@ export function useBoardContext(c: BoardWaiting) {
           return;
         }
         // A preview or a selection in the room closes first (its own controls say „Verwerfen“, „Abbrechen“).
-        if (pending || dayPicking) return;
+        if (pending || dayPick.date) return;
         // A round, „Los“ or the round's choice folds to its row; the round keeps running (A11Y „Round in the room“).
         if (roundShown || stepUnit || askUnit) {
           e.preventDefault();
@@ -325,12 +335,12 @@ export function useBoardContext(c: BoardWaiting) {
         toWeek(room, levelOf(location.state)?.span4 ?? false);
       } else if ((e.key === 'w' || e.key === 'W') && !e.shiftKey) {
         // W (QA: two levels): the week above this day – after a round, a preview or a selection only.
-        if (openRow.open || pending || dayPicking || roundShown || stepUnit || askUnit) return;
+        if (openRow.open || pending || dayPick.date || roundShown || stepUnit || askUnit) return;
         e.preventDefault();
         toWeek(room, levelOf(location.state)?.span4 ?? false);
       } else if ((e.key === 'h' || e.key === 'H') && !e.shiftKey) {
         // H: „Heute“ of the view switch – after a round, a preview or a selection only, as W.
-        if (openRow.open || pending || dayPicking || roundShown || stepUnit || askUnit) return;
+        if (openRow.open || pending || dayPick.date || roundShown || stepUnit || askUnit) return;
         e.preventDefault();
         goToday();
       }
@@ -381,7 +391,7 @@ export function useBoardContext(c: BoardWaiting) {
       )
         return;
       if (toToday) {
-        if (pending || dayPicking || selecting) return;
+        if (pending || dayPick.date || openPick.on) return;
         // An open row closes first (as Esc and W).
         if (openRow.open) {
           openRow.close();
@@ -393,7 +403,7 @@ export function useBoardContext(c: BoardWaiting) {
       }
       // Esc and W (two levels): Esc back to the room this week was opened from; W into the day below the band.
       if (e.key === 'Escape' || week) {
-        if (pending || dayPicking) return;
+        if (pending || dayPick.date) return;
         // An open row closes first (as in the room).
         if (openRow.open) {
           openRow.close();

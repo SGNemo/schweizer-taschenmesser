@@ -21,6 +21,7 @@ import {
   useAdvancedMenuItem,
   useOpenParam,
   useSplitView,
+  SectionTitle,
 } from '@/ui';
 import { TransactionEditor, type TransactionTarget } from '../components/Editors';
 import { OverviewTab } from '../components/OverviewTab';
@@ -316,7 +317,7 @@ export default function FinancePage() {
         label={tFinance.prevMonth}
         onClick={() => go({ month: addMonthsToMonth(month, -1) })}
       >
-        <span aria-hidden="true">‹</span>
+        <Icon name="chevronLeft" size={20} />
       </IconButton>
       <span className={styles.monthLabel} aria-live="polite" data-testid="month-label">
         {formatMonth(month)}
@@ -325,7 +326,7 @@ export default function FinancePage() {
         label={tFinance.nextMonth}
         onClick={() => go({ month: addMonthsToMonth(month, 1) })}
       >
-        <span aria-hidden="true">›</span>
+        <Icon name="chevronRight" size={20} />
       </IconButton>
       {month !== monthOf(today()) ? (
         <Button variant="ghost" onClick={() => go({ month: monthOf(today()) })}>
@@ -490,13 +491,13 @@ export default function FinancePage() {
       {tab === 'overview' && period === 'year' ? (
         <div className={styles.filter} role="group" aria-label={t.finance.ext.period.year}>
           <IconButton label={t.finance.ext.period.prevYear} onClick={() => go({ year: year - 1 })}>
-            <span aria-hidden="true">‹</span>
+            <Icon name="chevronLeft" size={20} />
           </IconButton>
           <span className={styles.monthLabel} aria-live="polite" data-testid="year-label">
             {year}
           </span>
           <IconButton label={t.finance.ext.period.nextYear} onClick={() => go({ year: year + 1 })}>
-            <span aria-hidden="true">›</span>
+            <Icon name="chevronRight" size={20} />
           </IconButton>
         </div>
       ) : null}
@@ -533,7 +534,9 @@ export default function FinancePage() {
                   />
                 ) : (
                   <section aria-label={tFinance.tabs.transactions}>
-                    <h2 className={styles.asideTitle}>{tFinance.tabs.transactions}</h2>
+                    <SectionTitle className={styles.asideTitle}>
+                      {tFinance.tabs.transactions}
+                    </SectionTitle>
                     <TransactionsTab data={view} month={month} onOpen={setTarget} />
                   </section>
                 )
@@ -598,6 +601,9 @@ export default function FinancePage() {
               {/* Package 5: payment suggestions on top, above the import lines (Android APK only fills it). */}
               {tab === 'transactions' ? <SuggestionGroup data={view} /> : null}
               {tab === 'transactions' ? <ImportLines /> : null}
+              {tab === 'transactions' ? (
+                <h2 className="sr-only">{tFinance.tabs.transactions}</h2>
+              ) : null}
               {tab === 'transactions' ? (
                 <TransactionsTab
                   data={view}

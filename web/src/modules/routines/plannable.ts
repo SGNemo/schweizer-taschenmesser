@@ -6,6 +6,7 @@
  * stands in the day's routines group.
  */
 import { doneAtOn } from '@/core/plan/doneAt';
+import { live } from '@/core/db/live';
 import { notDeleted } from '@/core/db/repo';
 import { recordAs } from '@/core/db/recorder';
 import { type PlannableItem, type PlannableSource } from '@/core/modules/types';
@@ -48,11 +49,10 @@ export async function setTurnStep(key: string, stepId: string, done: boolean): P
 
 const source: PlannableSource = {
   async list(ctx) {
-    const due = await routineRepo.table
-      .where('dueDate')
-      .belowOrEqual(ctx.until)
-      .filter((r) => notDeleted(r) && r.planner !== false)
-      .toArray();
+    const due = await live(
+      routineRepo.table.where('dueDate').belowOrEqual(ctx.until),
+      (r) => r.planner !== false,
+    ).toArray();
     // The planner's routines group keeps this order (CONCEPT §3): by daypart, then the reminder's time, then name.
     const rank = (r: StoredRoutine) => (r.daypart ? DAYPARTS.indexOf(r.daypart) : DAYPARTS.length);
     due.sort(
@@ -145,8 +145,9 @@ const source: PlannableSource = {
   // „Geschafft“ (planner day room 5): the routines last done on `day` (`lastDoneOn`) – no `onReopen`: a routine keeps
   // no due day it had, so a tick is taken back on its page or by the plan's own undo.
   async listDone(day) {
-    const done = await routineRepo.table
-      .filter((r) => notDeleted(r) && r.planner !== false && r.lastDoneOn === day)
+    const done = await routineRepo
+      .active()
+      .filter((r) => r.planner !== false && r.lastDoneOn === day)
       .toArray();
     return done.map((r) => {
       // the way's cairn (living scenes, package 3): the ticked routine row's own time, when it is of that day
@@ -167,7 +168,7 @@ const source: PlannableSource = {
       await routineRepo.update(id, { planner: show });
   },
   async planSwitches() {
-    const all = await routineRepo.table.filter(notDeleted).toArray();
+    const all = await routineRepo.active().toArray();
     return all
       .map((r) => ({
         entityId: r.id,

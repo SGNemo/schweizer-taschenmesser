@@ -1,34 +1,3 @@
-.viewBar {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-  margin-bottom: var(--space-4);
-}
-/* Phone: one row that scrolls sideways with a fade at the edge. */
-@media (max-width: 899px) {
-  .viewBar {
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    scrollbar-width: none;
-    mask-image: linear-gradient(90deg, #000 calc(100% - 2rem), transparent);
-  }
-}
-.chip {
-  flex: none;
-  min-height: var(--touch);
-  padding: 0 var(--space-3);
-  border: 0;
-  border-radius: var(--radius-full);
-  background: none;
-  color: var(--text-muted);
-  cursor: pointer;
-}
-/* A chosen filter is a surface and a weight (B7), never a frame. */
-.chip[aria-pressed='true'] {
-  background: var(--surface-raised);
-  color: var(--text);
-  font-weight: var(--weight-semibold);
-}
 .cards {
   list-style: none;
   margin: 0;
@@ -147,6 +116,12 @@
   justify-content: space-between;
   gap: var(--space-2);
 }
+@media (max-width: 899px) {
+  .weekHead {
+    /* First row of "Verlauf": the page's "⋯" menu lies at its right edge (`besideContent`), never on the next week. */
+    margin-inline-end: calc(var(--touch) + var(--space-2));
+  }
+}
 .weekPager {
   display: inline-flex;
   align-items: center;
@@ -188,9 +163,14 @@
   display: grid;
   gap: var(--space-2);
 }
-.sectionTitle {
+.historyCard {
+  margin-top: var(--space-4);
+  padding: var(--space-4) var(--space-5);
+  border-radius: var(--radius-lg);
+  background: var(--surface-raised);
+}
+.historyCard > p {
   margin: 0;
-  font-size: var(--text-base);
 }
 .heat {
   display: grid;
@@ -297,8 +277,7 @@
   font-size: var(--text-sm);
 }
 @media (max-width: 899px) {
-  .dayLine,
-  .viewBar {
+  .dayLine {
     /* The page's "⋯" menu lies at the right edge of this first row (`besideContent`). */
     margin-inline-end: calc(var(--touch) + var(--space-2));
   }

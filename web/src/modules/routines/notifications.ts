@@ -1,4 +1,3 @@
-import { notDeleted } from '@/core/db/repo';
 import type { DueNotification, NotificationSource } from '@/core/modules/types';
 import { toDateString, toEpoch } from '@/core/time/dates';
 import { reminderDays, stepsOf } from './logic';
@@ -11,7 +10,7 @@ import { tRoutines } from '@/strings.routines';
  * `routine:<id>:<date>T<time>`; the body only says how many steps there are, never how long it waited.
  */
 const source: NotificationSource = async ({ from, to }) => {
-  const routines = (await routineRepo.table.filter(notDeleted).toArray()).filter((r) => r.remindAt);
+  const routines = (await routineRepo.active().toArray()).filter((r) => r.remindAt);
   const out: DueNotification[] = [];
   const first = toDateString(new Date(from));
   const last = toDateString(new Date(to));

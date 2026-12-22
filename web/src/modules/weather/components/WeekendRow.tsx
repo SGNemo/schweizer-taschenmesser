@@ -3,7 +3,7 @@ import type { DayRow } from '@/core/weather/api';
 import { conditionId } from '@/core/weather/scene';
 import { tWeather } from '@/strings.weather';
 import { tWeatherPage } from '@/strings.weatherPage';
-import { Icon } from '@/ui';
+import { Icon, SectionTitle } from '@/ui';
 import styles from '../routes/weather.module.css';
 import { localDate } from './parts';
 import { weatherIcon } from '@/core/weather/icon';
@@ -30,9 +30,9 @@ export function WeekendRow({
   const short = dateTimeFormat({ weekday: 'short' });
   return (
     <section aria-labelledby="weather-weekend-title" data-testid="weather-weekend">
-      <h2 id="weather-weekend-title" className={styles.sectionTitle}>
+      <SectionTitle id="weather-weekend-title" className={styles.sectionTitle}>
         {tp.weekendTitle}
-      </h2>
+      </SectionTitle>
       <ul className={styles.weekend}>
         {days.map((d) => {
           const name = short.format(localDate(d.date, 12));

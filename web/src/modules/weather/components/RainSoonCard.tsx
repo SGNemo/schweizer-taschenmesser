@@ -1,5 +1,5 @@
 import { tWeatherPage } from '@/strings.weatherPage';
-import { Card } from '@/ui';
+import { Card, SectionTitle } from '@/ui';
 import styles from '../routes/weather.module.css';
 import { soonSentence, type RainSoon } from '../rainSoon';
 
@@ -23,9 +23,9 @@ export function RainSoonCard({ soon }: { soon: RainSoon }) {
         data-testid="weather-rain-soon"
         data-snow={soon.snow ? 'true' : undefined}
       >
-        <h2 id="weather-soon-title" className={styles.sectionTitle}>
+        <SectionTitle id="weather-soon-title" className={styles.sectionTitle}>
           {tp.rainSoonTitle}
-        </h2>
+        </SectionTitle>
         <p className={styles.soonSentence}>{soonSentence(tp, soon)}</p>
         <div className={styles.soonBars} aria-hidden="true">
           {bars.map((v, i) =>

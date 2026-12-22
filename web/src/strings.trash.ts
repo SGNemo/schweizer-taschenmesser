@@ -1,6 +1,6 @@
 import { defineBundle } from '@/core/i18n/bundle';
 
-/** "Zuletzt gelöscht" (Settings → Allgemein) in every UI language. */
+/** "Zuletzt gelöscht" (Settings → Sync & Backup) in every UI language. */
 export const tTrash = defineBundle(
   {
     title: 'Zuletzt gelöscht',
@@ -40,6 +40,13 @@ export const tTrash = defineBundle(
       booking: 'Buchung',
       habit: 'Gewohnheit',
       session: 'Zeiteintrag',
+      place: 'Ort',
+      route: 'Route',
+      routine: 'Routine',
+      training: 'Training',
+      trainingTemplate: 'Trainingsvorlage',
+      meal: 'Mahlzeit',
+      feed: 'Feed',
     },
     meta: (kind: string, date: string, days: number) =>
       `${kind} · gelöscht ${date} · noch ${days === 1 ? '1 Tag' : `${days} Tage`}`,
@@ -92,6 +99,13 @@ export const tTrash = defineBundle(
         booking: 'Transaction',
         habit: 'Habit',
         session: 'Time entry',
+        place: 'Place',
+        route: 'Route',
+        routine: 'Routine',
+        training: 'Workout',
+        trainingTemplate: 'Workout template',
+        meal: 'Meal',
+        feed: 'Feed',
       },
       meta: (kind: string, date: string, days: number) =>
         `${kind} · deleted ${date} · ${days === 1 ? '1 day' : `${days} days`} left`,

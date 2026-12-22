@@ -31,7 +31,6 @@ import {
   AutomationLogSection,
   AutomationSection,
   AboutSection,
-  AboutUpdatesSection,
   AccessibilitySection,
   AdvancedSection,
   AiSection,
@@ -773,6 +772,55 @@ export const CORE_SECTIONS: readonly SettingsSectionDef[] = [
     ),
   },
   {
+    id: 'recently-deleted',
+    category: 'sync',
+    maturity: 'stable',
+    order: 30,
+    get title() {
+      return tTrash.get().title;
+    },
+    get description() {
+      return tTrash.get().description;
+    },
+    get keywords() {
+      return tTrash.get().keywords;
+    },
+    fields: [
+      {
+        key: 'keep',
+        get label() {
+          return tTrash.get().keep;
+        },
+      },
+      {
+        key: 'days',
+        get label() {
+          return tTrash.get().days;
+        },
+        get description() {
+          return tTrash.get().daysHint;
+        },
+      },
+    ],
+    render: () => <RecentlyDeletedSection />,
+  },
+  {
+    id: 'storage',
+    category: 'sync',
+    maturity: 'stable',
+    order: 40,
+    get title() {
+      return tSettings4.get().storage.title;
+    },
+    get description() {
+      return tSettings4.get().storage.description;
+    },
+    get keywords() {
+      return tSettings4.get().storage.keywords;
+    },
+    render: () => <StorageSection />,
+  },
+  {
     id: 'ai-switch',
     category: 'ki',
     maturity: 'stable',
@@ -1059,22 +1107,6 @@ export const CORE_SECTIONS: readonly SettingsSectionDef[] = [
     render: () => <NotificationSourcesSection />,
   },
   {
-    id: 'storage',
-    category: 'allgemein',
-    maturity: 'stable',
-    order: 45,
-    get title() {
-      return tSettings4.get().storage.title;
-    },
-    get description() {
-      return tSettings4.get().storage.description;
-    },
-    get keywords() {
-      return tSettings4.get().storage.keywords;
-    },
-    render: () => <StorageSection />,
-  },
-  {
     id: 'profiles',
     category: 'allgemein',
     maturity: 'stable',
@@ -1257,39 +1289,6 @@ export const CORE_SECTIONS: readonly SettingsSectionDef[] = [
       return tSecurity.get().access.keywords;
     },
     render: () => <AccessSection />,
-  },
-  {
-    id: 'recently-deleted',
-    category: 'allgemein',
-    maturity: 'stable',
-    order: 40,
-    get title() {
-      return tTrash.get().title;
-    },
-    get description() {
-      return tTrash.get().description;
-    },
-    get keywords() {
-      return tTrash.get().keywords;
-    },
-    fields: [
-      {
-        key: 'keep',
-        get label() {
-          return tTrash.get().keep;
-        },
-      },
-      {
-        key: 'days',
-        get label() {
-          return tTrash.get().days;
-        },
-        get description() {
-          return tTrash.get().daysHint;
-        },
-      },
-    ],
-    render: () => <RecentlyDeletedSection />,
   },
   {
     id: 'weather',
@@ -1488,7 +1487,7 @@ export const CORE_SECTIONS: readonly SettingsSectionDef[] = [
       return tHelp.updateChannel;
     },
     get keywords() {
-      return s.searchWords.updates;
+      return [...s.searchWords.updates, ...s.searchWords['about-updates']];
     },
     fields: [
       {
@@ -1507,6 +1506,12 @@ export const CORE_SECTIONS: readonly SettingsSectionDef[] = [
         key: 'checkNow',
         get label() {
           return t.update.settings.checkNow;
+        },
+      },
+      {
+        key: 'hint',
+        get label() {
+          return t.about.changes.hint;
         },
       },
     ],
@@ -1659,27 +1664,6 @@ export const CORE_SECTIONS: readonly SettingsSectionDef[] = [
       },
     ],
     render: () => <SupporterSection />,
-  },
-  {
-    id: 'about-updates',
-    category: 'ueber',
-    maturity: 'stable',
-    order: 20,
-    get title() {
-      return tAbout.updates.title;
-    },
-    get keywords() {
-      return s.searchWords['about-updates'];
-    },
-    fields: [
-      {
-        key: 'check',
-        get label() {
-          return tAbout.updates.lastCheck;
-        },
-      },
-    ],
-    render: () => <AboutUpdatesSection />,
   },
   {
     id: 'links',

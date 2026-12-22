@@ -55,13 +55,6 @@ export function capacityShort(day: Capacity): string {
   }
 }
 
-/** The wide tile's second line: „37 Min frei“, „40 Min mehr“ or one state word. */
-export function capacityTile(day: Capacity): string {
-  return capacityState(day) === 'free'
-    ? tPlanner.board.freeShort(compact(day.free))
-    : capacityShort(day);
-}
-
 /**
  * „Warum?“ beside the day's capacity (planner hub R2, P80): one line that names what the time goes to – the day's
  * available time, every blocker by name with its length, the buffer, the time window and the day's end when set.

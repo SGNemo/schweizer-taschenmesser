@@ -1,6 +1,7 @@
 use std::{
     fs::{self, File, OpenOptions},
     io::{Read, Write},
+    path::Path,
     sync::{
         atomic::{AtomicU8, Ordering},
         Arc,
@@ -10,9 +11,10 @@ use std::{
 };
 
 use sha2::{Digest, Sha256, Sha512};
+use url::Url;
 
 use crate::{
-    job::{HashCheck, State},
+    job::{HashCheck, Job, State},
     manager::{has_room, Inner, REMOVE_DELETE, RUN},
     name::{file_name_from_disposition, unique_name},
     net,
@@ -22,6 +24,8 @@ const CHUNK: usize = 64 * 1024;
 const REPORT_EVERY: Duration = Duration::from_millis(250);
 const SAVE_EVERY: Duration = Duration::from_secs(2);
 
+type Response = ureq::http::Response<ureq::Body>;
+
 enum Outcome {
     Done,
     Stopped,
@@ -29,7 +33,7 @@ enum Outcome {
 }
 
 /// Hex digest of a file: SHA-512 when `long`, else SHA-256.
-pub(crate) fn hash_file(path: &std::path::Path, long: bool) -> Option<String> {
+pub(crate) fn hash_file(path: &Path, long: bool) -> Option<String> {
     let mut file = File::open(path).ok()?;
     let mut buf = vec![0u8; 1 << 20];
     if long {
@@ -115,121 +119,33 @@ pub(crate) fn run(inner: &Arc<Inner>, id: u64, stop: &Arc<AtomicU8>) {
     }
 }
 
-fn download(inner: &Arc<Inner>, id: u64, stop: &Arc<AtomicU8>) -> Outcome {
-    let Some(job) = inner.job(id) else {
-        return Outcome::Stopped;
-    };
+/// One download from the request to the finished file; an early `Err` is how it ended.
+fn download(inner: &Arc<Inner>, id: u64, stop: &AtomicU8) -> Outcome {
+    try_download(inner, id, stop).unwrap_or_else(|ended| ended)
+}
+
+fn try_download(inner: &Arc<Inner>, id: u64, stop: &AtomicU8) -> Result<Outcome, Outcome> {
+    let job = inner.job(id).ok_or(Outcome::Stopped)?;
     if !job.dir.is_dir() {
-        return Outcome::Failed("io");
+        return Err(Outcome::Failed("io"));
     }
-    let (agent, blocked) = net::agent(inner.reach);
-    // The address with its credentials when they were given in this run (the job list has none).
-    let Ok(start) = url::Url::parse(&inner.request_url(id).unwrap_or(job.url.clone())) else {
-        return Outcome::Failed("url");
-    };
-    if let Err(why) = net::check_url_for(&start, inner.reach) {
-        return Outcome::Failed(why.code());
-    }
+    let Answer {
+        response,
+        have,
+        source,
+    } = request(inner, id, &job)?;
 
-    // Two tries: a 416 (the partial file is longer than the file on the server) or a 206 that does
-    // not start where the partial file ends restarts from zero.
-    let mut attempt = 0;
-    let (response, mut have, source) = loop {
-        let part = inner.job(id).map(|j| j.part_path());
-        let Some(part) = part else {
-            return Outcome::Stopped;
-        };
-        let have = fs::metadata(&part).map(|m| m.len()).unwrap_or(0);
-        // Redirects one hop at a time, each one checked again (DL4).
-        let mut url = start.clone();
-        let mut hops = 0;
-        let response = loop {
-            let mut request = agent.get(url.as_str());
-            if have > 0 {
-                request = request.header("Range", format!("bytes={have}-"));
-            }
-            let response = match request.call() {
-                Ok(r) => r,
-                Err(_) if blocked.load(Ordering::Relaxed) => return Outcome::Failed("blocked"),
-                Err(_) => return Outcome::Failed("http"),
-            };
-            let status = response.status().as_u16();
-            if !matches!(status, 301 | 302 | 303 | 307 | 308) {
-                break response;
-            }
-            let Some(location) = response
-                .headers()
-                .get("location")
-                .and_then(|v| v.to_str().ok())
-                .map(str::to_owned)
-            else {
-                return Outcome::Failed("http");
-            };
-            if hops >= net::MAX_REDIRECTS {
-                return Outcome::Failed("redirect");
-            }
-            url = match net::next_hop_for(&url, &location, inner.reach) {
-                Ok(next) => next,
-                Err(why) => return Outcome::Failed(why.code()),
-            };
-            hops += 1;
-        };
-        let status = response.status().as_u16();
-        if status == 416 && attempt == 0 {
-            let _ = fs::remove_file(&part);
-            attempt += 1;
-            continue;
-        }
-        if !(status == 200 || status == 206) {
-            return Outcome::Failed("http");
-        }
-        if status == 206 {
-            // appended at another offset the file would be corrupt and still pass the size check
-            let start = response
-                .headers()
-                .get("content-range")
-                .and_then(|v| v.to_str().ok())
-                .and_then(range_start);
-            if start != Some(have) {
-                if attempt == 0 {
-                    let _ = fs::remove_file(&part);
-                    attempt += 1;
-                    continue;
-                }
-                return Outcome::Failed("http");
-            }
-        }
-        break (response, have, url);
-    };
-
-    let status = response.status().as_u16();
-    let append = have > 0 && status == 206;
-    if !append {
-        have = 0;
-    }
-    let header = |name: &str| {
-        response
-            .headers()
-            .get(name)
-            .and_then(|v| v.to_str().ok())
-            .map(str::to_owned)
-    };
-    let total = if status == 206 {
-        header("content-range").as_deref().and_then(range_total)
+    let append = have > 0;
+    let total = if response.status().as_u16() == 206 {
+        header(&response, "content-range").and_then(range_total)
     } else {
-        header("content-length").and_then(|v| v.trim().parse().ok())
+        header(&response, "content-length").and_then(|v| v.trim().parse().ok())
     };
-
     // A fresh start may take the server's file name (once; a partial file keeps its name).
     if !append {
-        let wanted = header("content-disposition")
-            .as_deref()
-            .and_then(file_name_from_disposition);
+        let wanted = header(&response, "content-disposition").and_then(file_name_from_disposition);
         if let Some(name) = wanted {
-            let current = inner.job(id).map(|j| j.file_name).unwrap_or_default();
-            let _ = fs::remove_file(job.dir.join(format!("{current}.part")));
-            let unique = unique_name(&job.dir, &name, &|n| inner.name_taken(&job.dir, n, id));
-            inner.update(id, |j| j.file_name = unique);
+            take_server_name(inner, id, &job.dir, &name);
         }
     }
     inner.update(id, |j| {
@@ -237,29 +153,132 @@ fn download(inner: &Arc<Inner>, id: u64, stop: &Arc<AtomicU8>) -> Outcome {
         j.done = have;
         j.error = None;
     });
-    let Some(part) = inner.job(id).map(|j| j.part_path()) else {
-        return Outcome::Stopped;
-    };
+    let part = inner.job(id).ok_or(Outcome::Stopped)?.part_path();
     // Checked before the file is opened: a partial file stays as it is, to resume once there is room.
     if let Some(t) = total {
         if !has_room((inner.free_space)(&job.dir), t.saturating_sub(have)) {
-            return Outcome::Failed("space");
+            return Err(Outcome::Failed("space"));
         }
     }
-    let mut file = match OpenOptions::new()
+    let file = OpenOptions::new()
         .create(true)
         .write(true)
         .append(append)
         .truncate(!append)
         .open(&part)
-    {
-        Ok(f) => f,
-        Err(_) => return Outcome::Failed("io"),
-    };
+        .map_err(|_| Outcome::Failed("io"))?;
 
-    let mut body = response.into_body().into_reader();
+    let body = response.into_body().into_reader();
+    receive(inner, id, stop, body, file, &part, &job.dir, have, total)?;
+    Ok(finish(inner, id, &part, total, &source))
+}
+
+/// The server's answer a download starts from.
+struct Answer {
+    response: Response,
+    /// Bytes of the partial file that stay (0: the file starts over).
+    have: u64,
+    /// The address after all redirects.
+    source: Url,
+}
+
+fn header<'a>(response: &'a Response, name: &str) -> Option<&'a str> {
+    response.headers().get(name).and_then(|v| v.to_str().ok())
+}
+
+/// Asks for the file, or for the rest of a partial one. Two tries: a 416 (the partial file is longer
+/// than the file on the server) or a 206 that does not start where the partial file ends restarts from zero.
+fn request(inner: &Inner, id: u64, job: &Job) -> Result<Answer, Outcome> {
+    // The address with its credentials when they were given in this run (the job list has none).
+    let start = Url::parse(&inner.request_url(id).unwrap_or(job.url.clone()))
+        .map_err(|_| Outcome::Failed("url"))?;
+    net::check_url_for(&start, inner.reach).map_err(|why| Outcome::Failed(why.code()))?;
+    let mut retried = false;
+    loop {
+        let part = inner.job(id).ok_or(Outcome::Stopped)?.part_path();
+        let have = fs::metadata(&part).map(|m| m.len()).unwrap_or(0);
+        let (response, source) = follow(inner.reach, &start, have)?;
+        let usable = match response.status().as_u16() {
+            200 => {
+                return Ok(Answer {
+                    response,
+                    have: 0,
+                    source,
+                })
+            }
+            // appended at another offset the file would be corrupt and still pass the size check
+            206 => header(&response, "content-range").and_then(range_start) == Some(have),
+            416 => false,
+            _ => return Err(Outcome::Failed("http")),
+        };
+        if usable {
+            return Ok(Answer {
+                response,
+                have,
+                source,
+            });
+        }
+        if retried {
+            return Err(Outcome::Failed("http"));
+        }
+        let _ = fs::remove_file(&part);
+        retried = true;
+    }
+}
+
+/// Follows redirects one hop at a time, each one checked again (DL4).
+fn follow(reach: net::Reach, start: &Url, have: u64) -> Result<(Response, Url), Outcome> {
+    let (agent, blocked) = net::agent(reach);
+    let mut url = start.clone();
+    let mut hops = 0;
+    loop {
+        let mut request = agent.get(url.as_str());
+        if have > 0 {
+            request = request.header("Range", format!("bytes={have}-"));
+        }
+        let response = request.call().map_err(|_| {
+            Outcome::Failed(if blocked.load(Ordering::Relaxed) {
+                "blocked"
+            } else {
+                "http"
+            })
+        })?;
+        if !matches!(response.status().as_u16(), 301 | 302 | 303 | 307 | 308) {
+            return Ok((response, url));
+        }
+        let location = header(&response, "location").ok_or(Outcome::Failed("http"))?;
+        if hops >= net::MAX_REDIRECTS {
+            return Err(Outcome::Failed("redirect"));
+        }
+        url =
+            net::next_hop_for(&url, location, reach).map_err(|why| Outcome::Failed(why.code()))?;
+        hops += 1;
+    }
+}
+
+/// Renames the job to the name the server gave, made unique in its folder.
+fn take_server_name(inner: &Inner, id: u64, dir: &Path, name: &str) {
+    let current = inner.job(id).map(|j| j.file_name).unwrap_or_default();
+    let _ = fs::remove_file(dir.join(format!("{current}.part")));
+    let unique = unique_name(dir, name, &|n| inner.name_taken(dir, n, id));
+    inner.update(id, |j| j.file_name = unique);
+}
+
+/// Writes the body to the partial file: speed limit, progress, stop and size checks.
+#[allow(clippy::too_many_arguments)]
+fn receive(
+    inner: &Inner,
+    id: u64,
+    stop: &AtomicU8,
+    mut body: impl Read,
+    mut file: File,
+    part: &Path,
+    dir: &Path,
+    already: u64,
+    total: Option<u64>,
+) -> Result<(), Outcome> {
     let mut buf = vec![0u8; CHUNK];
-    let mut done = have;
+    let mut done = already;
     let mut window = Instant::now();
     let mut window_bytes: u64 = 0;
     let mut last_report = Instant::now();
@@ -271,30 +290,30 @@ fn download(inner: &Arc<Inner>, id: u64, stop: &Arc<AtomicU8>) -> Outcome {
         if stop.load(Ordering::Relaxed) != RUN {
             let _ = file.flush();
             drop(file);
-            cleanup_if_removed(stop, &part);
+            cleanup_if_removed(stop, part);
             inner.update(id, |j| j.done = done);
-            return Outcome::Stopped;
+            return Err(Outcome::Stopped);
         }
         let n = match body.read(&mut buf) {
             Ok(n) => n,
             Err(_) => {
                 let _ = file.flush();
-                return Outcome::Failed("http");
+                return Err(Outcome::Failed("http"));
             }
         };
         if n == 0 {
             break;
         }
         if let Err(e) = file.write_all(&buf[..n]) {
-            return Outcome::Failed(if disk_full(&e) { "space" } else { "io" });
+            return Err(Outcome::Failed(if disk_full(&e) { "space" } else { "io" }));
         }
         done += n as u64;
         window_bytes += n as u64;
         // a server that sends more than it announced never fills the disk
         if total.is_some_and(|t| done > t) {
             drop(file);
-            let _ = fs::remove_file(&part);
-            return Outcome::Failed("size");
+            let _ = fs::remove_file(part);
+            return Err(Outcome::Failed("size"));
         }
 
         if rate > 0 {
@@ -327,36 +346,38 @@ fn download(inner: &Arc<Inner>, id: u64, stop: &Arc<AtomicU8>) -> Outcome {
                 inner.persist();
                 last_save = Instant::now();
                 // a file of unknown size stops before the volume runs completely full
-                if total.is_none() && !has_room((inner.free_space)(&job.dir), 0) {
+                if total.is_none() && !has_room((inner.free_space)(dir), 0) {
                     let _ = file.flush();
                     inner.update(id, |j| j.done = done);
-                    return Outcome::Failed("space");
+                    return Err(Outcome::Failed("space"));
                 }
             }
         }
     }
     let _ = file.flush();
-    drop(file);
+    Ok(())
+}
 
-    // Finished: size, then checksum, then the final name (never over an existing file).
-    let size = fs::metadata(&part).map(|m| m.len()).unwrap_or(0);
+/// The file is complete: size, then checksum, then the final name (never over an existing file).
+fn finish(inner: &Inner, id: u64, part: &Path, total: Option<u64>, source: &Url) -> Outcome {
+    let size = fs::metadata(part).map(|m| m.len()).unwrap_or(0);
     if let Some(t) = total {
         if size != t {
-            let _ = fs::remove_file(&part);
+            let _ = fs::remove_file(part);
             return Outcome::Failed("size");
         }
     }
-    let sha256 = hash_file(&part, false);
+    let sha256 = hash_file(part, false);
     let expected = inner.job(id).and_then(|j| j.expected_hash);
     let mut check = None;
     if let Some(exp) = &expected {
         let actual = if exp.len() == 128 {
-            hash_file(&part, true)
+            hash_file(part, true)
         } else {
             sha256.clone()
         };
         if actual.as_deref() != Some(exp.as_str()) {
-            let _ = fs::remove_file(&part);
+            let _ = fs::remove_file(part);
             inner.update(id, |j| {
                 j.sha256 = sha256.clone();
                 j.hash_check = Some(HashCheck::Mismatch);
@@ -366,7 +387,7 @@ fn download(inner: &Arc<Inner>, id: u64, stop: &Arc<AtomicU8>) -> Outcome {
         check = Some(HashCheck::Match);
     }
     let Some(current) = inner.job(id) else {
-        let _ = fs::remove_file(&part);
+        let _ = fs::remove_file(part);
         return Outcome::Stopped;
     };
     let final_name = if current.dir.join(&current.file_name).exists() {
@@ -377,12 +398,12 @@ fn download(inner: &Arc<Inner>, id: u64, stop: &Arc<AtomicU8>) -> Outcome {
         current.file_name.clone()
     };
     let final_path = current.dir.join(&final_name);
-    if fs::rename(&part, &final_path).is_err() {
+    if fs::rename(part, &final_path).is_err() {
         return Outcome::Failed("io");
     }
     // Mark-of-the-Web like a browser download (DL3); a folder without streams (FAT32, a share)
     // keeps the file unmarked.
-    let _ = file_names::mark_of_the_web(&final_path, Some(&net::host_url(&source)));
+    let _ = file_names::mark_of_the_web(&final_path, Some(&net::host_url(source)));
     // the address with its credentials is no longer needed
     inner.forget_credentials(id);
     inner.update(id, |j| {
@@ -398,7 +419,7 @@ fn download(inner: &Arc<Inner>, id: u64, stop: &Arc<AtomicU8>) -> Outcome {
 }
 
 /// A removed job with "delete data" takes its partial file with it.
-fn cleanup_if_removed(stop: &AtomicU8, part: &std::path::Path) {
+fn cleanup_if_removed(stop: &AtomicU8, part: &Path) {
     if stop.load(Ordering::Relaxed) == REMOVE_DELETE {
         let _ = fs::remove_file(part);
     }

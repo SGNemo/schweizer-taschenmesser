@@ -101,11 +101,12 @@ describe('ToDos views', () => {
     ] as const)
       await taskRepo.create({ ...base, title, dueDate });
     const { container } = draw('/todos');
-    await screen.findAllByText('Alt eins');
-    expect(container.querySelector('[data-group="overdue"]')).toBeNull();
-    expect(container.querySelector('[data-group="today"]')).toHaveTextContent(
-      'war am 20. Okt. fällig',
+    await waitFor(() =>
+      expect(container.querySelector('[data-group="today"]')).toHaveTextContent(
+        'war am 20. Okt. fällig',
+      ),
     );
+    expect(container.querySelector('[data-group="overdue"]')).toBeNull();
     await userEvent.click(screen.getByRole('button', { name: 'Weitere Optionen' }));
     await userEvent.click(await screen.findByRole('menuitem', { name: 'Neu planen' }));
     await waitFor(async () => {
@@ -154,7 +155,7 @@ describe('ToDos board wording (U48)', () => {
     const card = (await screen.findAllByText('Recherche'))
       .map((el) => el.closest('li'))
       .find((li) => li !== null)!;
-    expect(card).toHaveTextContent('war am So., 1. Nov. fällig');
+    expect(card).toHaveTextContent('war am So. fällig');
     expect(within(card).getByRole('button', { name: 'Auf morgen' })).toBeVisible();
   });
 

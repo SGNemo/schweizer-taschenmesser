@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { db } from '@/core/db/db';
 import type { Stored } from '@/core/db/types';
 import { enableModule } from '@/core/modules/activation';
@@ -88,8 +88,9 @@ describe('"In den Plan" in the menu', () => {
   it('taking it out keeps the Merkzettel', async () => {
     const item = (await create({ title: 'Dune', inPlan: true })) as Stored<BookmarkItem>;
     bookmarkMenu(item, { edit: () => {}, plan: true }).find((m) => m.id === 'unplan')!.onSelect!();
-    await new Promise((r) => setTimeout(r, 50));
-    expect(await itemRepo.get(item.id)).toMatchObject({ title: 'Dune', inPlan: false });
+    await vi.waitFor(async () =>
+      expect(await itemRepo.get(item.id)).toMatchObject({ title: 'Dune', inPlan: false }),
+    );
   });
 });
 

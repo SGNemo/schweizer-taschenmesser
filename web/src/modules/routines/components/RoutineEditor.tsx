@@ -22,6 +22,8 @@ import {
   TextArea,
   TextField,
   TimeField,
+  Chip,
+  Chips,
 } from '@/ui';
 import {
   editPatch,
@@ -217,29 +219,23 @@ function Fields({
       {existing ? null : (
         <fieldset className={styles.fieldset}>
           <legend className={styles.legend}>{tRoutines.starts.label}</legend>
-          <div className={styles.chips}>
+          <Chips>
             {ROUTINE_START_IDS.map((id) => (
-              <button
+              <Chip
                 key={id}
-                type="button"
-                className={styles.chip}
-                aria-pressed={chosen === id}
+                label={tRoutines.starts[id].label}
+                icon={chosen === id ? <Icon name="check" size={16} /> : undefined}
+                selected={chosen === id}
                 onClick={() => choose(id)}
-              >
-                {chosen === id ? <Icon name="check" size={16} /> : null}
-                {tRoutines.starts[id].label}
-              </button>
+              />
             ))}
-            <button
-              type="button"
-              className={styles.chip}
-              aria-pressed={chosen === undefined}
+            <Chip
+              label={tRoutines.starts.blank}
+              icon={chosen === undefined ? <Icon name="check" size={16} /> : undefined}
+              selected={chosen === undefined}
               onClick={() => choose(undefined)}
-            >
-              {chosen === undefined ? <Icon name="check" size={16} /> : null}
-              {tRoutines.starts.blank}
-            </button>
-          </div>
+            />
+          </Chips>
         </fieldset>
       )}
       <TextField
@@ -282,24 +278,20 @@ function Fields({
       {rhythm === 'weekdays' ? (
         <fieldset className={styles.fieldset}>
           <legend className={styles.legend}>{tRoutines.fields.days}</legend>
-          <div className={styles.chips}>
+          <Chips>
             {[1, 2, 3, 4, 5, 6, 7].map((wd) => (
-              <button
+              <Chip
                 key={wd}
-                type="button"
-                className={styles.chip}
-                aria-pressed={days.includes(wd)}
+                label={weekdayShort(wd)}
+                icon={days.includes(wd) ? <Icon name="check" size={16} /> : undefined}
+                selected={days.includes(wd)}
                 // The last day stays chosen (a routine without a day would never come round); it stays in the
                 // tab order and says why it does not change.
-                aria-disabled={last === wd || undefined}
-                aria-describedby={last === wd ? lastDayHintId : undefined}
-                onClick={() => (last === wd ? undefined : toggleDay(wd))}
-              >
-                {days.includes(wd) ? <Icon name="check" size={16} /> : null}
-                {weekdayShort(wd)}
-              </button>
+                lockedBy={last === wd ? lastDayHintId : undefined}
+                onClick={() => toggleDay(wd)}
+              />
             ))}
-          </div>
+          </Chips>
           {last !== undefined ? (
             <span id={lastDayHintId} className={styles.hint}>
               {tRoutines.fields.lastDay}

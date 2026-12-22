@@ -25,6 +25,7 @@ import { RoundStage } from '../../components/RoundStage';
 import { isDayBound } from '../../days';
 import { StepStage } from '../../components/StepStage';
 import type { PlannableEntry } from '@/core/modules/contributions';
+import { useHasText } from './fieldLine';
 import type { BoardBlocker, BoardDay, BoardRow } from '../../board';
 import { type RowExpand, ThingRow } from '../../components/ThingRow';
 import { compartmentId, RowCompartment, useOpenRow } from '../../components/RowCompartment';
@@ -50,10 +51,10 @@ export function useBoardRows(c: BoardEntry) {
     canDone,
     canMove,
     data,
-    dayChosen,
-    dayPicking,
+    dayPick,
     dropSteps,
     foldedIn,
+    line,
     holdFocusRef,
     nameOf,
     navigate,
@@ -70,7 +71,6 @@ export function useBoardRows(c: BoardEntry) {
     setAskUnit,
     setCapturing,
     setChoice,
-    setDayChosen,
     setLead,
     setRoundOpen,
     setStatus,
@@ -78,7 +78,6 @@ export function useBoardRows(c: BoardEntry) {
     shownDay,
     stepFresh,
     stepUnit,
-    text,
     titles,
     topicItems,
     why,
@@ -389,7 +388,8 @@ export function useBoardRows(c: BoardEntry) {
         }
       : undefined;
   // With text in the page's field „Eintragen“ is the one filled button (QA 7 P6); the phone's field is in a sheet.
-  const typing = !phone && !!text.trim();
+  const hasText = useHasText(line);
+  const typing = hasText && !phone;
   const roomStart =
     roomNext?.entry &&
     shownDay?.isToday &&
@@ -496,16 +496,10 @@ export function useBoardRows(c: BoardEntry) {
         draggable={!row.fixed && mover(row, menu)}
         expand={expandOf(row.unitId, row.entry)}
         select={
-          dayPicking === day.date && canMove(row) && !bound && !row.restFrom
+          dayPick.date === day.date && canMove(row) && !bound && !row.restFrom
             ? {
-                selected: dayChosen.has(row.unitId),
-                onChange: (on) =>
-                  setDayChosen((cur) => {
-                    const next = new Set(cur);
-                    if (on) next.add(row.unitId);
-                    else next.delete(row.unitId);
-                    return next;
-                  }),
+                selected: dayPick.chosen.has(row.unitId),
+                onChange: (on) => dayPick.toggle(row.unitId, on),
               }
             : undefined
         }

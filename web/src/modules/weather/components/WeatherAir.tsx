@@ -1,4 +1,5 @@
 import { formatNumber } from '@/core/i18n/format';
+import { SectionTitle } from '@/ui';
 import {
   aqiBand,
   levelRank,
@@ -70,9 +71,9 @@ export function WeatherAir({
   return (
     <section className={styles.air} data-testid="weather-air" aria-labelledby="weather-air-title">
       <div className={styles.head}>
-        <h3 id="weather-air-title" className={styles.title}>
+        <SectionTitle as="h3" id="weather-air-title">
           {tx.airTitle}
-        </h3>
+        </SectionTitle>
         {rating ? <RatingChip rating={rating} /> : null}
       </div>
       {day === null && air ? (

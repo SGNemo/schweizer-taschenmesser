@@ -1,16 +1,16 @@
 import { useMemo, useState, type CSSProperties } from 'react';
 import type { Stored } from '@/core/db/types';
-import { dateTimeFormat, formatMinutes } from '@/core/i18n/format';
+import { dateTimeFormat } from '@/core/i18n/format';
 import { formatMoney } from '@/core/money';
 import { getPlatform } from '@/core/platform';
 import { useWeekStart } from '@/core/settings/core';
 import { addDaysStr, today } from '@/core/time/dates';
 import { now } from '@/core/time/now';
 import { useUiStore } from '@/stores/ui';
-import { Button, Icon, Progress, categoryColor } from '@/ui';
+import { Button, Icon, IconButton, Progress, Segmented, categoryColor, SectionTitle } from '@/ui';
 import { rangeOf, report, sessionMinutes, shiftPeriod, toCsv, type Period } from '../logic';
 import type { Client, Job, Session } from '../schema';
-import { duration } from './format';
+import { duration, durationWords } from './format';
 import styles from '../timetrack.module.css';
 import { tTimetrack } from '@/strings.timetrack';
 
@@ -75,9 +75,9 @@ export function WeekBars({
   return (
     <section className={styles.week} aria-labelledby="timetrack-week" data-testid="week-bars">
       <div className={styles.weekHead}>
-        <h2 id="timetrack-week" className={styles.section}>
+        <SectionTitle id="timetrack-week" className={styles.section}>
           {tTimetrack.week.title}
-        </h2>
+        </SectionTitle>
         <span className={styles.weekTotal}>{duration(total)}</span>
       </div>
       <ol className={styles.weekDays} data-tidy={tidy ? 'true' : undefined}>
@@ -106,12 +106,12 @@ export function WeekBars({
               {short.format(at(d.date))}
             </span>
             <span className={styles.weekValue} aria-hidden="true">
-              {d.minutes > 0 ? formatMinutes(d.minutes, { compact: true }) : '–'}
+              {d.minutes > 0 ? duration(d.minutes) : '–'}
             </span>
             <span className="sr-only">
               {tTimetrack.week.dayLabel(
                 long.format(at(d.date)),
-                d.minutes > 0 ? duration(d.minutes) : tTimetrack.week.nothing,
+                d.minutes > 0 ? durationWords(d.minutes) : tTimetrack.week.nothing,
               )}
             </span>
           </li>
@@ -174,8 +174,8 @@ export function Report({
   }
 
   const list = (title: string, lines: typeof r.byJob) => (
-    <>
-      <h2 className={styles.section}>{title}</h2>
+    <section className={styles.reportCard}>
+      <SectionTitle className={styles.section}>{title}</SectionTitle>
       <ul className={styles.bars}>
         {lines.map((l) => (
           <li key={l.key}>
@@ -190,49 +190,43 @@ export function Report({
           </li>
         ))}
       </ul>
-    </>
+    </section>
   );
 
   return (
     <div data-testid="report">
-      <div className={styles.periodBar} role="group" aria-label={tTimetrack.report.period}>
-        {(['week', 'month'] as const).map((p) => (
-          <button
-            key={p}
-            type="button"
-            className={styles.chip}
-            aria-pressed={period === p}
-            onClick={() => setPeriod(p)}
-          >
-            {tTimetrack.report[p]}
-          </button>
-        ))}
+      <div className={styles.periodBar}>
+        <Segmented<Period>
+          label={tTimetrack.report.period}
+          value={period}
+          options={(['week', 'month'] as const).map((p) => ({
+            value: p,
+            label: tTimetrack.report[p],
+          }))}
+          onChange={setPeriod}
+        />
         {/* One group that never breaks: the arrow after the range must not land on a line of its own. */}
         <span className={styles.rangeStep}>
-          <Button
-            variant="secondary"
-            size="sm"
-            aria-label={tTimetrack.report.prev}
+          <IconButton
+            label={tTimetrack.report.prev}
             onClick={() => setAnchor((a) => shiftPeriod(period, a, -1))}
           >
-            <Icon name="chevronLeft" size={18} />
-          </Button>
+            <Icon name="chevronLeft" size={20} />
+          </IconButton>
           <span>{range}</span>
-          <Button
-            variant="secondary"
-            size="sm"
-            aria-label={tTimetrack.report.next}
+          <IconButton
+            label={tTimetrack.report.next}
             onClick={() => setAnchor((a) => shiftPeriod(period, a, 1))}
           >
-            <Icon name="chevronRight" size={18} />
-          </Button>
+            <Icon name="chevronRight" size={20} />
+          </IconButton>
         </span>
       </div>
       {r.minutes === 0 ? (
         <p>{tTimetrack.report.none}</p>
       ) : (
         <>
-          <ul className={styles.totals}>
+          <ul className={`${styles.totals} ${styles.reportCard}`}>
             <li>
               <span className={styles.meta}>{tTimetrack.report.total}</span>
               <strong data-testid="report-total">{duration(r.minutes)}</strong>
@@ -248,10 +242,12 @@ export function Report({
               </li>
             ) : null}
           </ul>
-          {list(tTimetrack.report.byJob, r.byJob)}
-          {r.byClient.length > 1 || r.byClient[0]?.key
-            ? list(tTimetrack.report.byClient, r.byClient)
-            : null}
+          <div className={styles.reportGrid}>
+            {list(tTimetrack.report.byJob, r.byJob)}
+            {r.byClient.length > 1 || r.byClient[0]?.key
+              ? list(tTimetrack.report.byClient, r.byClient)
+              : null}
+          </div>
           {hasRates ? <p className={styles.meta}>{tTimetrack.report.roundNote}</p> : null}
           <Button variant="secondary" onClick={() => void exportCsv()}>
             <Icon name="download" size={18} />

@@ -24,6 +24,7 @@ import {
   TextField,
   useSplitView,
   type MetaChip,
+  SectionTitle,
 } from '@/ui';
 import { formatBytes, formatNumber } from '@/core/i18n/format';
 import { HeroFigure, HeroSlot } from '@/ui/identity';
@@ -241,7 +242,7 @@ export default function DownloadsPage() {
           />
         </HeroSlot>
       ) : null}
-      <PageHeader title={t.downloads.meta.name}>
+      <PageHeader title={t.downloads.meta.name} besideContent={any}>
         {/* L1: the Eingang has no typing on top – a pasted address and the target folder wait in the head's ⋯. */}
         <StartDataMenu
           moduleId="downloads"
@@ -295,9 +296,7 @@ export default function DownloadsPage() {
 
         {coming.length > 0 ? (
           <section className={styles.section} aria-labelledby="downloads-coming">
-            <h2 id="downloads-coming" className={styles.sectionTitle}>
-              {tDownloads.sections.coming}
-            </h2>
+            <SectionTitle id="downloads-coming">{tDownloads.sections.coming}</SectionTitle>
             <ul className={tileStyles.grid} data-testid="downloads-coming">
               {coming.map(tile)}
             </ul>
@@ -306,9 +305,7 @@ export default function DownloadsPage() {
 
         {missed.length > 0 ? (
           <section className={styles.section} aria-labelledby="downloads-missed">
-            <h2 id="downloads-missed" className={styles.sectionTitle}>
-              {tDownloads.sections.missed}
-            </h2>
+            <SectionTitle id="downloads-missed">{tDownloads.sections.missed}</SectionTitle>
             <ul className={tileStyles.grid} data-testid="downloads-missed">
               {missed.map(tile)}
             </ul>
@@ -317,9 +314,7 @@ export default function DownloadsPage() {
 
         {arrived.length > 0 ? (
           <section className={styles.section} aria-labelledby="downloads-arrived">
-            <h2 id="downloads-arrived" className={styles.sectionTitle}>
-              {tDownloads.sections.arrived}
-            </h2>
+            <SectionTitle id="downloads-arrived">{tDownloads.sections.arrived}</SectionTitle>
             <ul className={tileStyles.grid} data-testid="downloads-arrived">
               {arrived.map(tile)}
             </ul>

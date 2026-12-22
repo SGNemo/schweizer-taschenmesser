@@ -3,7 +3,7 @@ import type { Stored } from '@/core/db/types';
 import type { Turn } from '@/core/ai/local/prompts/chat';
 import { EFFORTS } from '@/core/ai/providers/types';
 import { numberFormat } from '@/core/i18n/format';
-import { formatDay } from '@/core/time/dates';
+import { formatDay, toDateString } from '@/core/time/dates';
 import type { ChatEngine, InputChars, Message, Thread } from './schema';
 import { tChat } from '@/strings.chat';
 
@@ -185,7 +185,7 @@ export function exportMarkdown(
 ): string {
   const sorted = [...messages].sort(byTime);
   const parts = sorted.map((m) => {
-    const day = formatDay(new Date(m.createdAt).toISOString().slice(0, 10), 'dd.MM.yyyy');
+    const day = formatDay(toDateString(new Date(m.createdAt)), 'dd.MM.yyyy');
     const thought =
       withThinking && m.thinking
         ? `> **${names.thinking ?? 'Nachdenken'}**\n>\n${m.thinking

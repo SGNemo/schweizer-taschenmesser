@@ -31,6 +31,7 @@ import {
   showStorageNotice,
 } from '@/core/db/storageAlerts';
 import { StorageNotice } from '@/layout/StorageNotice';
+import { watchBackFirst } from '@/core/shell/backStack';
 import { installFileDropGuard } from '@/core/shell/fileDropGuard';
 import { App } from './App';
 import './ui/global.css';
@@ -39,6 +40,7 @@ import { preloadSettingFields } from '@/core/settings/loadFields';
 
 installErrorLog();
 installFileDropGuard();
+watchBackFirst();
 // Another window upgraded the database, an upgrade waits for other windows, or the disk is full: a notice that
 // stays until it is handled (in a root of its own, so it also shows while the start waits for the database).
 installStorageAlerts({ database: db, target: window, notify: showStorageNotice });

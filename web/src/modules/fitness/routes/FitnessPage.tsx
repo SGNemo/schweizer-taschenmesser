@@ -26,6 +26,7 @@ import {
   Tabs,
   useAdvancedMenuItem,
   useOpenParam,
+  SectionTitle,
 } from '@/ui';
 import { HeroFigure, HeroSlot, SignatureMark } from '@/ui/identity';
 import { GoalDialog } from '../components/GoalDialog';
@@ -387,9 +388,9 @@ export default function FitnessPage() {
     <>
       <PageHeader
         title={t.fitness.meta.name}
-        // „Woche“ and „Übungen“ start with a short row at the left (the week switch, the search): the phone's "⋯" menu
-        // lies beside it. „Training“ and „Essen“ start with their full-width stage (F2), so the menu keeps its own row.
-        besideContent={view === 'week' || view === 'exercises'}
+        // „Training“ and „Essen“ start with their full-width stage (F2): the phone's "⋯" menu lies beside the tabs, in
+        // every view at the same place.
+        besideViews
         views={
           // The tabs depend on the preferences („Essen“ only with calorie tracking), so they wait for them.
           prefs && view ? (
@@ -491,7 +492,7 @@ export default function FitnessPage() {
           {showStage ? (
             <div className={stage.stage} data-next={nextUp ? '' : undefined}>
               <section className={stage.week} aria-labelledby="fitness-stage-head">
-                <h2 id="fitness-stage-head" className={stage.stageHead}>
+                <SectionTitle id="fitness-stage-head" className={stage.stageHead}>
                   {tFitness.stage.label}
                   <span className={stage.stageSum}>
                     {tFitness.week.range(
@@ -499,7 +500,7 @@ export default function FitnessPage() {
                       formatDay(thisWeek.to, 'd. MMM'),
                     )}
                   </span>
-                </h2>
+                </SectionTitle>
                 <WeekPlates
                   days={strip}
                   day={day}
@@ -552,7 +553,7 @@ export default function FitnessPage() {
               data-testid="fitness-day"
             >
               <div className={stage.dayBar}>
-                <h2>{formatDay(picked, 'EEEE, d. MMM')}</h2>
+                <SectionTitle>{formatDay(picked, 'EEEE, d. MMM')}</SectionTitle>
                 <Button size="sm" variant="ghost" onClick={() => setChosen(undefined)}>
                   {tFitness.stage.showAll}
                 </Button>

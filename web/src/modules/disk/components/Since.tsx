@@ -1,6 +1,6 @@
 import { useId } from 'react';
 import { formatNumber } from '@/core/i18n/format';
-import { Icon, ListSurface } from '@/ui';
+import { Icon, ListSurface, SectionTitle } from '@/ui';
 import type { SinceRow } from '../logic/optimize';
 import { useFold } from '../optimizeFolds';
 import styles from './OptimizeTab.module.css';
@@ -23,9 +23,7 @@ export function Since({ rows }: { rows: SinceRow[] }) {
     <section className={styles.section} aria-labelledby={title}>
       <div className={styles.head}>
         <div className={styles.headText}>
-          <h2 id={title} className={styles.title}>
-            {s.title}
-          </h2>
+          <SectionTitle id={title}>{s.title}</SectionTitle>
         </div>
         <div className={styles.meta}>
           <span>{s.note}</span>

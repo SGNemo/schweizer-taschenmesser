@@ -26,6 +26,7 @@ import {
   Tabs,
   useAdvancedMenuItem,
   useOpenParam,
+  SectionTitle,
 } from '@/ui';
 import { usePageWidthAtLeast } from '@/ui/pageWidth';
 import { ItemEditor, type ItemTarget } from '../components/ItemEditor';
@@ -215,7 +216,7 @@ export default function PantryPage() {
             aria-label={tPantry.places[place]}
             className={styles.section}
           >
-            <h2 className={lamp.placeHead}>{tPantry.places[place]}</h2>
+            <SectionTitle className={lamp.placeHead}>{tPantry.places[place]}</SectionTitle>
             <ItemList label={tPantry.places[place]} layout="grid">
               {group.map((i) => {
                 const state = expiryState(i, day, soonDays);

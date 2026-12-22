@@ -275,7 +275,7 @@ export default function BudgetsPage() {
                   label={tBudgets.prevMonth}
                   onClick={() => setMonth(addMonthsToMonth(month, -1))}
                 >
-                  <span aria-hidden="true">‹</span>
+                  <Icon name="chevronLeft" size={20} />
                 </IconButton>
                 <strong className={styles.monthLabel} aria-live="polite">
                   {formatMonth(month)}
@@ -284,7 +284,7 @@ export default function BudgetsPage() {
                   label={tBudgets.nextMonth}
                   onClick={() => setMonth(addMonthsToMonth(month, 1))}
                 >
-                  <span aria-hidden="true">›</span>
+                  <Icon name="chevronRight" size={20} />
                 </IconButton>
                 {/* "Ab Zahltag": which days the budget month holds (25 Nov – 24 Dec is "Dezember"). */}
                 {data && data.payday !== null && data.month === month ? (

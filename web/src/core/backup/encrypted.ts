@@ -9,11 +9,12 @@
  * additionally proves that nobody modified the content.
  */
 import { z } from 'zod';
-import { now } from '@/core/time/now';
+import { now, toDateString } from '@/core/time/now';
 import {
   CryptoError,
   decryptWithPassword,
   encryptWithPassword,
+  passwordBlobSchema,
   type PasswordBlob,
 } from '@/core/crypto';
 import {
@@ -35,18 +36,7 @@ const fileSchema = z.object({
   version: z.number().int().min(1),
   createdAt: z.string(),
   checksum: z.string().regex(/^[0-9a-f]{64}$/),
-  blob: z.object({
-    format: z.string(),
-    v: z.literal(1),
-    kdf: z.object({
-      alg: z.literal('argon2id'),
-      m: z.number(),
-      t: z.number(),
-      p: z.number(),
-      salt: z.string(),
-    }),
-    data: z.string().min(1),
-  }),
+  blob: passwordBlobSchema,
 });
 
 export interface EncryptedBackupFile {
@@ -144,7 +134,7 @@ export async function encryptBackup(
 export const serializeEncryptedBackup = (file: EncryptedBackupFile): string => JSON.stringify(file);
 
 export function encryptedBackupFileName(date: Date = new Date(now())): string {
-  return `nemo-backup-${date.toISOString().slice(0, 10)}.enc.json`;
+  return `nemo-backup-${toDateString(date)}.enc.json`;
 }
 
 /** Cheap sniffing so the UI knows whether to ask for a passphrase. */

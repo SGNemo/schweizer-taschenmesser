@@ -1,6 +1,6 @@
 import type { CSSProperties, MouseEvent } from 'react';
 import type { Stored } from '@/core/db/types';
-import { toEpoch } from '@/core/time/dates';
+import { toDateString, toEpoch } from '@/core/time/dates';
 import { now } from '@/core/time/now';
 import { useUiStore } from '@/stores/ui';
 import { Button, Icon, categoryColor } from '@/ui';
@@ -60,14 +60,16 @@ export interface DayLayout {
  * midnight), the hours the bar spans (08–18 at least) and the gaps before "now" a click may fill. Pure.
  */
 export function dayLayout(sessions: readonly DaySession[], day: string, nowMs: number): DayLayout {
-  const midnight = toEpoch(day, '00:00');
-  const toMin = (ms: number) =>
-    Math.max(0, Math.min(24 * 60, Math.round((ms - midnight) / 60_000)));
+  // By the clock on the wall, not by the time since midnight: a day of the clock change has 23 or 25 hours.
+  const onClock = (ms: number): number => {
+    const d = new Date(ms);
+    const date = toDateString(d);
+    if (date !== day) return date < day ? 0 : 24 * 60;
+    return d.getHours() * 60 + d.getMinutes();
+  };
+  const toMin = (ms: number) => onClock(Math.round(ms / 60_000) * 60_000);
   // "Now" rounds down, so a gap (and the entry it adds) never ends in the future.
-  const nowMin =
-    nowMs >= midnight && nowMs < midnight + 86_400_000
-      ? Math.floor((nowMs - midnight) / 60_000)
-      : undefined;
+  const nowMin = toDateString(new Date(nowMs)) === day ? onClock(nowMs) : undefined;
   const blocks = sessions
     .filter((s) => s.date === day)
     .map((s) => ({
@@ -77,6 +79,8 @@ export function dayLayout(sessions: readonly DaySession[], day: string, nowMs: n
       running: !s.endTime,
       ...(s.jobId ? { jobId: s.jobId } : {}),
     }))
+    // The hour the clock repeats in autumn could end a block before its start.
+    .map((b) => ({ ...b, end: Math.max(b.start, b.end) }))
     .sort((a, b) => a.start - b.start);
   const first = Math.min(DAY_FROM * 60, ...blocks.map((b) => b.start));
   const last = Math.max(DAY_TO * 60, ...blocks.map((b) => b.end), (nowMin ?? 0) + 30);

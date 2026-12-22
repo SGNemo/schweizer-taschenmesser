@@ -95,6 +95,8 @@ export const de = {
     /** The thing a page's action adds, where the module has no such noun yet (the text under the plus). */
     plusThings: {
       list: 'Liste',
+      article: 'Artikel',
+      entry: 'Eintrag',
       budget: 'Limit',
       link: 'Lesezeichen',
       chat: 'Chat',
@@ -484,7 +486,7 @@ export const de = {
       other: 'Sonstiges',
     },
     moduleGroups: {
-      fields: 'Felder',
+      fields: 'Einstellungen',
       more: (n: number) => `+ ${n}`,
     },
     maturity: {
@@ -515,7 +517,7 @@ export const de = {
     cat: {
       allgemein: {
         title: 'Allgemein',
-        description: 'Name, Wochenstart, Sprache und Formate',
+        description: 'Sprache, Formate, Profile und Tastenkürzel',
         keywords: ['Sprache', 'Währung', 'Zeitzone', 'Datum', 'Name'],
       },
       darstellung: {
@@ -545,27 +547,27 @@ export const de = {
       },
       sync: {
         title: 'Sync & Backup',
-        description: 'Server, Geräte, Backups, Export und Import',
+        description: 'Server, Backups, Papierkorb und Speicher',
         keywords: ['Synchronisation', 'Sicherung', 'Server', 'Verschlüsselung'],
       },
       ki: {
         title: 'KI',
-        description: 'Anbieter, Reihenfolge, Limits und Statistik',
+        description: 'Anbieter, lokales Modell, Eintragen, Verbrauch',
         keywords: ['Assistent', 'Claude', 'OpenAI', 'Ollama', 'API-Schlüssel', 'Modell'],
       },
       verbindungen: {
         title: 'Verbindungen',
-        description: 'Google, Kalender-Abos und lokale Schnittstelle',
+        description: 'Google, Kalender-Abos, Wetter und Netzwerk',
         keywords: ['Connector', 'Kalender', 'Google', 'ICS', 'API', 'MCP'],
       },
       schnellerfassung: {
         title: 'Schnellerfassung',
-        description: 'Tastenkürzel, Tray und Autostart',
+        description: 'Wohin ein kurzer Satz geht, Tasten und Sprache',
         keywords: ['Hotkey', 'Tastenkürzel', 'Tray', 'Autostart'],
       },
       updates: {
         title: 'Updates',
-        description: 'Kanal und automatische Prüfung',
+        description: 'Kanal, automatische Prüfung und Änderungen',
         keywords: ['Aktualisierung', 'Beta', 'Version'],
       },
       entwickler: {
@@ -722,7 +724,7 @@ export const de = {
       ai: {
         title: 'Soll eine KI helfen?',
         description:
-          'Die KI sieht nie deine Daten. Du kannst das jederzeit in den Einstellungen ändern.',
+          'Deine Einträge sieht eine KI nur, wenn du sie im KI-Chat freigibst. Du kannst das jederzeit in den Einstellungen ändern.',
       },
     },
     steps: {
@@ -825,7 +827,7 @@ export const de = {
       ai: {
         title: 'KI-Anbieter',
         description:
-          'Optional. Ohne Anbieter bleibt die lokale Suche voll nutzbar. Es gehen nur deine Frage und ein kurzes Schema an die KI, nie deine Daten.',
+          'Optional. Ohne Anbieter bleibt die lokale Suche voll nutzbar. Es gehen nur deine Frage und ein kurzes Schema an die KI; Einträge nur, wenn du sie im KI-Chat freigibst.',
         localModelHint:
           'Eingebautes lokales Modell: Die App bringt ein eigenes KI-Modell mit, das nur auf diesem Gerät läuft, offline und kostenlos. Du lädst es einmal unter Einstellungen → Lokales Modell herunter. Ein KI-Anbieter ist dafür nicht nötig.',
         existing: 'Bereits eingerichtet',
@@ -1302,7 +1304,9 @@ export const de = {
   },
   errors: {
     notFound: 'Seite nicht gefunden',
-    moduleDisabled: 'Dieses Modul ist nicht aktiv.',
+    notFoundHint: 'Die Adresse stimmt nicht, oder die Seite gibt es nicht mehr.',
+    notFoundHome: 'Zur Übersicht',
+    moduleDisabled: (name: string) => `„${name}“ ist ausgeschaltet.`,
     generic: 'Etwas ist schiefgelaufen.',
   },
   form: {
@@ -3107,7 +3111,7 @@ export const de = {
       intro:
         'Fragen wie „Was steht morgen an?“ beantwortet die App lokal und ohne Kosten. Nur für schwierigere Fragen kann sie KI-Anbieter fragen – der Reihe nach, bis einer antwortet.',
       privacy:
-        'Datenschutz: An die Anbieter gehen nur deine Frage, das heutige Datum und die kurze Beschreibung der aktiven Module – niemals deine Daten (und nie der Passwort-Tresor). Die Antwort wird lokal berechnet.',
+        'Datenschutz: Beim Fragen und Eintragen gehen nur dein Satz, das heutige Datum und die kurze Beschreibung der aktiven Module an den Anbieter, nie deine Einträge. Im KI-Chat geht der Chat-Text mit, Daten aus der App nur nach Vorschau und deiner Freigabe. Der Passwort-Tresor bleibt immer außen vor.',
       providers: 'Anbieter (Reihenfolge = Priorität)',
       addProvider: 'Anbieter hinzufügen',
       addPlaceholder: 'Anbieter wählen …',

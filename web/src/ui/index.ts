@@ -59,6 +59,7 @@ export {
   Toolbar,
   patternStyles,
 } from './Patterns';
+export { SectionTitle } from './SectionTitle';
 export { SelectionBar } from './SelectionBar';
 // `SortableList`/`moveId` (drag and drop, @dnd-kit) are imported from '@/ui/SortableList' so the barrel keeps it out of the start.
 export { RowMenu, type RowMenuItem } from './RowMenu';

@@ -1,12 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-  devBuildNumber,
-  entryText,
-  groupForDisplay,
-  newToken,
-  selectChangelog,
-  stripBuild,
-} from './select';
+import { devBuildNumber, entryText, newToken, selectChangelog, stripBuild } from './select';
 import { isUnread } from './seen';
 import type { ChangelogData, ChangelogEntry } from './types';
 
@@ -70,22 +63,6 @@ describe('selectChangelog', () => {
 });
 
 describe('display', () => {
-  it('shows highlights first, groups the rest by area label', () => {
-    const version = {
-      version: '2.0.0',
-      date: '',
-      entries: [
-        entry({ area: 'calendar', en: 'b' }),
-        entry({ area: 'ai', highlight: true, en: 'hl' }),
-        entry({ area: 'ai', breaking: false, en: 'a1' }),
-        entry({ area: 'ai', breaking: true, en: 'a2' }),
-      ],
-    };
-    const { highlights, groups } = groupForDisplay(version, data, 'en');
-    expect(highlights.map((e) => e.en)).toEqual(['hl']);
-    expect(groups.map((g) => g.label)).toEqual(['AI', 'Calendar']);
-    expect(groups[0]!.entries.map((e) => e.en)).toEqual(['a2', 'a1']);
-  });
   it('German in German, every other language falls back to English', () => {
     const e = entry({ de: 'Deutsch', en: 'English' });
     expect(entryText(e, 'de')).toBe('Deutsch');

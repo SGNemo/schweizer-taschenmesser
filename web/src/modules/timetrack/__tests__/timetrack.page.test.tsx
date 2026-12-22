@@ -157,7 +157,7 @@ describe('Time tracking page', () => {
       breakMin: 0,
     });
     draw('/timetrack?view=report');
-    expect(await screen.findByTestId('report-total')).toHaveTextContent('2 Std 15 Min');
+    expect(await screen.findByTestId('report-total')).toHaveTextContent('2 h 15');
     expect(screen.getByTestId('report-amount')).toHaveTextContent('135,00');
   });
 

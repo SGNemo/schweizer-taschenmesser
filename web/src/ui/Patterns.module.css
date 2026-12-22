@@ -24,6 +24,12 @@
 .header[data-in-head='true'][data-beside-content='true'] .headerEnd > * {
   pointer-events: auto;
 }
+/* `besideViews`: the menu at the end of the head's tabs row; it opens over the page, so nothing here clips. */
+.besideViews {
+  flex: none;
+  align-self: center;
+  margin-left: auto;
+}
 /* Nothing left (the page's only action was the one the plus took over): no empty row. */
 .header[data-in-head='true']:not(:has(button, a, input, select, label)) {
   display: none;
@@ -424,6 +430,24 @@
     opacity: 1;
   }
 }
+/* `endAtEdge`: the amount uses the room of the hidden "⋯" (one icon button and the row's gap) and gives it back when
+   the button shows. Transform only: nothing in the row is laid out anew. */
+@media (hover: hover) {
+  .endAtEdge:has(+ .actions) {
+    transform: translateX(calc(2.5rem + var(--space-3)));
+    transition: transform var(--dur-fast);
+  }
+  .item:hover > .row > .endAtEdge,
+  .item:focus-within > .row > .endAtEdge,
+  .endAtEdge:has(+ .actionsOpen) {
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .endAtEdge {
+    transition: none;
+  }
+}
 /* `controls="always"`: the actions stay in sight at rest. */
 .actionsAlways {
   opacity: 1;
@@ -463,6 +487,7 @@
   position: relative;
   display: inline-flex;
   align-items: center;
+  gap: var(--space-1);
   min-height: 2rem;
   padding: 0 var(--space-3);
   border: 0;
@@ -474,6 +499,9 @@
 }
 button.chip {
   cursor: pointer;
+}
+button.chip[aria-disabled='true'] {
+  cursor: default;
 }
 /* 32 px to look at, 44 px to hit (--touch; the strip of ui/Button.module.css, the one source of the formula). */
 button.chip::after {

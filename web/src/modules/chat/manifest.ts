@@ -25,6 +25,7 @@ const manifest: ModuleManifest = {
     widget: 'notiz',
     head: 'standard',
     signature: 'bubble',
+    tabs: true,
   },
   version: 9,
   dataApi: false,

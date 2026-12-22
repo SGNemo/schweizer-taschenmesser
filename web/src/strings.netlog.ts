@@ -7,7 +7,9 @@ export const tNet = defineBundle(
   {
     title: 'Was ging wohin?',
     description:
-      'Was die App selbst seit dem Start ins Netz geschickt hat: Zeit, Ziel, Anlass und Größe, nie Inhalte. Die Liste bleibt auf diesem Gerät. Nicht darin: was die Windows- oder Android-App direkt lädt (Seiten im Browser-Modul, Downloads und Torrents, Abgleich im Heimnetz, Push-Anmeldung des Browsers) und in der Web-Version das Nachladen der App und ihrer Updates von ihrer eigenen Adresse.',
+      'Was die App selbst seit dem Start ins Netz geschickt hat, nie Inhalte. Die Liste bleibt auf diesem Gerät.',
+    descriptionMore:
+      'Du siehst Zeit, Ziel, Anlass und Größe. Nicht darin: was die Windows- oder Android-App direkt lädt (Seiten im Browser-Modul, Downloads und Torrents, Abgleich im Heimnetz, Push-Anmeldung des Browsers) und in der Web-Version das Nachladen der App und ihrer Updates von ihrer eigenen Adresse.',
     keywords: [
       'Netzwerk',
       'Verbindungsprotokoll',
@@ -51,12 +53,13 @@ export const tNet = defineBundle(
         : `gesendet ${formatBytes(out)}, empfangen ${formatBytes(inn)}`,
     block: 'Netzwerk sperren',
     blockHint:
-      'Die App selbst sendet nichts mehr, bis du es wieder erlaubst. Nicht erfasst: Seiten im Browser-Modul, Downloads und Torrents, der Abgleich im Heimnetz, die Push-Anmeldung des Browsers und in der Web-Version das Nachladen der App von ihrer eigenen Adresse; sie starten nur, wenn du sie öffnest oder einrichtest, und laufen dann auch bei gesperrtem Netz.',
+      'Die App selbst sendet nichts mehr. Browser-Modul, Downloads und Heimnetz laufen weiter.',
+    blockMore:
+      'Die Sperre gilt, bis du sie ausschaltest. Nicht erfasst: Seiten im Browser-Modul, Downloads und Torrents, der Abgleich im Heimnetz, die Push-Anmeldung des Browsers und in der Web-Version das Nachladen der App von ihrer eigenen Adresse; sie starten nur, wenn du sie öffnest oder einrichtest, und laufen dann auch bei gesperrtem Netz.',
     blockedNote:
       'Das Netzwerk ist für die App gesperrt. Synchronisierung, Update-Prüfung, Wetter und KI melden „gesperrt“; deine Daten und diese Liste funktionieren weiter. Ausnahmen stehen unter „Netzwerk sperren“.',
     keep: 'Liste auf diesem Gerät behalten',
-    keepHint:
-      'Sonst gilt sie nur bis zum Schließen der App. Die Liste wird nie synchronisiert, gesichert oder in die Diagnose übernommen.',
+    keepHint: 'Sonst nur bis zum Schließen der App. Sie wird nie synchronisiert oder gesichert.',
     clear: 'Liste leeren',
     cleared: 'Liste geleert.',
     catalogue: {
@@ -77,7 +80,9 @@ export const tNet = defineBundle(
     en: {
       title: 'What went where?',
       description:
-        'What the app itself has sent to the network since it started: time, destination, reason and size, never content. The list stays on this device. Not in it: what the Windows or Android app loads directly (pages in the browser module, downloads and torrents, home-network sync, the browser’s push sign-up) and, in the web version, loading the app and its updates from its own address.',
+        'What the app itself has sent to the network since it started, never content. The list stays on this device.',
+      descriptionMore:
+        'You see time, destination, reason and size. Not in it: what the Windows or Android app loads directly (pages in the browser module, downloads and torrents, home-network sync, the browser’s push sign-up) and, in the web version, loading the app and its updates from its own address.',
       keywords: ['network', 'connection log', 'block', 'offline', 'privacy', 'log', 'destinations'],
       summary: (n: number, hosts: number) =>
         n === 0
@@ -113,7 +118,9 @@ export const tNet = defineBundle(
           : `sent ${formatBytes(out)}, received ${formatBytes(inn)}`,
       block: 'Block network',
       blockHint:
-        'The app itself sends nothing until you allow it again. Not covered: pages in the browser module, downloads and torrents, home-network sync, the browser’s push sign-up and, in the web version, loading the app from its own address; they only start when you open or set them up, and then keep running while the network is blocked.',
+        'The app itself sends nothing. The browser module, downloads and the home network keep working.',
+      blockMore:
+        'The block stays until you switch it off. Not covered: pages in the browser module, downloads and torrents, home-network sync, the browser’s push sign-up and, in the web version, loading the app from its own address; they only start when you open or set them up, and then keep running while the network is blocked.',
       blockedNote:
         'The network is blocked for the app. Sync, update check, weather and AI report “blocked”; your data and this list keep working. Exceptions are listed under “Block network”.',
       keep: 'Keep the list on this device',

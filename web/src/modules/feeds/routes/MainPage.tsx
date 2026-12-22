@@ -22,6 +22,7 @@ import {
   PageHeader,
   TextField,
   useOpenParam,
+  SectionTitle,
 } from '@/ui';
 import { formatNumber } from '@/core/i18n/format';
 import { HeroFigure, HeroSlot, SignatureMark } from '@/ui/identity';
@@ -218,7 +219,11 @@ export default function MainPage() {
 
   return (
     <>
-      <PageHeader title={tFeeds.title}>
+      <PageHeader
+        title={tFeeds.title}
+        // Grouped, the page starts with a group heading at the left: the phone's "⋯" lies beside it.
+        besideContent={grouped && !open}
+      >
         <PageAction
           short={t.nav.plusThings.feed}
           variant={isEmpty ? 'secondary' : 'primary'}
@@ -262,9 +267,9 @@ export default function MainPage() {
       ) : null}
       {isEmpty ? (
         <section aria-labelledby="feeds-suggestions" data-testid="feeds-suggestions">
-          <h2 id="feeds-suggestions" className={styles.subhead}>
+          <SectionTitle id="feeds-suggestions" className={styles.subhead}>
             {tFeeds.suggestions}
-          </h2>
+          </SectionTitle>
           <ItemList>
             {suggestions(lang, subscribed).map((entry) => (
               <CatalogRow

@@ -356,7 +356,8 @@ export default function NotesPage() {
     <>
       {/* The page's one entry: the head's button on the desktop, the plus of the bottom bar on the phone; everything rare
           in the ⋯ beside it (QA 7 M8). */}
-      <PageHeader title={tNotes.title}>
+      {/* Phone: over the list the "⋯" lies beside its first row (view and search); an open page keeps its full width. */}
+      <PageHeader title={tNotes.title} besideContent={showList}>
         <PageAction
           short={t.nav.plusThings.page}
           plusName={tNotes.newPage}

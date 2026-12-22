@@ -1,32 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { dailyRate, headTotals, monthlyShare, rollUp, trendValues } from '../insights';
-
-describe('dailyRate', () => {
-  it('spreads the free amount over the days left, today included', () => {
-    // 15th to 30th = 16 days; 160,00 € → 10,00 € a day.
-    expect(dailyRate(16000, '2026-11-01', '2026-11-30', '2026-11-15')).toEqual({
-      perDay: 1000,
-      daysLeft: 16,
-    });
-  });
-  it('rounds down so the days together never exceed what is free', () => {
-    expect(dailyRate(1000, '2026-11-01', '2026-11-30', '2026-11-28')).toEqual({
-      perDay: 333,
-      daysLeft: 3,
-    });
-  });
-  it('has one day left on the last day and 0 when nothing is free', () => {
-    expect(dailyRate(500, '2026-11-01', '2026-11-30', '2026-11-30')).toEqual({
-      perDay: 500,
-      daysLeft: 1,
-    });
-    expect(dailyRate(-200, '2026-11-01', '2026-11-30', '2026-11-10')?.perDay).toBe(0);
-  });
-  it('is none outside the period', () => {
-    expect(dailyRate(1000, '2026-11-01', '2026-11-30', '2026-12-01')).toBeUndefined();
-    expect(dailyRate(1000, '2026-11-01', '2026-11-30', '2026-10-31')).toBeUndefined();
-  });
-});
+import { headTotals, monthlyShare, rollUp, trendValues } from '../insights';
 
 describe('monthlyShare', () => {
   it('counts a quarter a third and a year a twelfth', () => {

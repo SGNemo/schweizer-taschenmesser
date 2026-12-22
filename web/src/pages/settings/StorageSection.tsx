@@ -50,13 +50,17 @@ export function StorageSection() {
 
   return (
     <SettingsGroup id="storage" title={s.title} description={s.description}>
-      <SettingRow id="storage--used" label={size}>
-        {usage?.persisted === undefined ? null : (
-          <span className={settingsStyles.muted}>
-            {usage.persisted ? s.persisted : s.notPersisted}
-          </span>
-        )}
-      </SettingRow>
+      <SettingRow
+        id="storage--used"
+        label={size}
+        description={
+          usage?.persisted === undefined
+            ? undefined
+            : usage.persisted
+              ? s.persisted
+              : s.notPersisted
+        }
+      />
       <SettingRow id="storage--modules" label={s.modulesTitle} stacked>
         {counts && counts.length === 0 ? (
           <p className={settingsStyles.muted}>{s.noData}</p>

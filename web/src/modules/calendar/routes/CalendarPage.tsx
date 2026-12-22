@@ -340,7 +340,7 @@ export default function CalendarPage() {
               label={tCalendar.prev}
               onClick={() => go({ date: shiftDate(shown, date, -1) })}
             >
-              <span aria-hidden="true">‹</span>
+              <Icon name="chevronLeft" size={20} />
             </IconButton>
             {/* K2: the title is the button to „Monat wählen“; it still announces each new period. */}
             <h2 className={`${styles.title} ${styles.phoneTitle}`} aria-live="polite">
@@ -365,7 +365,7 @@ export default function CalendarPage() {
               label={tCalendar.next}
               onClick={() => go({ date: shiftDate(shown, date, 1) })}
             >
-              <span aria-hidden="true">›</span>
+              <Icon name="chevronRight" size={20} />
             </IconButton>
           </div>
           <div className={styles.phoneViews}>
@@ -389,7 +389,7 @@ export default function CalendarPage() {
               label={tCalendar.prev}
               onClick={() => go({ date: shiftDate(view, date, -1) })}
             >
-              <span aria-hidden="true">‹</span>
+              <Icon name="chevronLeft" size={20} />
             </IconButton>
             <Button variant="ghost" onClick={() => go({ date: today() })}>
               {tCalendar.today}
@@ -398,7 +398,7 @@ export default function CalendarPage() {
               label={tCalendar.next}
               onClick={() => go({ date: shiftDate(view, date, 1) })}
             >
-              <span aria-hidden="true">›</span>
+              <Icon name="chevronRight" size={20} />
             </IconButton>
           </div>
           <h2 className={styles.title} aria-live="polite">
@@ -439,6 +439,7 @@ export default function CalendarPage() {
             />
           ) : shown === 'agenda' ? (
             <AgendaView
+              loading={!items}
               items={list}
               holidays={holidays}
               onOpenItem={(i) => void openItem(i)}
@@ -483,6 +484,7 @@ export default function CalendarPage() {
                 ) : null}
               </h3>
               <DayView
+                loading={!items}
                 date={date}
                 items={dayList}
                 onOpenItem={(i) => void openItem(i)}
@@ -491,6 +493,7 @@ export default function CalendarPage() {
             </>
           ) : view === 'week' ? (
             <WeekView
+              loading={!items}
               days={eachDay(range.from, range.to)}
               items={list}
               onMoveItem={(i, slot) => void moveItem(i, slot)}
@@ -503,6 +506,7 @@ export default function CalendarPage() {
             />
           ) : (
             <DayView
+              loading={!items}
               date={date}
               items={list}
               onMoveItem={(i, slot) => void moveItem(i, slot)}

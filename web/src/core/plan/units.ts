@@ -2,12 +2,6 @@ import { DEFAULT_MIN, type PlanItem, type PlanSettings, type PlanUnit } from './
 
 export const unitId = (itemKey: string, k: number): string => `${itemKey}#${k}`;
 
-/** `<itemKey>#<k>` → its parts; the key itself may contain `#`? No: module ids and record ids never do. */
-export function splitUnitId(id: string): { itemKey: string; k: number } {
-  const i = id.lastIndexOf('#');
-  return { itemKey: id.slice(0, i), k: Number(id.slice(i + 1)) };
-}
-
 export const itemMinutes = (item: Pick<PlanItem, 'durationMin'>): number =>
   item.durationMin ?? DEFAULT_MIN;
 

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, render, screen, within } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { db } from '@/core/db/db';
@@ -430,10 +430,7 @@ describe('page Gerätestatus while it loads', () => {
       await new Promise((resolve) => setTimeout(resolve, 100));
     });
     expect(document.body.textContent).toBe('');
-    await act(async () => {
-      answer();
-      await new Promise((resolve) => setTimeout(resolve, 50));
-    });
-    expect(document.body.textContent).toContain('Noch kein Backup');
+    act(() => answer());
+    await waitFor(() => expect(document.body.textContent).toContain('Noch kein Backup'));
   });
 });

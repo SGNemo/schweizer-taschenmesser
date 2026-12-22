@@ -34,6 +34,7 @@ import {
   patternStyles,
   useFormDraft,
 } from '@/ui';
+import { toHhmm, toMinutes } from '../dragMath';
 import { moveExdates } from '../exdates';
 import {
   detachOccurrence,
@@ -45,7 +46,7 @@ import {
 import { recentSlots } from '../recentSlots';
 import { TRAVEL_OPTIONS, leaveClock } from '../leave';
 import { endsNextDay, newStartTime } from '../startTime';
-import { eventRepo } from '../repo';
+import { eventRepo, writeSkipped } from '../repo';
 import { useCalendars } from './CalendarsBar';
 import { EventTodos } from './EventTodos';
 import { relinkTo, unlinkDays, type EntityRef } from '@/core/entitylinks';
@@ -310,7 +311,7 @@ function Form({
       else if (scope === 'only') {
         const { exdates, single } = detachOccurrence(existing, laterDay, data);
         await changeWithUndo(async () => {
-          await eventRepo.update(id, { exdates });
+          await writeSkipped(existing, exdates);
           const created = await eventRepo.create(single);
           // The occurrence's ToDos (before / after, `on` = its day) follow it to the single entry.
           await relinkTo(ref(id), ref(created.id), onlyLinkDay(existing, laterDay));
@@ -328,7 +329,7 @@ function Form({
       const exdates = [...new Set([...(existing.exdates ?? []), laterDay])].sort();
       const only = onlyLinkDay(existing, laterDay);
       await deleteWithUndo(async () => {
-        await eventRepo.update(id, { exdates });
+        await writeSkipped(existing, exdates);
         // The ToDos made for this day (before / after, `on` = its day) have no appointment left.
         await unlinkDays(ref(id), (on) => only(on) !== null);
       });
@@ -408,6 +409,7 @@ function Form({
             value={endTime}
             onChange={setEndTime}
             hint={nextDay ? tCalendar.endsNextDay : undefined}
+            example={startTime ? toHhmm(toMinutes(startTime) + 60) : undefined}
           />
         )}
       </div>
@@ -645,7 +647,7 @@ function Form({
                 const skipped = [...new Set([...(existing.exdates ?? []), seriesDay])].sort();
                 const only = onlyLinkDay(existing, seriesDay);
                 await changeWithUndo(async () => {
-                  await eventRepo.update(existing.id, { exdates: skipped });
+                  await writeSkipped(existing, skipped);
                   await unlinkDays(ref(existing.id), (on) => only(on) !== null);
                 });
                 draft.clear();

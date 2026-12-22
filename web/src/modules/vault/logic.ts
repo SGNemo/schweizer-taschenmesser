@@ -271,12 +271,3 @@ export function deadlineRows<T extends VaultDocument>(
     r.state === 'expired' && daysBetween(r.date, today) > PAST_DAYS;
   return { rows: all.filter((r) => !old(r)), older: all.filter(old).length };
 }
-
-/** Number of documents per category (for the folder tabs). */
-export function countByCategory(
-  docs: readonly Pick<VaultDocument, 'category'>[],
-): Partial<Record<DocCategory, number>> {
-  const out: Partial<Record<DocCategory, number>> = {};
-  for (const d of docs) out[d.category] = (out[d.category] ?? 0) + 1;
-  return out;
-}

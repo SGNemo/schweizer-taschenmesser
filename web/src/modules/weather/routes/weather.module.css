@@ -17,8 +17,7 @@
   align-items: center;
   min-height: var(--touch);
 }
-.main,
-.side {
+.main {
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
@@ -38,12 +37,6 @@
 }
 .now[data-rating='poor'] {
   background: linear-gradient(var(--warning-soft), var(--warning-soft)), var(--surface-2);
-}
-.nowMain {
-  display: flex;
-  align-items: center;
-  gap: var(--space-4);
-  flex-wrap: wrap;
 }
 .temp {
   margin: 0;
@@ -222,16 +215,6 @@
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
-}
-.subRow {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-  margin-top: var(--space-4);
-}
-.subRow .sub {
-  margin: 0;
 }
 
 /* ---- Page (identity v2): head blocks, places, hour cards, layout ---- */
@@ -447,9 +430,6 @@
 }
 .sectionTitle {
   margin: 0 0 var(--space-3);
-  color: var(--text-muted);
-  font-size: var(--text-label);
-  font-weight: var(--weight-semibold);
 }
 .layout {
   display: grid;

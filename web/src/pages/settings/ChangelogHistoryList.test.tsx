@@ -7,7 +7,7 @@ import type { ChangelogData } from '@/core/changelog/types';
 import { loadSeen } from '@/core/changelog/seen';
 import { db } from '@/core/db/db';
 import { t } from '@/strings';
-import { ChangelogList } from './ChangelogList';
+import { ChangelogHistory } from './ChangelogHistory';
 
 const c = t.about.changes;
 
@@ -43,15 +43,15 @@ vi.mock('virtual:changelog-token', () => ({
 }));
 
 /** The notes stay closed (and unloaded) until the toggle is clicked. */
-const show = () => userEvent.click(screen.getByTestId('changelog-toggle'));
+const show = () => userEvent.click(screen.getByTestId('changelog-history-toggle'));
 
-describe('ChangelogList', () => {
+describe('ChangelogHistory', () => {
   it('shows the running version and older ones by week, open notes included, newer versions hidden', async () => {
-    const { unmount } = render(<ChangelogList version="1.0.0" />);
+    const { unmount } = render(<ChangelogHistory version="1.0.0" />);
     await show();
     await waitFor(() => expect(screen.getByTestId('changelog-weeks')).toBeTruthy());
     const box = screen.getByTestId('changelog-weeks');
-    expect(screen.getByTestId('changelog-toggle')).toHaveTextContent(c.hide);
+    expect(screen.getByTestId('changelog-history-toggle')).toHaveTextContent(c.hide);
     // A closed week is one row: its notes enter the page only once it is opened.
     expect(box.textContent).not.toContain('de running note');
     for (const row of within(box)
@@ -68,11 +68,11 @@ describe('ChangelogList', () => {
   });
   it('marks the newest week new until you leave the list, and remembers it', async () => {
     await db.table('_meta').delete('changelog.seen');
-    const { unmount: closed } = render(<ChangelogList version="1.0.0" />);
+    const { unmount: closed } = render(<ChangelogHistory version="1.0.0" />);
     // Closed list: the quiet "Neu" sits next to the toggle (from the token, without loading the changelog).
-    await waitFor(() => expect(screen.getByTestId('changelog-toggle-new')).toBeTruthy());
+    await waitFor(() => expect(screen.getByTestId('changelog-history-new')).toBeTruthy());
     closed();
-    const { unmount } = render(<ChangelogList version="1.0.0" />);
+    const { unmount } = render(<ChangelogHistory version="1.0.0" />);
     await show();
     await waitFor(() => expect(screen.getByTestId('changelog-new')).toBeTruthy());
     // The open notes are the newest; the mark sits on their week.
@@ -82,15 +82,15 @@ describe('ChangelogList', () => {
     await waitFor(async () =>
       expect((await loadSeen()).some((x) => x.startsWith('unreleased:'))).toBe(true),
     );
-    render(<ChangelogList version="1.0.0" />);
+    render(<ChangelogHistory version="1.0.0" />);
     await show();
     await waitFor(() => expect(screen.getByTestId('changelog-weeks')).toBeTruthy());
     expect(screen.queryByTestId('changelog-new')).toBeNull();
   });
   it('loads nothing until the toggle is clicked, then shows the notes', async () => {
     gate.loads = 0;
-    const { unmount } = render(<ChangelogList version="1.0.0" />);
-    const toggle = screen.getByTestId('changelog-toggle');
+    const { unmount } = render(<ChangelogHistory version="1.0.0" />);
+    const toggle = screen.getByTestId('changelog-history-toggle');
     expect(toggle.getAttribute('aria-expanded')).toBe('false');
     expect(screen.getAllByText(c.hint).length).toBeGreaterThan(0); // the "new" switch is there without opening
     await new Promise((r) => setTimeout(r, 50));
@@ -100,22 +100,24 @@ describe('ChangelogList', () => {
     unmount(); // never shown: nothing counts as seen
     await new Promise((r) => setTimeout(r, 50));
     expect(await loadSeen()).toEqual([]);
-    render(<ChangelogList version="1.0.0" />);
+    render(<ChangelogHistory version="1.0.0" />);
     await show();
-    expect(screen.getByTestId('changelog-toggle').getAttribute('aria-expanded')).toBe('true');
+    expect(screen.getByTestId('changelog-history-toggle').getAttribute('aria-expanded')).toBe(
+      'true',
+    );
     await waitFor(() => expect(screen.getByTestId('changelog-weeks')).toBeTruthy());
     expect(gate.loads).toBe(1);
   });
 });
 
-describe('ChangelogList teardown', () => {
+describe('ChangelogHistory teardown', () => {
   it('does not update state after it was unmounted (a late result must not reach a torn-down DOM)', async () => {
     const errors: unknown[] = [];
     const onRejection = (e: unknown) => errors.push(e);
     process.on('unhandledRejection', onRejection);
     let release!: () => void;
     gate.wait = new Promise<void>((r) => (release = r));
-    const { unmount } = render(<ChangelogList version="1.0.0" />);
+    const { unmount } = render(<ChangelogHistory version="1.0.0" />);
     await show();
     unmount(); // the data load is still in flight
     // The environment is torn down at the end of a test file: `window` is gone when the result arrives.

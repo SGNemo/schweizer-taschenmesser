@@ -4,8 +4,8 @@
  */
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useNavigate } from 'react-router';
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { getMeta, setMeta } from '@/core/db/metaKv';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { getMeta } from '@/core/db/metaKv';
 import { getLang } from '@/core/i18n/lang';
 import { knownLists, knownShoppingNames } from '@/quickCapture/targets/lookup';
 import type { PlanOp } from '@/core/plan/instructions';
@@ -22,22 +22,16 @@ import { warmLocalStage } from '../../localStage';
 import { fieldKind } from '../../fieldKind';
 import { instructionItems } from '../../say';
 import { ROOM_FOLD_KEY, ROUTINES_FOLD_KEY, ROUTINES_OFFER_KEY } from '../../room';
-import {
-  leftKeys,
-  listedKeys,
-  offered,
-  readKeys,
-  PASS_DISMISSED_KEY,
-  PASS_DRAFT_KEY,
-  PASS_KNOWN_KEY,
-} from '../../pass';
 import { CLOSE_OFFER_KEY, CLOSED_DAY_KEY, closedToday } from '../../close';
 import { THEN_NARROW_KEY, THEN_WIDE_KEY, WEEK_CHECK_KEY } from '../../pageKeys';
+import { tPlanner } from '@/strings.planner';
+import { usePassOffer } from './usePassOffer';
+import { useDayPick, useRowPick } from './useRowPick';
 import type { Pending } from './constants';
 import type { BoardBase } from './useBoardBase';
 
 export function useBoardMeta(c: BoardBase) {
-  const { addRef, data, location, mode, now, params, phone, room, states, text } = c;
+  const { addRef, data, mode, now, params, phone, room, states } = c;
 
   const lookSinceRef = useRef<number | undefined>(undefined);
   const holdFocusRef = useRef<{ key: string; until: number } | undefined>(undefined);
@@ -81,15 +75,6 @@ export function useBoardMeta(c: BoardBase) {
   // Read again with every new board (a switch changes what the sources list): the read crosses a lazy import, so
   // Dexie cannot follow it by itself.
   const switches = useLiveQuery(() => planSwitches(), [data]);
-  // The pass (planner day room 3): what was dismissed here and whether a pass is under way on this device (`_meta`).
-  const passDismissed = useLiveQuery(
-    async () => readKeys(await getMeta<unknown>(PASS_DISMISSED_KEY)) ?? [],
-    [],
-  );
-  const passDraft = useLiveQuery(
-    async () => (await getMeta<unknown>(PASS_DRAFT_KEY)) !== undefined,
-    [],
-  );
   const [choosingRoutines, setChoosingRoutines] = useState(false);
   /**
    * The offer (G9) names daily routines switched off – never habits: those are off until he switches one on (CONCEPT
@@ -133,18 +118,15 @@ export function useBoardMeta(c: BoardBase) {
   const [choice, setChoice] = useState<RowChoiceState>();
   // „Plan einfügen“ (use case „Tag kippt“): the text the preview starts with ('' from ⋯), undefined while closed.
   const [pasting, setPasting] = useState<string>();
-  // „Auswählen“ in the tab „Noch offen“ (package 3): the chosen rows, one day for all of them.
-  const [selecting, setSelecting] = useState(false);
-  // „Auswählen“ on the day sheet (package 5, the page's ⋯): its chosen rows, one day for all of them.
-  const [dayPicking, setDayPicking] = useState<string | undefined>();
-  const [dayChosen, setDayChosen] = useState<Set<string>>(() => new Set());
-  // „Nur das hier …“: the same selection on the day sheet, but the ticked rows are what stays.
-  const [keeping, setKeeping] = useState(false);
+  // „Auswählen“ in the tab „Noch offen“ (package 3) and in „Noch ohne Tag“ (QA 7 P18): one day for all chosen rows.
+  const openPick = useRowPick();
+  const waitPick = useRowPick();
+  // „Auswählen“ and „Nur das hier …“ on the day sheet. The sentence's hint („Mit „Nur das hier“ wählst du …“) goes
+  // with the selection it pointed to.
+  const dayPick = useDayPick(() =>
+    setSayLine((cur) => (cur === tPlanner.keep.fromSentence ? undefined : cur)),
+  );
   const navigate = useNavigate();
-  const [selected, setSelected] = useState<Set<string>>(() => new Set());
-  // „Auswählen“ in „Noch ohne Tag“ (QA 7 P18): its own selection, apart from the tab „Noch offen“.
-  const [waitSelecting, setWaitSelecting] = useState(false);
-  const [waitSelected, setWaitSelected] = useState<Set<string>>(() => new Set());
   const abilities = useAbilities();
   const { canDone, canAssign, canLater } = abilities;
 
@@ -160,43 +142,8 @@ export function useBoardMeta(c: BoardBase) {
 
   const titles = data?.titles ?? {};
   const board = data?.board;
-  // The offer P2 + P1 (hand-off 03 „The offer“): five or more things from before not dismissed, the setting on.
   const dayClosed = closedToday(closedStored, data?.today ?? now);
-  const passOn =
-    !dayClosed &&
-    !!board &&
-    !!data &&
-    passDismissed !== undefined &&
-    offered(board, data.settings, passDismissed);
-  const toPass = useRef(false);
-  const openPass = () => {
-    toPass.current = true;
-    navigate('/planner?pass=1', { state: { passFrom: location.search } });
-  };
-  // ✕ of the offer: the keys that counted are dismissed, and what is listed now is „known“ (nothing new until later).
-  const dismissPass = () => {
-    if (!board) return;
-    void setMeta(PASS_DISMISSED_KEY, leftKeys(board)).then(() =>
-      setMeta(PASS_KNOWN_KEY, listedKeys(board, today())),
-    );
-  };
-  // Leaving the planner page while no offer stands and no pass is under way: what he saw is „known“ (the base of
-  // „Neu dazugekommen“). Never on the way into the pass, never while an offer or a draft stands.
-  const leaving = useRef<{ board?: typeof board; quiet: boolean }>({ quiet: false });
-  useEffect(() => {
-    leaving.current = { board, quiet: !passOn && passDraft === false };
-  }, [board, passOn, passDraft]);
-  useEffect(
-    () => () => {
-      const { board: last, quiet } = leaving.current;
-      // Into the pass by any way (⋯, the offer, back/forward): never at its start.
-      const intoPass = new URLSearchParams(window.location.search).get('pass') === '1';
-      if (!toPass.current && !intoPass && quiet && last)
-        void setMeta(PASS_KNOWN_KEY, listedKeys(last, today()));
-    },
-    [],
-  );
-  const [plainFor, setPlainFor] = useState<string | undefined>();
+  const { passOn, openPass, dismissPass } = usePassOffer(data, dayClosed);
   // „Vorbereiten …“ / „Danach …“ (package 9): the lead chip A2 before the field's input; page state only.
   const [lead, setLead] = useState<FieldLead | undefined>();
   // A4 and the place beside the blocker (package 9): the rows' appointment links, read once for the page.
@@ -214,29 +161,23 @@ export function useBoardMeta(c: BoardBase) {
   );
   const kindItems = useMemo(() => (board ? instructionItems(board) : undefined), [board]);
   const horizonDays = data?.settings.horizonDays;
-  const kindReading = useMemo(() => {
-    const day = data?.today ?? today();
-    if (!kindsOn || !states || text === plainFor) return undefined;
-    return fieldKind(text, {
-      now: new Date(nowMs()),
-      today: day,
-      until: addDaysStr(day, Number(horizonDays ?? 14) - 1),
-      on: (id) => !!states[id],
-      ...(knownNames ? { known: knownNames } : {}),
-      ...(knownListNames ? { lists: knownListNames } : {}),
-      ...(kindItems ? { items: kindItems } : {}),
-    });
-  }, [
-    text,
-    plainFor,
-    kindsOn,
-    states,
-    knownNames,
-    knownListNames,
-    kindItems,
-    data?.today,
-    horizonDays,
-  ]);
+  const boardToday = data?.today;
+  const kindOf = useCallback(
+    (text: string) => {
+      if (!kindsOn || !states) return undefined;
+      const day = boardToday ?? today();
+      return fieldKind(text, {
+        now: new Date(nowMs()),
+        today: day,
+        until: addDaysStr(day, Number(horizonDays ?? 14) - 1),
+        on: (id) => !!states[id],
+        ...(knownNames ? { known: knownNames } : {}),
+        ...(knownListNames ? { lists: knownListNames } : {}),
+        ...(kindItems ? { items: kindItems } : {}),
+      });
+    },
+    [kindsOn, states, knownNames, knownListNames, kindItems, boardToday, horizonDays],
+  );
   const todayDay = board?.days[0];
 
   // The local stage reads the shell's status once (the desktop app with AI on; nowhere else).
@@ -277,22 +218,21 @@ export function useBoardMeta(c: BoardBase) {
     closeOfferStored,
     closeOpen,
     closedStored,
-    dayChosen,
     dayClosed,
-    dayPicking,
+    dayPick,
     declinedRef,
     dismissPass,
     dismissedWeek,
     focus,
     holdFocusRef,
     isOffered,
-    keeping,
-    kindReading,
+    kindOf,
     laterList,
     lead,
     lookSinceRef,
     navigate,
     openPass,
+    openPick,
     passOn,
     pasting,
     pending,
@@ -305,28 +245,18 @@ export function useBoardMeta(c: BoardBase) {
     routinesFold,
     routinesOfferClosed,
     sayLine,
-    selected,
-    selecting,
     setAsk,
     setBusy,
     setChoice,
     setChoosingRoutines,
     setCloseOpen,
-    setDayChosen,
-    setDayPicking,
-    setKeeping,
     setLead,
     setPasting,
     setPending,
-    setPlainFor,
     setReading,
     setRevealThen,
     setSayLine,
-    setSelected,
-    setSelecting,
     setStatus,
-    setWaitSelected,
-    setWaitSelecting,
     setWhy,
     startPoints,
     status,
@@ -334,8 +264,7 @@ export function useBoardMeta(c: BoardBase) {
     thenStored,
     titles,
     todayDay,
-    waitSelected,
-    waitSelecting,
+    waitPick,
     why,
   };
 }

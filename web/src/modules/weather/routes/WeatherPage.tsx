@@ -19,7 +19,16 @@ import { PlaceSearch } from '@/core/weather/PlaceSearch';
 import { withoutReplaced } from '@/core/weather/warningsOfficial';
 import { tWeather } from '@/strings.weather';
 import { tWeatherPage } from '@/strings.weatherPage';
-import { Button, Card, EmptyState, ErrorState, PageTitle, PHONE_QUERY, useMediaQuery } from '@/ui';
+import {
+  Button,
+  Card,
+  EmptyState,
+  ErrorState,
+  PageTitle,
+  PHONE_QUERY,
+  useMediaQuery,
+  SectionTitle,
+} from '@/ui';
 import { DaySpans } from '../components/DaySpans';
 import { DayStepper } from '../components/DayStepper';
 import { localDate } from '../components/parts';
@@ -311,9 +320,9 @@ export default function WeatherPage() {
                 {soon ? <RainSoonCard soon={soon} /> : null}
                 <section aria-labelledby="weather-hours-title">
                   <div className={styles.secHead}>
-                    <h2 id="weather-hours-title" className={styles.sectionTitle}>
+                    <SectionTitle id="weather-hours-title" className={styles.sectionTitle}>
                       {nextList ? tp.hoursTitle : tp.hoursTitleDay}
-                    </h2>
+                    </SectionTitle>
                     {moment.hour != null ? (
                       <Button
                         size="sm"
@@ -368,7 +377,7 @@ export default function WeatherPage() {
                   </Card>
                 ) : null}
                 <Card>
-                  <h2 className={styles.sectionTitle}>{tp.daysTitle}</h2>
+                  <SectionTitle className={styles.sectionTitle}>{tp.daysTitle}</SectionTitle>
                   <DaySpans
                     days={days}
                     today={today}

@@ -2,7 +2,7 @@
  * PlannerBoard, stage: An entry of the field (`add`) and the head: the topic count, the week link, the evening, the topic chooser and the row menu.
  * Code moved verbatim from `PlannerPage.tsx`; each stage takes the stages before it and hands on what later ones use.
  */
-import { type FormEvent, useEffect, useState } from 'react';
+import { useEffect, useEffectEvent, useState } from 'react';
 import { getLang } from '@/core/i18n/lang';
 import { isRestSentence } from '@/core/plan/instructions';
 import { useNow } from '@/core/focus/useNow';
@@ -13,6 +13,7 @@ import { Button, type RowMenuItem } from '@/ui';
 import { addFromField, addKindFromField } from '../../actions';
 import { readKeepSentence } from '../../keepSentence';
 import type { BoardRow } from '../../board';
+import type { FieldKind } from '../../fieldKind';
 import { useRowMenu } from '../../components/rowMenu';
 import { memberOf } from '../../components/topicView';
 import { setTopic, setTopicFilter, topicsOf, topicThing } from '../../topic';
@@ -34,14 +35,16 @@ export function useBoardEntry(c: BoardPreview) {
     addRef,
     board,
     data,
+    dayPick,
     declinedRef,
     dismissedWeek,
     fallBackToRules,
     fieldTopic,
     focus,
+    giveBack,
     grid,
-    kindReading,
     lead,
+    line,
     location,
     mode,
     navigate,
@@ -58,9 +61,6 @@ export function useBoardEntry(c: BoardPreview) {
     setAsk,
     setCapturing,
     setChoice,
-    setDayChosen,
-    setDayPicking,
-    setKeeping,
     setLead,
     setParams,
     setPending,
@@ -70,7 +70,6 @@ export function useBoardEntry(c: BoardPreview) {
     setText,
     setWhy,
     showPreview,
-    text,
     thenStored,
     titles,
     todayDay,
@@ -129,9 +128,9 @@ export function useBoardEntry(c: BoardPreview) {
     );
   };
 
-  async function add(e: FormEvent | undefined, opts: { plain?: boolean } = {}) {
-    e?.preventDefault();
-    const value = text.trim();
+  /** Enters the field's line; `kind` = the sure kind shown under it (none: K3 made it a plain ToDo, or it has none). */
+  async function add(kind: FieldKind | undefined) {
+    const value = line.getState().text.trim();
     if (!value || reading) return;
     setAddError(false);
     setPending(undefined);
@@ -143,9 +142,7 @@ export function useBoardEntry(c: BoardPreview) {
       const keep = readKeepSentence(value, shownDay.rows.filter(canMove));
       // „heute nur …“ belongs to today: on another day's sheet the field reads it as before.
       if (keep && (!keep.today || shownDay.date === (data?.today ?? today()))) {
-        setDayChosen(new Set(keep.unitIds));
-        setKeeping(true);
-        setDayPicking(shownDay.date);
+        dayPick.start(shownDay.date, true, keep.unitIds);
         setText('');
         // The ticks are on the day: the sheet gives the page back.
         setCapturing(false);
@@ -155,11 +152,11 @@ export function useBoardEntry(c: BoardPreview) {
     }
     // A sure kind (package 3): the line under the field says what Enter stores. The planner's own readings were
     // checked by `fieldKind` already; the local model never runs for a line with a kind.
-    if (kindReading && !opts.plain) {
+    if (kind) {
       setText('');
       setPlainFor(undefined);
       const ok = await addKindFromField(
-        kindReading,
+        kind,
         titles,
         tab === 'open' ? undefined : shownDate,
         lead,
@@ -168,9 +165,9 @@ export function useBoardEntry(c: BoardPreview) {
         reportFor(value),
       );
       // Only a task with steps took the chip; any other kind left it standing.
-      if (ok && kindReading.kind === 'steps') setLead(undefined);
+      if (ok && kind.kind === 'steps') setLead(undefined);
       if (!ok) {
-        setText((cur) => cur || value);
+        giveBack(value);
         setAddError(true);
       }
       addRef.current?.querySelector('input')?.focus({ preventScroll: true });
@@ -269,7 +266,7 @@ export function useBoardEntry(c: BoardPreview) {
     }
     // Nothing happened (the planner was switched off meanwhile): the text comes back.
     if (!ok) {
-      setText((cur) => cur || value);
+      giveBack(value);
       setAddError(true);
     }
     // The next entry follows right away; no scroll jump while the board below re-renders.
@@ -410,15 +407,17 @@ export function useBoardEntry(c: BoardPreview) {
     topic: (e) => topicItems(topicRefOf(e)),
   });
   // A link to a topic (`/planner?topic=…`, its `linkTarget`): the planner shows that topic; the parameter goes.
+  const dropParams = useEffectEvent((next: URLSearchParams) =>
+    setParams(next, { replace: true, state: location.state }),
+  );
   useEffect(() => {
     const id = params.get('topic');
     if (!id || mode.kind === 'redirect') return;
     if (TOPIC_ID.test(id)) void setTopicFilter(id);
     const next = new URLSearchParams(params);
     next.delete('topic');
-    setParams(next, { replace: true, state: location.state });
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- the state of the entry being replaced, read at that moment
-  }, [params, setParams, mode.kind]);
+    dropParams(next);
+  }, [params, mode.kind]);
 
   return {
     ...c,

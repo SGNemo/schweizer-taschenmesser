@@ -1,6 +1,7 @@
 import type { Stored } from '@/core/db/types';
 import { getPlatform } from '@/core/platform';
 import { tMaps } from '@/strings.maps';
+import type { RowMenuItem } from '@/ui';
 import { MAP_APPS, parseCoordinates, type MapApp, type View } from './logic';
 import type { Bbox } from './own/cut';
 import { splitDuration, type Plan } from './routing';
@@ -70,3 +71,13 @@ export function buildNote(
   if (capped) parts.push(o.capped);
   return parts.join(' ');
 }
+
+/** The page's own menu entries: the other way to add (the primary follows the list). */
+export const addItems = (
+  list: ListTab,
+  addPlace: () => void,
+  addRoute: () => void,
+): RowMenuItem[] =>
+  list === 'places'
+    ? [{ id: 'route', label: tMaps.add.route, onSelect: addRoute }]
+    : [{ id: 'place', label: tMaps.add.place, onSelect: addPlace }];

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { SETTINGS_CATEGORIES } from './categories';
 import { CATEGORY_GROUPS, groupOf, groupSections } from './groups';
-import { legacyTarget, moduleIdOfSection, settingsPath } from './paths';
+import { currentAnchor, legacyTarget, moduleIdOfSection, settingsPath } from './paths';
 import { sectionsOf, validateSections, visibleCategoryIds, visibleSections } from './registry';
 import { searchSettings } from './search';
 import { SETTINGS_CATEGORY_IDS, type SettingsContext, type SettingsSectionDef } from './types';
@@ -39,6 +39,15 @@ describe('settings registry', () => {
       sec({ id: 'first', category: 'allgemein', order: 1 }),
     ];
     expect(visibleSections(all, ctx()).map((s) => s.id)).toEqual(['first', 'a', 'z', 'b']);
+  });
+
+  it('keeps the groups of a category together, in the order of its tabs', () => {
+    const all = [
+      sec({ id: 'net', category: 'verbindungen', group: 'network', order: 10 }),
+      sec({ id: 'late', category: 'verbindungen', group: 'services', order: 90 }),
+      sec({ id: 'ungrouped', category: 'verbindungen', order: 99 }),
+    ];
+    expect(visibleSections(all, ctx()).map((s) => s.id)).toEqual(['ungrouped', 'late', 'net']);
   });
 
   it('hides sections by visibleWhen (dev build, platform, module state)', () => {
@@ -169,6 +178,11 @@ describe('module pages and groups', () => {
     expect(moduleIdOfSection('module', 'module-notes')).toBe('notes');
   });
 
+  it('sends the anchor of a merged section to the one it lives in now', () => {
+    expect(currentAnchor('about-updates--hint')).toBe('updates--hint');
+    expect(currentAnchor('about--version')).toBe('about--version');
+  });
+
   it('places core sections in the declared groups of their category only', () => {
     expect(groupOf(sec({ id: 'shortcuts', category: 'allgemein' }))).toBe('input');
     // A group of another category does not apply.
@@ -182,18 +196,18 @@ describe('module pages and groups', () => {
 
   it('splits a category into ungrouped sections first, then groups in declared order', () => {
     const all = [
-      sec({ id: 'recently-deleted' }),
+      sec({ id: 'shortcuts' }),
       sec({ id: 'general' }),
       sec({ id: 'free' }),
-      sec({ id: 'shortcuts' }),
+      sec({ id: 'profiles' }),
     ];
     expect(
       groupSections('allgemein', all).map((g) => [g.group, g.sections.map((s) => s.id)]),
     ).toEqual([
       [undefined, ['free']],
       ['profile', ['general']],
+      ['manage', ['profiles']],
       ['input', ['shortcuts']],
-      ['data', ['recently-deleted']],
     ]);
   });
 });

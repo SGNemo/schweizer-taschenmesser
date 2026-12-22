@@ -77,7 +77,8 @@ export const setup: Strings['setup'] = {
     },
     ai: {
       title: 'Should an AI help?',
-      description: 'The AI never sees your data. You can change this any time in Settings.',
+      description:
+        'An AI only sees your entries if you release them in AI chat. You can change this any time in Settings.',
     },
   },
   steps: {
@@ -178,7 +179,7 @@ export const setup: Strings['setup'] = {
     ai: {
       title: 'AI providers',
       description:
-        'Optional. Without a provider, local search still works fully. Only your question and a short schema go to the AI, never your data.',
+        'Optional. Without a provider, local search still works fully. Only your question and a short schema go to the AI; entries only if you release them in AI chat.',
       localModelHint:
         'Built-in local model: the app has its own AI model that runs only on this device, offline and free. You download it once under Settings → Local model. No AI provider is needed for it.',
       existing: 'Already set up',

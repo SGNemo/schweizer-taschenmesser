@@ -273,15 +273,12 @@ export function TaskRow({
       // (state chip) – and the step bar. Start date, repeat, tags, checklist, person and „n in Folge“ are in the detail;
       // „+n“ counts them.
       meta={
-        <span className={styles.meta}>
-          {list ? <ListDot id={list.id} name={list.name} /> : null}
-          <MetaChips items={chips} state={mark ? <PlanMarkWords state={mark} /> : undefined} />
-          {hidden > 0 ? (
-            <span className={styles.more}>
-              <span aria-hidden="true">{t.ui.rowPieces.more(hidden)}</span>
-              <span className="sr-only">{t.ui.rowPieces.moreLabel(hidden)}</span>
-            </span>
-          ) : null}
+        <MetaChips
+          lead={list ? <ListDot id={list.id} name={list.name} /> : undefined}
+          items={chips}
+          state={mark ? <PlanMarkWords state={mark} /> : undefined}
+          count={hidden}
+        >
           {allSubs.length > 0 ? (
             <span className={styles.subProgress}>
               {tidy ? null : (
@@ -296,7 +293,7 @@ export function TaskRow({
               {tTodos.progress(allSubs.filter((x) => x.done).length, allSubs.length)}
             </span>
           ) : null}
-        </span>
+        </MetaChips>
       }
     >
       {subs.length > 0 ? (

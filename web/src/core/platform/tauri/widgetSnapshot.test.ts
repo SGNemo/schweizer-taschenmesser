@@ -28,7 +28,7 @@ describe('widgetToday', () => {
     expect(out.heading).toBe('Heute');
     expect(out.lines).toEqual(five.slice(0, WIDGET_LINES).map((l) => l.label));
     expect(out.footer).toBe('+ 1 weitere');
-    expect(out.stamp).toBe('Stand 08:05');
+    expect(out.stamp).toBe('Stand Mi. 08:05');
   });
 
   it('no footer when everything fits', () => {

@@ -15,6 +15,7 @@ import {
   CryptoError,
   decryptWithPassword,
   encryptWithPassword,
+  passwordBlobSchema,
   type PasswordBlob,
 } from '@/core/crypto';
 import { applyBackup, moduleOfTable, planRestore, type RestorePlan } from '@/core/backup/apply';
@@ -25,7 +26,7 @@ import { personalTableNames, syncedTableNames } from '@/core/db/schema';
 import { generatePassphrase, loadWordlist } from '@nemo/vault-core';
 import { allManifests } from '@/core/modules/registry';
 import { maxHlc } from '@/core/db/hlc';
-import { now } from '@/core/time/now';
+import { now, toDateString } from '@/core/time/now';
 import { applyListChoice } from './scopes';
 
 export const SHARE_FORMAT = 'taschenmesser-share';
@@ -46,18 +47,7 @@ const fileSchema = z.object({
     .regex(/^[A-Za-z0-9_-]{4,64}$/)
     .optional(),
   checksum: z.string().regex(/^[0-9a-f]{64}$/),
-  blob: z.object({
-    format: z.string(),
-    v: z.literal(1),
-    kdf: z.object({
-      alg: z.literal('argon2id'),
-      m: z.number(),
-      t: z.number(),
-      p: z.number(),
-      salt: z.string(),
-    }),
-    data: z.string().min(1),
-  }),
+  blob: passwordBlobSchema,
 });
 
 interface ShareFile {
@@ -118,7 +108,7 @@ export async function newPairingCode(): Promise<string> {
 }
 
 export function shareFileName(date: Date = new Date(now())): string {
-  return `nemo-teilen-${date.toISOString().slice(0, 10)}.json`;
+  return `nemo-teilen-${toDateString(date)}.json`;
 }
 
 export interface CreateShareOptions {

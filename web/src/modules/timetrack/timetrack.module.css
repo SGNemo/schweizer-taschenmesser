@@ -1,37 +1,3 @@
-.viewBar {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-  margin-bottom: var(--space-4);
-}
-/* Phone: one row that scrolls sideways with a fade at the edge. */
-@media (max-width: 899px) {
-  .viewBar {
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    scrollbar-width: none;
-    mask-image: linear-gradient(90deg, #000 calc(100% - 2rem), transparent);
-  }
-}
-.chip {
-  flex: none;
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  min-height: var(--touch);
-  padding: 0 var(--space-3);
-  border: 0;
-  border-radius: var(--radius-full);
-  background: none;
-  color: var(--text-muted);
-  cursor: pointer;
-}
-/* A chosen filter is a surface and a weight (B7), never a frame. */
-.chip[aria-pressed='true'] {
-  background: var(--surface-raised);
-  color: var(--text);
-  font-weight: var(--weight-semibold);
-}
 .dot {
   width: 0.75rem;
   height: 0.75rem;
@@ -271,9 +237,6 @@
   display: flex;
   gap: var(--space-2);
 }
-.heroTime {
-  font-variant-numeric: tabular-nums;
-}
 .split {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr));
@@ -282,7 +245,7 @@
 .totals {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-4);
+  gap: var(--space-3) var(--space-6);
   margin: 0 0 var(--space-4);
   padding: 0;
   list-style: none;
@@ -294,7 +257,25 @@
 }
 .section {
   margin: var(--space-4) 0 var(--space-2);
-  font-size: var(--text-base);
+}
+/* The report's blocks: each a tone step on the page, projects and clients beside each other where there is room. */
+.reportCard {
+  margin: 0 0 var(--space-4);
+  padding: var(--space-4) var(--space-5);
+  border-radius: var(--radius-lg);
+  background: var(--surface-raised);
+}
+.reportCard > .section {
+  margin-top: 0;
+}
+.reportCard > .bars {
+  margin-bottom: 0;
+}
+.reportGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+  gap: 0 var(--space-4);
+  align-items: start;
 }
 .bars {
   display: grid;
@@ -323,12 +304,7 @@
 }
 .idle h2 {
   margin: 0 0 var(--space-1);
-  font-size: var(--text-base);
-}
-.swatches {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
+  font-size: var(--text-md);
 }
 
 /* Head: hour strip with today's sessions and the one main action. */

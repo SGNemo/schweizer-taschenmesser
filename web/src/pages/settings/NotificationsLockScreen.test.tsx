@@ -6,6 +6,7 @@ import { lockScreenContent } from '@/core/notifications/lockScreen';
 import { setPlatform } from '@/core/platform';
 import { createWebPlatform } from '@/core/platform/web';
 import { tNotifications } from '@/strings.notifications';
+import { MemoryRouter } from 'react-router';
 import { NotificationsSection } from './NotificationsSection';
 
 // NS6 (launch review 2026-11): the phone hides a reminder's text on the lock screen unless the
@@ -18,7 +19,7 @@ afterEach(() => {
 describe('notifications: content on the lock screen', () => {
   it('Android: off by default, the switch turns it on for this device', async () => {
     setPlatform({ ...createWebPlatform(), kind: 'android', isNative: true });
-    render(<NotificationsSection />);
+    render(<NotificationsSection />, { wrapper: MemoryRouter });
     const toggle = screen.getByRole('switch', { name: tNotifications.lockScreen });
     expect(toggle).not.toBeChecked();
     expect(lockScreenContent()).toBe(false);
@@ -29,7 +30,7 @@ describe('notifications: content on the lock screen', () => {
 
   it('not offered on the desktop or in the browser', () => {
     setPlatform(createWebPlatform());
-    render(<NotificationsSection />);
+    render(<NotificationsSection />, { wrapper: MemoryRouter });
     expect(screen.queryByRole('switch', { name: tNotifications.lockScreen })).toBeNull();
   });
 });

@@ -6,15 +6,6 @@
   gap: var(--space-5);
   min-width: 0;
 }
-.mark {
-  display: grid;
-  place-items: center;
-  width: 4.5rem;
-  height: 4.5rem;
-  border-radius: var(--radius-lg);
-  background: color-mix(in srgb, var(--module-color) 18%, var(--surface));
-  color: var(--text);
-}
 /* Einstellungen → Module: the groups of rows (the tool page's look), then the link to the library. */
 .list {
   display: flex;
@@ -45,6 +36,26 @@
   padding: 0 var(--space-4);
   cursor: pointer;
   font-weight: var(--weight-semibold);
+}
+/* The chevron of a fold: `display: flex` drops the browser's own triangle, so the line says itself that it opens. */
+.foldSummary::after {
+  content: '';
+  flex: none;
+  width: 0.5rem;
+  height: 0.5rem;
+  margin-inline: auto var(--space-1);
+  border: solid var(--text-3);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+  transition: transform var(--dur-fast) var(--ease-out);
+}
+.fold[open] > .foldSummary::after {
+  transform: rotate(-135deg);
+}
+@media (prefers-reduced-motion: reduce) {
+  .foldSummary::after {
+    transition: none;
+  }
 }
 .foldBody {
   padding: 0 var(--space-4) var(--space-3);

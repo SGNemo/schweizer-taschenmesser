@@ -2,15 +2,13 @@
  * PlannerBoard, stage: „Noch ohne Tag“ with its proposals and selection, the open line, the preview, the answer and the field.
  * Code moved verbatim from `PlannerPage.tsx`; each stage takes the stages before it and hands on what later ones use.
  */
-import { useEffect, useState } from 'react';
 import { dayName, explainWait } from '@/core/plan/explain';
 import { addDaysStr, formatDay } from '@/core/time/dates';
 import { today } from '@/core/time/now';
 import { t } from '@/strings';
 import { Button, SelectionBar, GroupedList, ItemList } from '@/ui';
-import { layHere, bringBack } from '../../actions';
+import { bringBack } from '../../actions';
 import { dueByToday } from '../../board';
-import { Capture } from '../../components/Capture';
 import { WaitRow } from '../../components/ThingRow';
 import { PileOffer } from '../../components/PileOffer';
 import { LeadChip, TopicLeadChip } from '../../components/LeadChip';
@@ -18,9 +16,11 @@ import { looksLikePlan } from '../../pastePlan';
 import { openLineText } from '../../openLine';
 import { PlanPreview } from '../../components/PlanPreview';
 import { overloadText } from '../../overload';
-import { proposeUser } from '../../services';
 import styles from '../planner.module.css';
 import { tPlanner } from '@/strings.planner';
+import { useProposals } from './useProposals';
+import { waitChip } from './waitChip';
+import { PlannerField } from './PlannerField';
 import type { BoardNav } from './useBoardNav';
 
 export function useBoardWaiting(c: BoardNav) {
@@ -31,15 +31,15 @@ export function useBoardWaiting(c: BoardNav) {
     answerRef,
     apply,
     ask,
-    board,
     busy,
     data,
     declinedRef,
     discard,
     expandOf,
     focus,
-    kindReading,
+    kindOf,
     laterList,
+    line,
     lead,
     location,
     mover,
@@ -67,17 +67,13 @@ export function useBoardWaiting(c: BoardNav) {
     setText,
     setTopicChipOff,
     setView,
-    setWaitSelected,
-    setWaitSelecting,
     sheetLog,
     showPreview,
     shownDay,
-    text,
     thenStored,
     titles,
     topicChip,
-    waitSelected,
-    waitSelecting,
+    waitPick,
     waiting,
     weekOf,
     why,
@@ -89,130 +85,20 @@ export function useBoardWaiting(c: BoardNav) {
   // Things laid on a day the board does not show yet have a day – they get their own small group, not „Noch ohne Tag“.
   const noDay = waiting.filter((w) => w.reason !== 'later');
   const laidLater = waiting.filter((w) => w.reason === 'later');
-  // „Vorschlag: Do · Frist Fr“ (CONCEPT §2): things without a day that carry a deadline get a day proposed by one dry
-  // run over all of them – computed here, never stored; two chips never claim the same room.
-  // A ToDo date still ahead gets its own chip („In ToDos“): such a thing takes no room in the proposal either.
-  const todoAhead = (w: (typeof waiting)[number]) =>
-    !!w.todoDate && data !== undefined && w.todoDate >= data.today;
-  const chipKeys = waiting
-    .filter(
-      (w) =>
-        w.reason !== 'later' && w.reason !== 'excluded' && w.hardDue && w.entry && !todoAhead(w),
-    )
-    .map((w) => w.itemKey)
-    .sort();
-  // „Neues automatisch vorschlagen“ (package 6): things without a deadline and without a ToDo date get a chip too,
-  // proposed after every deadline thing (a deadline chip's day never changes by the switch).
-  const laterKeys = data?.settings.suggestNew
-    ? waiting
-        .filter(
-          (w) =>
-            w.reason !== 'later' &&
-            w.reason !== 'excluded' &&
-            !w.hardDue &&
-            !w.todoDate &&
-            w.entry &&
-            w.of === 1,
-        )
-        .map((w) => w.itemKey)
-        .sort()
-    : [];
-  const chipSig = data
-    ? JSON.stringify([
-        data.today,
-        chipKeys,
-        laterKeys,
-        waiting.map((w) => [
-          w.itemKey,
-          w.hardDue,
-          w.minutes,
-          w.item?.priority ?? w.entry?.priority,
-          w.entry?.earliest,
-          w.item?.part,
-        ]),
-        data.settings,
-        board?.days.map((d) => [d.date, d.usable, d.rows.map((r) => [r.unitId, r.minutes])]),
-      ])
-    : '';
-  const [proposals, setProposals] = useState<{ sig: string; days: Record<string, string> }>();
-  useEffect(() => {
-    if (!chipSig || chipKeys.length + laterKeys.length === 0) return;
-    let live = true;
-    void proposeUser(chipKeys, laterKeys)
-      .catch(() => ({}))
-      .then((days) => {
-        if (live) setProposals({ sig: chipSig, days });
-      });
-    return () => {
-      live = false;
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- `chipSig` holds the keys and the days they depend on
-  }, [chipSig]);
-  const chipOf = (w: (typeof waiting)[number]) => {
-    const e = w.entry;
-    if (!e) return undefined;
-    // Only a proposal for the plan as it is now (a stale one could lay the thing on a day that filled up since).
-    // A date the person set in ToDos comes first: its chip, never a proposal over it.
-    const proposed =
-      (w.hardDue ? !todoAhead(w) : laterKeys.includes(w.itemKey)) && proposals?.sig === chipSig
-        ? proposals.days[w.itemKey]
-        : undefined;
-    if (proposed)
-      return (
-        <span className={styles.hintRow} data-testid="proposal-chip">
-          <span>
-            {w.hardDue
-              ? tPlanner.chips.proposalDue(dayName(proposed), dayName(w.hardDue))
-              : tPlanner.chips.proposal(dayName(proposed))}
-          </span>
-          <button
-            type="button"
-            className={styles.textLink}
-            aria-label={tPlanner.chips.takeName(w.title, dayName(proposed))}
-            onClick={() => void layHere(e, proposed, titles)}
-          >
-            {tPlanner.chips.take}
-          </button>
-        </span>
-      );
-    if (w.todoDate) {
-      const when = `${dayName(w.todoDate)} ${formatDay(w.todoDate, 'd.')}`;
-      const ahead = data !== undefined && w.todoDate >= data.today;
-      return (
-        <span className={styles.hintRow} data-testid="todo-chip">
-          <span>{tPlanner.chips.inTodos(when)}</span>
-          {ahead ? (
-            <button
-              type="button"
-              className={styles.textLink}
-              aria-label={tPlanner.chips.placeName(w.title, when)}
-              onClick={() => void layHere(e, w.todoDate!, titles)}
-            >
-              {tPlanner.chips.place}
-            </button>
-          ) : null}
-        </span>
-      );
-    }
-    return undefined;
-  };
+  const proposedDay = useProposals(data, waiting);
   /** A thing „Woche vorschlagen“ can give a day: listed by a source, not left out, not laid on a later day. */
   const proposable = (w: (typeof waiting)[number]) =>
     !!w.entry && w.reason !== 'excluded' && w.reason !== 'later';
   // „Auswählen“ in „Noch ohne Tag“ (QA 7 P18): several things onto one day in one move, one undo – as in „Noch offen“.
   // Only things a source lists can be chosen (a row without an entry has nothing to move).
-  const waitChosen = noDay.filter((w) => !!w.entry && waitSelected.has(w.unitId));
+  const waitChosen = noDay.filter((w) => !!w.entry && waitPick.chosen.has(w.unitId));
   const waitEntries = [...new Map(waitChosen.map((w) => [w.itemKey, w.entry!] as const)).values()];
-  const endWaitSelection = () => {
-    setWaitSelecting(false);
-    setWaitSelected(new Set());
-  };
-  const waitSelectBar = waitSelecting ? (
+  const waitSelectBar = waitPick.on ? (
     waitChosen.length > 0 ? (
-      <SelectionBar count={waitEntries.length} onCancel={endWaitSelection}>
+      <SelectionBar count={waitEntries.length} onCancel={waitPick.end}>
         <Button
           onClick={() =>
-            setChoice({ kind: 'moveMany', entries: waitEntries, onDone: endWaitSelection })
+            setChoice({ kind: 'moveMany', entries: waitEntries, onDone: waitPick.end })
           }
         >
           {tPlanner.open.moveSelected}
@@ -220,14 +106,14 @@ export function useBoardWaiting(c: BoardNav) {
       </SelectionBar>
     ) : (
       <p className={styles.openActions}>
-        <Button variant="ghost" onClick={endWaitSelection}>
+        <Button variant="ghost" onClick={waitPick.end}>
           {t.actions.cancel}
         </Button>
       </p>
     )
   ) : null;
   const waitSelect =
-    !waitSelecting && noDay.filter((w) => !!w.entry).length > 1 ? (
+    !waitPick.on && noDay.filter((w) => !!w.entry).length > 1 ? (
       <button
         type="button"
         className={styles.textLink}
@@ -235,7 +121,7 @@ export function useBoardWaiting(c: BoardNav) {
         aria-label={t.planner.wait.selectName}
         onClick={() => {
           openRow.close();
-          setWaitSelecting(true);
+          waitPick.start();
         }}
       >
         {tPlanner.open.select}
@@ -258,20 +144,14 @@ export function useBoardWaiting(c: BoardNav) {
             reason={reason}
             why={why === w.unitId}
             menu={menu}
-            chip={chipOf(w)}
+            chip={waitChip(w, proposedDay(w), data?.today, titles)}
             draggable={mover(w, menu)}
-            {...(selectable && waitSelecting
+            {...(selectable && waitPick.on
               ? w.entry
                 ? {
                     select: {
-                      selected: waitSelected.has(w.unitId),
-                      onChange: (on: boolean) =>
-                        setWaitSelected((cur) => {
-                          const next = new Set(cur);
-                          if (on) next.add(w.unitId);
-                          else next.delete(w.unitId);
-                          return next;
-                        }),
+                      selected: waitPick.chosen.has(w.unitId),
+                      onChange: (on: boolean) => waitPick.toggle(w.unitId, on),
                     },
                   }
                 : {}
@@ -472,21 +352,24 @@ export function useBoardWaiting(c: BoardNav) {
 
   // The one field: first in the column on the desktop, in the plus's sheet on the phone (QA 7 P6).
   const capture = (inDialog: boolean) => (
-    <Capture
-      value={text}
+    <PlannerField
+      line={line}
+      kindOf={kindOf}
       onChange={(value) => {
         setText(value);
         setAddError(false);
       }}
-      onSubmit={(e) => void add(e)}
+      onSubmit={(e, kind) => {
+        e.preventDefault();
+        void add(kind);
+      }}
       reading={reading}
-      preview={kindReading}
-      onAsTask={() => {
+      onAsTask={(text) => {
         // K3: this entry is a plain ToDo; the line is gone for it.
         setPlainFor(text);
         // A plain ToDo: the local model never reads it as an instruction either.
         declinedRef.current = text.trim();
-        void add(undefined, { plain: true });
+        void add(undefined);
       }}
       quietSubmit={!!pending}
       {...(lead || topicChip

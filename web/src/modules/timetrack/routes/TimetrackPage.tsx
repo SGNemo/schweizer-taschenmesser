@@ -2,7 +2,6 @@ import { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { useNow } from '@/core/focus/useNow';
 import type { CSSProperties } from 'react';
-import { formatMinutes } from '@/core/i18n/format';
 import { formatMoney } from '@/core/money';
 import { useWeekStart } from '@/core/settings/core';
 import { addDaysStr, formatDay, today } from '@/core/time/dates';
@@ -177,9 +176,9 @@ export default function TimetrackPage() {
     <>
       <PageHeader
         title={tTimetrack.title}
-        // Phone: the "⋯" menu lies beside the report's range, not on a row of its own. The stage on "Heute" and the
-        // project rows reach the right edge: there the menu keeps its row.
-        besideContent={view === 'report'}
+        // Phone: the stage on "Heute" and the project rows reach the right edge, so the "⋯" menu lies beside the tabs,
+        // in every view at the same place.
+        besideViews
         views={
           <Tabs
             label={tTimetrack.tabs.label}
@@ -315,15 +314,11 @@ export default function TimetrackPage() {
                         items={[
                           {
                             icon: 'clock',
-                            label: tTimetrack.tiles.today(
-                              formatMinutes(jobToday.get(j.id) ?? 0, { compact: true }),
-                            ),
+                            label: tTimetrack.tiles.today(duration(jobToday.get(j.id) ?? 0)),
                           },
                           {
                             icon: 'calendarDays',
-                            label: tTimetrack.tiles.week(
-                              formatMinutes(jobWeek.get(j.id) ?? 0, { compact: true }),
-                            ),
+                            label: tTimetrack.tiles.week(duration(jobWeek.get(j.id) ?? 0)),
                           },
                         ]}
                         state={runs ? tTimetrack.running : undefined}

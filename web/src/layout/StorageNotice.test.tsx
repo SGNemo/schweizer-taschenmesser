@@ -24,7 +24,7 @@ describe('StorageNotice', () => {
   it('shows the full-storage notice with where to free space until it is closed', () => {
     render(<StorageNotice />);
     act(() => showStorageNotice('quota'));
-    expect(screen.getByRole('alert')).toHaveTextContent('Daten → Speicher');
+    expect(screen.getByRole('alert')).toHaveTextContent('Sync & Backup → Speicher');
     fireEvent.click(screen.getByRole('button', { name: 'Schließen' }));
     expect(screen.queryByRole('alert')).toBeNull();
   });

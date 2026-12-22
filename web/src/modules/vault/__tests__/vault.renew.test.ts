@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
   canRenew,
-  countByCategory,
   dateKind,
   deadlineRows,
   RENEWABLE,
@@ -192,11 +191,5 @@ describe('deadline timeline rows', () => {
     );
     expect(rows.map((r) => r.doc.title)).toEqual(['Vertrag', 'Garantie']);
     expect(older).toBe(3);
-  });
-
-  it('counts documents per category', () => {
-    expect(
-      countByCategory([{ category: 'contract' }, { category: 'contract' }, { category: 'health' }]),
-    ).toEqual({ contract: 2, health: 1 });
   });
 });

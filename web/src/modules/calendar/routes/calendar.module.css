@@ -897,7 +897,7 @@ button.recentChip {
 }
 .miniTitle {
   margin: 0 0 var(--space-1);
-  font-size: var(--text-base);
+  font-size: var(--text-md);
 }
 /* "Mai" is narrower than a finger (U58). */
 .miniTitle .linkBtn {

@@ -26,21 +26,12 @@
   text-transform: uppercase;
 }
 
-/* KPI tiles; the line above them says what the head's figure is made of. */
-.breakdown {
-  margin: 0 0 var(--space-4);
-  color: var(--text-muted);
-  font-size: var(--text-sm);
-  font-variant-numeric: var(--font-num);
-}
 .negative {
   color: var(--danger);
 }
 /* Heading of the bookings beside the overview (wide pages). */
 .asideTitle {
   margin: 0 0 var(--space-3);
-  font-size: var(--text-md);
-  font-weight: var(--weight-semibold);
 }
 .kpis {
   container: kpis / inline-size;
@@ -83,8 +74,6 @@
   white-space: nowrap;
 }
 .chartTitle {
-  font-size: var(--text-md);
-  font-weight: var(--weight-semibold);
   /* A chart's value axis starts at its top edge: room under the heading so its top label never touches it. */
   margin: 0 0 var(--space-4);
 }
@@ -155,8 +144,6 @@
   white-space: nowrap;
 }
 .sectionTitle {
-  font-size: var(--text-md);
-  font-weight: var(--weight-semibold);
   margin: var(--space-5) 0 var(--space-2);
 }
 .form {
@@ -270,7 +257,7 @@
 
 .splitBox legend {
   padding: 0 var(--space-2);
-  color: var(--text-2);
+  color: var(--text-muted);
   font-size: var(--text-sm);
 }
 
@@ -288,7 +275,7 @@
 }
 
 .iconPick legend {
-  color: var(--text-2);
+  color: var(--text-muted);
   font-size: var(--text-sm);
   padding: 0 0 var(--space-1);
 }
@@ -349,7 +336,7 @@
 
 .delta {
   font-size: var(--text-sm);
-  color: var(--text-2);
+  color: var(--text-muted);
 }
 /* Wide row: the full sentence per card. Narrow row (phone): arrow and amount in one line, the month named once below. */
 .deltaShort,

@@ -10,7 +10,7 @@ import {
   storedCurrency,
 } from '@/core/money';
 import { addMonthsStr, today } from '@/core/time/dates';
-import { deleteBlob, putBlob } from '@/core/blobs';
+import { deleteBlob } from '@/core/blobs';
 import { copyData } from '@/core/db/copy';
 import { t } from '@/strings';
 import {
@@ -154,10 +154,9 @@ function Form({
         attachment: attachmentMeta,
       },
       opened ?? undefined,
+      file,
     );
-    // The file goes to the device-local store after the record exists (its id is the key).
-    if (file) await putBlob(attachmentKey(saved.id), file);
-    else if (attachment.kind === 'remove' && existing?.attachment)
+    if (attachment.kind === 'remove' && existing?.attachment)
       await deleteBlob(attachmentKey(saved.id));
     onClose();
   }

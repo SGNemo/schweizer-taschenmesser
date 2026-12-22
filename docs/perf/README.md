@@ -137,6 +137,32 @@ The bundle budget blocks pull requests.
 - The E2E build (`--mode e2e`) is 18.6–19.6 KB gzip larger on the critical path than production, so CI no longer measures it.
 - Re-baselined: 107 files, 737.7 KB gzip, limits 112 files / 774.5 KB.
 
+## Done 2026-12-22 (reads in one go)
+
+`repo.active().toArray()` (about 600 callers) was a Dexie collection with a filter, and Dexie reads such a collection
+with a cursor: one round trip to the database per row. `core/db/live.ts` asks for all rows at once (`getAll`) and drops
+the tombstones afterwards; `checkDb` reads one row of all 73 tables in one transaction instead of 73.
+
+`xl` data (34 000 rows), desktop, CPU 1×, unminified seeded build, three starts each, time until the last database read
+is answered:
+
+| | before | after |
+| --- | --- | --- |
+| Start on the overview | 6.14 / 5.89 / 5.89 s | 2.96 / 3.13 / 3.13 s |
+| Start on finance | 6.56 / 6.78 / 6.66 s | 2.94 / 2.75 / 3.07 s |
+| Rows read, overview / finance | 170 431 / 230 873 | 97 848 / 78 898 |
+| Sum of long tasks, overview / finance | 0.73 / 0.88 s | 0.95 / 1.01 s |
+
+The long tasks grow a little: rows arrive in one block, and Dexie's live-query cache clones each result.
+
+`medium` data, `feel-ab` start, 3 rounds: settled 2716 (2303–2992) → 2306 (1915–2316) ms, script 450 → 325 ms.
+The health check alone, raw IndexedDB, 73 stores, median of 9: 32 → 3 ms at 1×, 83 → 8 ms at 4×; the first render waits
+for it (rank 5).
+
+Follow-up the same day: "does this module hold entries?" (`moduleHasEntries`, asked twice at every start) stops at the
+first live row instead of counting the whole table. Tried and discarded: all widget files of `src/modules/*/widgets` in
+one chunk (rank 3): settled 1872 → 1887 ms (7 rounds), with `FEEL_LATENCY=5` 2002 → 1971 ms (5 rounds), both noise.
+
 ## Packages (one chat each)
 
 Each block is a ready prompt. Common part for all: `Repo schweizer-taschenmesser, own branch from develop, PR into develop, do not merge. Read docs/perf/README.md (ranked list) first. Before/after with npm run measure:feel:ab (15 alternating runs, CPU 1× and 4×) in the PR.`

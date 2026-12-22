@@ -134,7 +134,8 @@ test('fresh install: setup, sync, one entry per core module, backup/restore, lan
     .getByRole('dialog', { name: 'Backup ersetzen?' })
     .getByRole('button', { name: 'Ersetzen', exact: true })
     .click();
-  await expect(page.getByText(/Einträge wiederhergestellt|entfernt/).first()).toBeVisible();
+  // The whole phrase: the texts of "Zuletzt gelöscht" on the same page also say "entfernt".
+  await expect(page.getByText(/(Eintrag|Einträge) wiederhergestellt/).first()).toBeVisible();
   await backSettled(page);
   await page.goto('/todos?list=inbox');
   await expect(page.getByRole('checkbox', { name: 'Brot kaufen' })).toBeVisible();

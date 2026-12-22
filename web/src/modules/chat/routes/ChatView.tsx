@@ -24,6 +24,7 @@ import {
 import { SignatureMark } from '@/ui/identity';
 import { SetupEmpty, SetupHint, useChatSetup } from '../components/SetupHint';
 import { StartDataMenu } from '@/core/importer/StartDataMenu';
+import { ChatTabs } from '../components/ChatTabs';
 import { ThreadView } from '../components/ThreadView';
 import { chatKeyAction } from '../keys';
 import { contextModules } from '../context';
@@ -266,7 +267,7 @@ export default function ChatPage() {
 
   return (
     <>
-      <PageHeader title={tChat.title}>
+      <PageHeader title={tChat.title} views={<ChatTabs value="chats" />} besideContent={setupRead}>
         {setupRead && !needsSetup ? (
           // One filled action per page (C23): while the empty state offers "Neuer Chat", this steps back.
           <PageAction
@@ -297,23 +298,6 @@ export default function ChatPage() {
           ]}
         />
       </PageHeader>
-      {/* Models and playground in plain sight (not in „⋯“), under the head: the head holds only the action and „⋯“
-          (Identity 4.0). The playground page explains itself where it cannot run. */}
-      {setupRead ? (
-        <div className={styles.tools} data-testid="chat-tools">
-          <Button onClick={() => void navigate('/chat/models')} data-testid="chat-open-models">
-            <Icon name="cpu" size={18} />
-            {tChat.playground.headerModels}
-          </Button>
-          <Button
-            onClick={() => void navigate('/chat/playground')}
-            data-testid="chat-open-playground"
-          >
-            <Icon name="play" size={18} />
-            {tChat.playground.headerPlayground}
-          </Button>
-        </div>
-      ) : null}
       {setupRead && needsSetup ? (
         <>
           <SetupEmpty setup={setup} />

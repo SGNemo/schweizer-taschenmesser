@@ -9,16 +9,19 @@ export function MailHeader({
   unread,
   onCompose,
   onSettings,
+  besideContent,
 }: {
   unread: number | undefined;
   /** Only where the account can write. */
   onCompose?: () => void;
   onSettings: () => void;
+  /** Phone: the list's first row leaves room for the "⋯" (`.besideMenu`). */
+  besideContent: boolean;
 }) {
   return (
     <>
       <InboxHead unread={unread} />
-      <PageHeader title={t.mail.meta.name}>
+      <PageHeader title={t.mail.meta.name} besideContent={besideContent}>
         {onCompose ? (
           <PageAction short={tMail.write.short} plusName={tMail.write.newMail} onClick={onCompose}>
             <Icon name="plus" size={18} />

@@ -405,6 +405,16 @@ export const mail: Strings['mail'] & MailStrings = {
       retry: 'Try again',
       edit: 'Edit',
       sent: 'Mail sent.',
+      unsent: (to: string) =>
+        `The mail to ${to} was not sent because Nemo was closed before it went out.`,
+      unclear: (to: string) =>
+        `Nemo was closed while the mail to ${to} was being sent. Check “Sent” first to see whether it went out.`,
+      discard: 'Discard',
+      discarded: 'Mail discarded.',
+      leftover: (n: number) =>
+        n === 1
+          ? 'A mail was not sent. You will find it in “Mail”.'
+          : `${n} mails were not sent. You will find them in “Mail”.`,
     },
   },
   find: {

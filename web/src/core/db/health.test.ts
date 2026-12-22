@@ -41,6 +41,47 @@ describe('database health', () => {
     expect(await checkDb(mk())).toBeUndefined();
   });
 
+  it('reads every table in one transaction when all is well', async () => {
+    const d = mk();
+    const tx = vi.spyOn(IDBDatabase.prototype, 'transaction'); // Dexie binds it while opening
+    await d.open();
+    tx.mockClear();
+    expect(await checkDb(d)).toBeUndefined();
+    expect(tx).toHaveBeenCalledTimes(1);
+    expect([...(tx.mock.calls[0]![0] as string[])].sort()).toEqual(
+      d.tables.map((t) => t.name).sort(),
+    );
+    tx.mockRestore();
+  });
+
+  it('names exactly the tables that cannot be read', async () => {
+    const d = mk();
+    await d.open();
+    const real = IDBObjectStore.prototype.openCursor;
+    const realGetAll = IDBObjectStore.prototype.getAll;
+    const broken = (store: IDBObjectStore) => {
+      if (store.name === 'todos_task') throw new DOMException('unreadable', 'DataError');
+    };
+    const cursor = vi.spyOn(IDBObjectStore.prototype, 'openCursor').mockImplementation(function (
+      this: IDBObjectStore,
+      ...args
+    ) {
+      broken(this);
+      return real.apply(this, args);
+    });
+    const all = vi.spyOn(IDBObjectStore.prototype, 'getAll').mockImplementation(function (
+      this: IDBObjectStore,
+      ...args
+    ) {
+      broken(this);
+      return realGetAll.apply(this, args as Parameters<typeof realGetAll>);
+    });
+    const problem = await checkDb(d);
+    cursor.mockRestore();
+    all.mockRestore();
+    expect(problem).toMatchObject({ name: 'DataError', tables: ['todos_task'] });
+  });
+
   it('detects a database from a newer version and never touches it in repair', async () => {
     const name = `newer-${Date.now()}`;
     await newerDatabase(name);
@@ -110,15 +151,22 @@ describe('database health', () => {
   it('empties an unreadable table and reports healthy afterwards', async () => {
     const d = mk();
     await d.open();
-    const real = d.table('todos_task');
-    const spy = vi.spyOn(real, 'limit').mockImplementationOnce(() => {
-      throw new Error('corrupt table');
+    const broken = d.table('todos_task');
+    // Unreadable until it is emptied, however often it is asked.
+    const read = broken.limit.bind(broken);
+    const empty = broken.clear.bind(broken);
+    let corrupt = true;
+    vi.spyOn(broken, 'limit').mockImplementation((n) => {
+      if (corrupt) throw new Error('corrupt table');
+      return read(n);
+    });
+    const clear = vi.spyOn(broken, 'clear').mockImplementation(() => {
+      corrupt = false;
+      return empty();
     });
     const problem = await checkDb(d);
-    expect(problem?.tables).toEqual(['todos_task']);
-    spy.mockImplementationOnce(() => {
-      throw new Error('corrupt table');
-    });
+    expect(problem).toMatchObject({ message: 'corrupt table', tables: ['todos_task'] });
     expect(await repairDb(d)).toBeUndefined();
+    expect(clear).toHaveBeenCalledTimes(1);
   });
 });

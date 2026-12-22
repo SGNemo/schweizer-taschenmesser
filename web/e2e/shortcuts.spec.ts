@@ -141,8 +141,12 @@ test.describe('desktop', { tag: '@desktop' }, () => {
 
 test('the section works without keys: remove and restore a key by tapping', async ({ page }) => {
   await ready(page, SHORTCUTS);
+  // The section is a lazy chunk: wait for its rows first, `count()` below does not wait.
   const timer = page.getByTestId('shortcut-tool-timer');
   await expect(timer).toContainText('F8');
+  // On the phone the keys wait behind one line.
+  const fold = page.getByTestId('shortcuts-group-keys');
+  if (await fold.count()) await fold.locator('summary').click();
   await page.getByRole('button', { name: /^Entfernen: .*Timer/ }).click();
   await expect(timer).toContainText('Keine Taste');
   await page.getByRole('button', { name: /^Standard: .*Timer/ }).click();

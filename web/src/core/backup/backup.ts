@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { db as defaultDb, type TaschenmesserDB } from '@/core/db/db';
 import { formatHlc, HLC_RE, isHlcTooFarAhead } from '@/core/db/hlc';
-import { now } from '@/core/time/now';
+import { now, toDateString } from '@/core/time/now';
 import { syncedTableNames } from '@/core/db/schema';
 import { allManifests } from '@/core/modules/registry';
 import type { StorageAdapter } from '@/core/storage/types';
@@ -116,7 +116,7 @@ export function backupCounts(backup: Pick<Backup, 'tables'>): { records: number;
 }
 
 export function backupFileName(date: Date = new Date(now())): string {
-  return `nemo-backup-${date.toISOString().slice(0, 10)}.json`;
+  return `nemo-backup-${toDateString(date)}.json`;
 }
 
 export function parseBackup(text: string): ParseResult {

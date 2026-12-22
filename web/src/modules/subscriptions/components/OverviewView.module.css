@@ -182,11 +182,6 @@
   border-radius: var(--radius-lg);
   padding: var(--space-3) var(--space-4);
 }
-.stageTitle {
-  margin: 0;
-  font-size: var(--text-label);
-  font-weight: var(--weight-semibold);
-}
 .stage > .days {
   flex-basis: 100%;
 }

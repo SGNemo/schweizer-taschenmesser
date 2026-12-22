@@ -421,9 +421,8 @@
   min-height: var(--touch);
   margin: 0;
   padding-inline-end: calc(var(--touch) + var(--space-3));
+}
+.planPlaces legend {
   font-size: var(--text-label);
   font-weight: var(--weight-semibold);
-}
-.listHead {
-  color: var(--text-muted);
 }
