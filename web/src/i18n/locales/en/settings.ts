@@ -124,7 +124,7 @@ export const settings: Strings['settings'] = {
     other: 'Other',
   },
   moduleGroups: {
-    fields: 'Fields',
+    fields: 'Settings',
     more: (n: number) => `+ ${n}`,
   },
   maturity: {
@@ -153,7 +153,7 @@ export const settings: Strings['settings'] = {
   cat: {
     allgemein: {
       title: 'General',
-      description: 'Name, week start, language and formats',
+      description: 'Language, formats, profiles, shortcuts, recently deleted',
       keywords: ['Language', 'Currency', 'Time zone', 'Date', 'Name'],
     },
     darstellung: {
@@ -188,17 +188,17 @@ export const settings: Strings['settings'] = {
     },
     ki: {
       title: 'AI',
-      description: 'Providers, order, limits and statistics',
+      description: 'Providers, local model, adding entries, usage',
       keywords: ['Assistant', 'Claude', 'OpenAI', 'Ollama', 'API key', 'Model'],
     },
     verbindungen: {
       title: 'Connections',
-      description: 'Google, calendar subscriptions and local interface',
+      description: 'Google, calendar subscriptions, weather and network',
       keywords: ['Connector', 'Calendar', 'Google', 'ICS', 'API', 'MCP'],
     },
     schnellerfassung: {
       title: 'Quick capture',
-      description: 'Keyboard shortcut, tray and autostart',
+      description: 'Where a short sentence goes, keys and voice',
       keywords: ['Hotkey', 'Keyboard shortcut', 'Tray', 'Autostart'],
     },
     updates: {

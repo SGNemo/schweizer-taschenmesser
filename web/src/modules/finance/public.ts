@@ -2,7 +2,7 @@
  * Read-only API for modules that are allowed to look at finance data (budgets).
  * Everything else must use the event bus or manifest contributions.
  */
-import { notDeleted } from '@/core/db/repo';
+import { live } from '@/core/db/live';
 import { compareText } from '@/core/i18n/format';
 import { endOfMonthStr } from '@/core/time/dates';
 import { currencyOf, mainCurrency } from '@/core/money';
@@ -113,11 +113,11 @@ export async function expensesBetween(
       .map((a) => a.id),
   );
   // Only the range's bookings are read (index `date`), not the whole table.
-  const inRange = await transactionRepo.table
-    .where('date')
-    .between(from, until !== undefined && until < to ? until : to, true, true)
-    .filter(notDeleted)
-    .toArray();
+  const inRange = await live(
+    transactionRepo.table
+      .where('date')
+      .between(from, until !== undefined && until < to ? until : to, true, true),
+  ).toArray();
   for (const tx of inRange) {
     if (tx.kind !== 'expense' || isTransfer(tx) || !accountIds.has(tx.accountId)) continue;
     // A split booking counts per part; transfers between own accounts are no expense.

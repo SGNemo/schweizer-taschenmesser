@@ -1,4 +1,4 @@
-import { notDeleted } from '@/core/db/repo';
+import { live } from '@/core/db/live';
 import { formatMoney } from '@/core/money';
 import type { CalendarSource } from '@/core/modules/types';
 import { remainingMinor } from './logic';
@@ -6,11 +6,10 @@ import { invoiceRepo } from './repo';
 
 /** Open invoices appear on their due date. */
 const source: CalendarSource = async (range) => {
-  const invoices = await invoiceRepo.table
-    .where('dueDate')
-    .between(range.from, range.to, true, true)
-    .filter((i) => notDeleted(i) && i.status === 'open')
-    .toArray();
+  const invoices = await live(
+    invoiceRepo.table.where('dueDate').between(range.from, range.to, true, true),
+    (i) => i.status === 'open',
+  ).toArray();
   return invoices.map((i) => ({
     id: i.id,
     source: 'invoices',

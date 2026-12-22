@@ -60,6 +60,15 @@
   gap: var(--space-hair);
   min-width: 0;
 }
+/* The text keeps a readable width: a control too wide to stand beside it goes below, instead of squeezing the
+   description into a narrow column. */
+.row:not(.stacked) {
+  flex-wrap: wrap;
+}
+.row:not(.stacked) > .text,
+.row:not(.stacked) > .lead {
+  flex: 1 1 13rem;
+}
 .lead {
   display: flex;
   align-items: center;
@@ -82,6 +91,8 @@
   min-width: 0;
   max-width: 100%;
   display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
   justify-content: flex-end;
 }
 /* Wide controls (tile pickers) always sit below the text. */
@@ -105,6 +116,13 @@
     align-items: stretch;
     gap: var(--space-2);
   }
+  .row:not(.stacked) {
+    flex-wrap: nowrap;
+  }
+  .row:not(.stacked) > .text,
+  .row:not(.stacked) > .lead {
+    flex: 0 1 auto;
+  }
   .control {
     flex: 1;
     justify-content: flex-start;
@@ -117,6 +135,10 @@
     flex-direction: row;
     align-items: center;
     gap: var(--space-3);
+  }
+  .row:not(.stacked):has(> .control > :only-child [role='switch']) > .text,
+  .row:not(.stacked):has(> .control > :only-child [role='switch']) > .lead {
+    flex: 1 1 0;
   }
   .row:not(.stacked):has(> .control > :only-child [role='switch']) > .control {
     flex: none;

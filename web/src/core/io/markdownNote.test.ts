@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { noteDates, parseMarkdownNote, parseMarkdownNotes, parseNoteDate } from './markdownNote';
+import { noteDates, parseMarkdownNote, parseNoteDate } from './markdownNote';
 
 describe('parseMarkdownNote', () => {
   it('reads title and tags from Obsidian front matter', () => {
@@ -61,18 +61,6 @@ describe('parseMarkdownNote', () => {
   });
   it('ignores an unclosed front matter block', () => {
     expect(parseMarkdownNote('---\nHallo', 'a.md')?.body).toBe('---\nHallo');
-  });
-});
-
-describe('parseMarkdownNotes', () => {
-  it('reads several files and counts empty ones', () => {
-    const r = parseMarkdownNotes([
-      { name: 'a.md', text: 'Eins' },
-      { name: 'leer.md', text: '' },
-      { name: 'b.md', text: '# Zwei\ntext' },
-    ]);
-    expect(r.notes.map((n) => n.title)).toEqual(['a', 'Zwei']);
-    expect(r.empty).toBe(1);
   });
 });
 

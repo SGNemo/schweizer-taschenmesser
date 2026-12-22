@@ -26,18 +26,6 @@ export function excerpt(n: Pick<Note, 'title' | 'body'>, max = 140): string {
 export const SCRATCH_ID = 'scratch';
 export const isScratch = (n: { id: string }): boolean => n.id === SCRATCH_ID;
 
-/** Scratch pad first, then pinned, then most recently changed. */
-export function sortNotes<T extends Note & { id: string; updatedAt: number }>(
-  notes: readonly T[],
-): T[] {
-  return [...notes].sort(
-    (a, b) =>
-      Number(isScratch(b)) - Number(isScratch(a)) ||
-      Number(b.pinned) - Number(a.pinned) ||
-      b.updatedAt - a.updatedAt,
-  );
-}
-
 export function searchNotes<T extends Note>(notes: readonly T[], query: string): T[] {
   const q = fold(query.trim());
   return q

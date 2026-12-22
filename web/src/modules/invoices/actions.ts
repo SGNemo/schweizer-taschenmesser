@@ -119,6 +119,15 @@ export async function saveInvoice(
   const patch = base ? changedFields(base, data) : data;
   const saved = id ? await invoiceRepo.update(id, patch) : await invoiceRepo.create(data);
   if (saved.status === 'paid') await announcePaid(saved);
+  else if (saved.payments?.length && fullyCovered(saved)) {
+    // The amount was lowered to what the part payments already cover: nothing is left to pay.
+    const last = saved.payments
+      .map((p) => p.date)
+      .sort()
+      .at(-1);
+    await markPaid(saved.id, last);
+    return (await invoiceRepo.get(saved.id)) ?? saved;
+  }
   return saved;
 }
 

@@ -9,7 +9,7 @@ export const tSecurity = defineBundle(
   {
     cat: {
       title: 'Sicherheit',
-      description: 'App-Sperre, Bildschirmschutz, Backups, Zugriffe, Tresor',
+      description: 'App-Sperre, Backups, Tresor und Zugriffe',
       keywords: [
         'Passwort',
         'Sperre',
@@ -89,7 +89,7 @@ export const tSecurity = defineBundle(
     en: {
       cat: {
         title: 'Security',
-        description: 'App lock, screen guard, backups, access, password vault',
+        description: 'App lock, backups, password vault and access',
         keywords: [
           'Password',
           'Lock',

@@ -111,10 +111,6 @@ export function reorderInFolder(
   );
 }
 
-/** The folder a playlist is in, if any. */
-export const folderOf = (folders: readonly PlaylistFolder[], playlistId: string) =>
-  folders.find((f) => f.playlists.includes(playlistId));
-
 /**
  * „Rückgängig“ after a delete: the folder back at its place, with the playlists that have not gone into another folder
  * since.

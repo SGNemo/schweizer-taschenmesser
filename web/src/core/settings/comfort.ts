@@ -4,7 +4,7 @@
  * docs/product/comfort/02-plan.md.
  */
 import { z } from 'zod';
-import { getSettings, setSettings, useSettings } from './settings';
+import { useSettings } from './settings';
 
 export const COMFORT_SCOPE = 'comfort';
 
@@ -51,9 +51,3 @@ export function useAdvanced(moduleId: string): readonly [boolean, (advanced: boo
     (advanced) => void patch(withModuleAdvanced(s, moduleId, advanced)),
   ] as const;
 }
-
-export const getComfortSettings = (): Promise<ComfortSettings> =>
-  getSettings(COMFORT_SCOPE, comfortSettingsSchema, DEFAULT_COMFORT);
-
-export const patchComfortSettings = (patch: Partial<ComfortSettings>): Promise<void> =>
-  setSettings(COMFORT_SCOPE, patch);

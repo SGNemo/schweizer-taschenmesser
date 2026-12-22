@@ -10,7 +10,6 @@ import {
   suggestNames,
   totals,
   findOpen,
-  isDuplicate,
   mergeQuantity,
   nextOrder,
   parseEntry,
@@ -94,8 +93,6 @@ describe('lists module', () => {
       { name: 'Milch', done: false },
       { name: 'Brot', done: true },
     ];
-    expect(isDuplicate(items, ' milch ')).toBe(true);
-    expect(isDuplicate(items, 'Brot')).toBe(false);
     expect(findOpen(items, 'MILCH')?.name).toBe('Milch');
     expect(progress(items)).toEqual({ done: 1, total: 2, complete: false });
     expect(progress([{ done: true }]).complete).toBe(true);
