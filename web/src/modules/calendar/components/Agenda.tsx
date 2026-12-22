@@ -38,8 +38,7 @@ export function Agenda({
           <div key={d} className={styles.agendaDay}>
             <h3 className={styles.agendaHead}>{formatDay(d, 'EEEE, d. MMMM')}</h3>
             {list.length === 0 ? (
-              // Still reading: the line keeps its room and does not claim yet that nothing is planned.
-              <p className={styles.muted}>{items ? tCalendar.nothing : '\u00a0'}</p>
+              <p className={styles.muted}>{tCalendar.nothing}</p>
             ) : (
               <ul className={styles.itemList}>
                 {list.map((i) => (
