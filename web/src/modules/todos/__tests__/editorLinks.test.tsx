@@ -93,7 +93,8 @@ it('a gone link says so; removing takes only that entry off the task, at once an
   await waitFor(() =>
     expect(screen.getByRole('button', { name: 'Bleibt entfernen' })).toHaveFocus(),
   );
-  expect(await undoLast()).toBeTruthy();
+  // The undo entry is recorded a moment after the write itself is stored.
+  await waitFor(async () => expect(await undoLast()).toBeTruthy());
   expect(await stored(task.id)).toHaveLength(2);
 });
 
@@ -112,7 +113,8 @@ it('one remove behaviour for every row: an alive link goes at once too, and an u
   // Written without „Speichern“.
   await waitFor(async () => expect(await stored(task.id)).toEqual(['Zweiter']));
   // Undo while the editor is still open: the row comes back …
-  expect(await undoLast()).toBeTruthy();
+  // The undo entry is recorded a moment after the write itself is stored.
+  await waitFor(async () => expect(await undoLast()).toBeTruthy());
   expect(await screen.findByRole('button', { name: 'Termin: Erster' })).toBeInTheDocument();
   // … and saving something else does not take it away again.
   await userEvent.selectOptions(screen.getByLabelText('Priorität'), '2');
