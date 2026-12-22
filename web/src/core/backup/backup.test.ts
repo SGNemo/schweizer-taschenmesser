@@ -77,6 +77,8 @@ describe('createBackup / parseBackup', () => {
     expect(backup.tables.example_entry!.map((r) => r.id).sort()).toEqual([keep.id, gone.id].sort());
     expect(serializeBackup(backup)).not.toContain('geheim');
     expect(backupFileName(new Date('2026-09-29T10:00:00Z'))).toBe('nemo-backup-2026-09-29.json');
+    // The day on the wall clock, also shortly after midnight (where UTC is still on the day before).
+    expect(backupFileName(new Date(2026, 8, 29, 0, 30))).toBe('nemo-backup-2026-09-29.json');
   });
 
   it('round-trips through JSON text', async () => {

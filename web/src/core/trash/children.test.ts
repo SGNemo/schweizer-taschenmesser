@@ -2,6 +2,9 @@ import { beforeEach, expect, it } from 'vitest';
 import { z } from 'zod';
 import { db } from '@/core/db/db';
 import { createRepo } from '@/core/db/repo';
+import { deleteGoal } from '@/modules/budgets/repo';
+import { deletePerson } from '@/modules/people/repo';
+import { deleteList, deleteTask } from '@/modules/todos/repo';
 import { listTrash, purgeEntry, restoreEntry } from './trash';
 
 // QA round 4, X06: an account (with all its bookings), a booking, a habit (with its history) and a
@@ -11,6 +14,12 @@ const bookings = createRepo('finance_transaction', z.looseObject({}));
 const goals = createRepo('habits_goal', z.looseObject({}));
 const entries = createRepo('habits_entry', z.looseObject({}));
 const sessions = createRepo('timetrack_session', z.looseObject({}));
+const lists = createRepo('todos_list', z.looseObject({}));
+const tasks = createRepo('todos_task', z.looseObject({}));
+const savings = createRepo('budgets_goal', z.looseObject({}));
+const deposits = createRepo('budgets_deposit', z.looseObject({}));
+const persons = createRepo('people_person', z.looseObject({}));
+const gifts = createRepo('people_gift', z.looseObject({}));
 
 beforeEach(async () => {
   for (const t of [
@@ -19,6 +28,12 @@ beforeEach(async () => {
     'habits_goal',
     'habits_entry',
     'timetrack_session',
+    'todos_list',
+    'todos_task',
+    'budgets_goal',
+    'budgets_deposit',
+    'people_person',
+    'people_gift',
     '_outbox',
     '_meta',
     '_settings',
@@ -115,4 +130,53 @@ it('removing a deleted transfer for good removes both halves', async () => {
   const [entry] = await listTrash();
   expect(await purgeEntry(entry!)).toBe(true);
   expect(await listTrash()).toEqual([]);
+});
+
+it('a deleted savings goal comes back with what was saved', async () => {
+  const goal = await savings.create({ name: 'Urlaub', targetMinor: 100_000 });
+  const deposit = await deposits.create({ goalId: goal.id, amountMinor: 5000 });
+  await deleteGoal(goal.id);
+  const listed = await listTrash();
+  expect(listed.map((e) => [e.title, e.kind])).toEqual([['Urlaub', 'goal']]);
+  await restoreEntry(listed[0]!);
+  expect(await deposits.get(deposit.id)).toBeDefined();
+});
+
+it('a deleted person is one entry and comes back with their gifts', async () => {
+  const person = await persons.create({ name: 'Mia' });
+  const gift = await gifts.create({ personId: person.id, title: 'Buch' });
+  await deletePerson(person.id);
+  const listed = await listTrash();
+  expect(listed.map((e) => [e.title, e.kind])).toEqual([['Mia', 'person']]);
+  await restoreEntry(listed[0]!);
+  expect(await gifts.get(gift.id)).toBeDefined();
+});
+
+it('a deleted ToDo is one entry and comes back with its subtasks', async () => {
+  const list = await lists.create({ name: 'Privat' });
+  const task = await tasks.create({ listId: list.id, title: 'Umzug' });
+  const subs = [];
+  for (const title of ['Kisten', 'Wagen'])
+    subs.push(await tasks.create({ listId: list.id, parentId: task.id, title }));
+  await deleteTask(task.id);
+  const listed = await listTrash();
+  expect(listed.map((e) => [e.title, e.kind])).toEqual([['Umzug', 'todo']]);
+  await restoreEntry(listed[0]!);
+  for (const s of subs) expect(await tasks.get(s.id)).toBeDefined();
+  // A subtask deleted on its own is still offered on its own.
+  await tasks.remove(subs[0]!.id);
+  expect((await listTrash()).map((e) => e.title)).toEqual(['Kisten']);
+});
+
+it('a deleted ToDo list is one entry and comes back with its ToDos', async () => {
+  const list = await lists.create({ name: 'Garten' });
+  const task = await tasks.create({ listId: list.id, title: 'Hecke' });
+  const sub = await tasks.create({ listId: list.id, parentId: task.id, title: 'Schere' });
+  await deleteList(list.id);
+  const listed = await listTrash();
+  expect(listed.map((e) => [e.title, e.kind])).toEqual([['Garten', 'list']]);
+  await restoreEntry(listed[0]!);
+  expect((await tasks.active().toArray()).map((x) => x.id).sort()).toEqual(
+    [task.id, sub.id].sort(),
+  );
 });

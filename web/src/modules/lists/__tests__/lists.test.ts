@@ -175,6 +175,18 @@ describe('lists repo', () => {
     expect((await itemsOf(copyId)).length).toBe(2);
   });
 
+  it('a copied shopping list keeps section, price and "comes back" of its entries', async () => {
+    await listRepo.create(
+      { name: 'Woche', kind: 'shopping', order: 1, icon: 'cart', tone: 0 },
+      { id: 'week' },
+    );
+    const entry = { name: 'Milch', section: 'dairy', priceCents: 129, recurring: true } as const;
+    await itemRepo.create({ listId: 'week', ...entry, done: true, order: 0 });
+    const copyId = await duplicateList('week');
+    expect(await listRepo.get(copyId)).toMatchObject({ icon: 'cart', tone: 0 });
+    expect(await itemsOf(copyId)).toMatchObject([{ ...entry, done: false }]);
+  });
+
   it('shopping.requested lands on the shopping list once', async () => {
     await addRequested({ name: 'Butter' });
     await addRequested({ name: 'Butter' });
