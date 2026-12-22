@@ -1,5 +1,5 @@
 import { expect, test, type Page, type Route } from '@playwright/test';
-import { addAiPreset, dismissNotices } from './helpers';
+import { addAiPreset, backSettled, dismissNotices } from './helpers';
 
 test.beforeEach(({ page }) => dismissNotices(page));
 
@@ -392,6 +392,7 @@ test.describe('KI-Assistent Stufe 2 (Claude, gemockt)', () => {
     await page.getByTestId('ai-write-confirm').click();
     await expect(page.getByRole('dialog')).toHaveCount(0);
     await expect.poll(() => countRows(page, 'calendar_event')).toBe(before + 1);
+    await backSettled(page);
     await page.goto('/calendar?view=day&date=2026-10-01');
     await expect(page.getByRole('main').getByText('Miete überweisen').first()).toBeVisible();
   });

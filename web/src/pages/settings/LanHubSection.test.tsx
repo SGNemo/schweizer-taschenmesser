@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createFakeLanHubParts } from '@/core/platform/fakeLanHub';
 import { useSyncStatus } from '@/core/sync/status';
@@ -57,8 +57,9 @@ describe('LanHubSection (desktop)', () => {
 
     // a phone scanned the QR and knocks: the PC shows its name and the 6-digit code
     fake.parts.hooks.knock('Pixel 7', '482913');
-    await act(async () => new Promise((r) => setTimeout(r, 1100)));
-    expect(screen.getByTestId('lan-pair-ask').textContent).toBe('Pixel 7 koppeln? Code 482 913');
+    await waitFor(() =>
+      expect(screen.getByTestId('lan-pair-ask').textContent).toBe('Pixel 7 koppeln? Code 482 913'),
+    );
 
     fireEvent.click(screen.getByTestId('lan-pair-confirm'));
     await flush();
@@ -118,9 +119,8 @@ describe('LanHubSection (desktop)', () => {
     // the user switched the network to "Privat": the next status shows the QR
     isPublic = false;
     fake.parts.hub.status = real;
-    await act(async () => new Promise((r) => setTimeout(r, 1600)));
+    expect(await screen.findByTestId('lan-pair-qr')).toBeTruthy();
     expect(screen.queryByTestId('lan-pair-blocked')).toBeNull();
-    expect(screen.getByTestId('lan-pair-qr')).toBeTruthy();
   });
 
   it('offers "Mit einem anderen PC koppeln" only where this PC can pair as a client', () => {

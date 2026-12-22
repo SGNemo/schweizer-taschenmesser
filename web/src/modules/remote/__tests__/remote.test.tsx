@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import 'fake-indexeddb/auto';
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createFakeRemoteParts } from '@/core/platform/fakeRemote';
@@ -632,8 +632,7 @@ describe('power: "Monitor aus" and "PC ausschalten …"', () => {
     fake.parts.hooks.failOpen('network', 5);
     useSyncStatus.getState().set({ phase: 'error', via: 'lanClient', error: undefined });
     fireEvent.click(key('play-pause'));
-    await act(async () => new Promise((r) => setTimeout(r, 1500)));
-    expect(remoteSession.view().kind).toBe('unreachable');
+    await waitFor(() => expect(remoteSession.view().kind).toBe('unreachable'));
     expect(power()).toContain('Der PC fährt herunter.');
     expect(state()).not.toContain('nicht erreichbar');
   });
