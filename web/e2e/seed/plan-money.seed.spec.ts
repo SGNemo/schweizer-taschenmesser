@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page } from '@playwright/test';
 import { dismissNotices } from '../helpers';
-import { put, rows, test } from './helpers';
+import { animationsDone, put, rows, test } from './helpers';
 import { DESKTOP, PHONE } from './guards';
 
 /**
@@ -131,6 +131,8 @@ for (const scheme of ['light', 'dark'] as const)
     await prepare(page);
     const box = await open(page, 'invoices:i1');
     await expect(box.getByLabel(/Gezahlte Summe/)).toBeVisible();
+    // axe reads a half-faded label as too pale while the compartment still opens
+    await animationsDone(page);
     const results = await new AxeBuilder({ page })
       .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
       .analyze();
