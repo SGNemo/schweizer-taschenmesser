@@ -3,7 +3,7 @@
  * before `<OFX>`) and the XML of OFX 2.x. Only the statement transactions are read: `DTPOSTED`,
  * `TRNAMT`, `NAME`, `MEMO`, `FITID`, plus `CURDEF` and the account id. Pure function on text.
  */
-import { parseLooseAmount } from './amount';
+import { parseOfxAmount } from './amount';
 import type { BankParseResult, BankTransaction } from './bank';
 
 const ENTITIES: Record<string, string> = {
@@ -73,7 +73,7 @@ export function parseOfx(text: string): BankParseResult {
       const end = raw.search(/<\/STMTTRN>|<\/BANKTRANLIST>|<LEDGERBAL>|<\/STMTRS>|<\/CCSTMTRS>/i);
       const f = leaves(end >= 0 ? raw.slice(0, end) : raw);
       const date = ofxDate(f.get('DTPOSTED') ?? f.get('DTUSER'));
-      const amountMinor = parseLooseAmount(f.get('TRNAMT') ?? '');
+      const amountMinor = parseOfxAmount(f.get('TRNAMT') ?? '');
       if (!date || amountMinor === undefined || amountMinor === 0) {
         skipped += 1;
         continue;

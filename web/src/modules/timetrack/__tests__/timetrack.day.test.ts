@@ -142,3 +142,16 @@ describe('weekDays', () => {
     expect(weekDays(sessions, DAY, 1, now)[1]!.parts).toEqual([]);
   });
 });
+
+describe('dayLayout on the days of the clock change (Europe/Berlin)', () => {
+  it.each(['2026-03-29', '2026-10-25'])('%s: the bar follows the clock on the wall', (day) => {
+    const l = dayLayout(
+      [ses('a', { date: day, startTime: '09:00', endTime: '10:30' })],
+      day,
+      at('12:00', day),
+    );
+    expect(l.now).toBe(12 * 60);
+    expect(l.blocks[0]).toMatchObject({ start: 9 * 60, end: 10 * 60 + 30 });
+    expect(dayLayout([], day, at('23:30', day)).now).toBe(23 * 60 + 30);
+  });
+});

@@ -39,3 +39,17 @@ export function parseLooseAmount(input: string): number | undefined {
   if (!Number.isSafeInteger(minor)) return undefined;
   return negative ? -minor : minor;
 }
+
+/**
+ * An OFX amount: the format knows one decimal mark (dot or comma) and no thousands separator, so "-10.500" is ten and
+ * a half, whatever the number of decimals; rounded to cents. Files that group thousands anyway carry two marks.
+ */
+export function parseOfxAmount(input: string): number | undefined {
+  const m = /^\s*([+-]?)(\d*)[.,](\d{3,})\s*$/.exec(input);
+  if (!m) return parseLooseAmount(input);
+  const [, sign, whole, fraction] = m as unknown as [string, string, string, string];
+  const minor =
+    Number(whole || '0') * 100 + Number(fraction.slice(0, 2)) + (fraction[2]! >= '5' ? 1 : 0);
+  if (!Number.isSafeInteger(minor)) return undefined;
+  return sign === '-' && minor !== 0 ? -minor : minor;
+}
