@@ -37,7 +37,8 @@ export function Agenda({
         return (
           <div key={d} className={styles.agendaDay}>
             <h3 className={styles.agendaHead}>{formatDay(d, 'EEEE, d. MMMM')}</h3>
-            {list.length === 0 ? (
+            {/* Until the entries are read the day stays blank: "nothing planned" is only said when it is true. */}
+            {!items ? null : list.length === 0 ? (
               <p className={styles.muted}>{tCalendar.nothing}</p>
             ) : (
               <ul className={styles.itemList}>

@@ -126,6 +126,18 @@ button.rowQuick {
   font-size: var(--text-sm);
   color: var(--text-muted);
 }
+/* The list's dot and the first chip stay on one line: on a narrow row the chips wrap, the dot never stands alone. */
+.metaLead {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  min-width: 0;
+}
+/* On the baseline the dot would sit below the middle of the small letters. */
+.metaLead > .listDot {
+  position: relative;
+  top: -1px;
+}
 .overdue {
   color: var(--danger);
   font-weight: var(--weight-semibold);
@@ -387,7 +399,7 @@ button.rowQuick {
   padding: var(--space-1) var(--space-2);
   width: fit-content;
   margin: 0;
-  font-size: var(--text-base);
+  font-size: var(--text-md);
 }
 .columnOver {
   border-color: var(--text);
@@ -608,6 +620,6 @@ button.rowQuick {
   justify-content: space-between;
   gap: var(--space-2);
   margin: 0 0 var(--space-3);
-  color: var(--text-2);
+  color: var(--text-muted);
   font-size: var(--text-sm);
 }

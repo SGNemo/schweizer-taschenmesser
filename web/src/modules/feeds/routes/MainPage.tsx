@@ -218,7 +218,11 @@ export default function MainPage() {
 
   return (
     <>
-      <PageHeader title={tFeeds.title}>
+      <PageHeader
+        title={tFeeds.title}
+        // Grouped, the page starts with a group heading at the left: the phone's "⋯" lies beside it.
+        besideContent={grouped && !open}
+      >
         <PageAction
           short={t.nav.plusThings.feed}
           variant={isEmpty ? 'secondary' : 'primary'}

@@ -266,7 +266,7 @@ export default function ChatPage() {
 
   return (
     <>
-      <PageHeader title={tChat.title}>
+      <PageHeader title={tChat.title} besideContent={setupRead}>
         {setupRead && !needsSetup ? (
           // One filled action per page (C23): while the empty state offers "Neuer Chat", this steps back.
           <PageAction

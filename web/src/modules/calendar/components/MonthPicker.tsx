@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { dateTimeFormat } from '@/core/i18n/format';
 import { parseDate, today } from '@/core/time/dates';
-import { Button, Dialog, IconButton } from '@/ui';
+import { Button, Dialog, Icon, IconButton } from '@/ui';
 import { tCalendar } from '@/strings.calendar';
 import styles from '../routes/calendar.module.css';
 
@@ -52,13 +52,13 @@ function MonthPickerSheet({
     <Dialog open onClose={onClose} title={tCalendar.monthPicker.title}>
       <div className={styles.pickerYear}>
         <IconButton label={tCalendar.monthPicker.prevYear} onClick={() => setYear((y) => y - 1)}>
-          <span aria-hidden="true">‹</span>
+          <Icon name="chevronLeft" size={20} />
         </IconButton>
         <span className={styles.pickerYearNum} aria-live="polite">
           {year}
         </span>
         <IconButton label={tCalendar.monthPicker.nextYear} onClick={() => setYear((y) => y + 1)}>
-          <span aria-hidden="true">›</span>
+          <Icon name="chevronRight" size={20} />
         </IconButton>
       </div>
       <div className={styles.pickerMonths} role="group" aria-label={tCalendar.monthPicker.months}>

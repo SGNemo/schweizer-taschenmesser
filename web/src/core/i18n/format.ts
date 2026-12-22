@@ -193,6 +193,24 @@ export const formatNumber = (n: number, options?: Intl.NumberFormatOptions): str
 
 const dateTimeFormats = new Map<string, Intl.DateTimeFormat>();
 /**
+ * German `Intl` shortens September to "Sept.", date-fns (`formatDay`) to "Sep.": one page showed both. "Sep." wins
+ * everywhere, three letters like the other months.
+ */
+function withShortSeptember(f: Intl.DateTimeFormat): Intl.DateTimeFormat {
+  const fix = (s: string) => s.replace(/\bSept\b/g, 'Sep');
+  const format = f.format;
+  const formatRange = f.formatRange.bind(f);
+  const formatToParts = f.formatToParts.bind(f);
+  return Object.defineProperties(f, {
+    format: { value: (date?: Date | number) => fix(format(date)) },
+    formatRange: { value: (a: Date, b: Date) => fix(formatRange(a, b)) },
+    formatToParts: {
+      value: (date?: Date | number) =>
+        formatToParts(date).map((p) => (p.type === 'month' ? { ...p, value: fix(p.value) } : p)),
+    },
+  });
+}
+/**
  * `Intl.DateTimeFormat` for dates and times: names (months, weekdays) in the UI language, order and
  * separators from the format region when it speaks the same language.
  */
@@ -202,6 +220,7 @@ export function dateTimeFormat(options: Intl.DateTimeFormatOptions = {}): Intl.D
   let f = dateTimeFormats.get(id);
   if (!f) {
     f = new Intl.DateTimeFormat(locale, options);
+    if (locale.startsWith('de') && options.month === 'short') f = withShortSeptember(f);
     dateTimeFormats.set(id, f);
   }
   return f;
