@@ -608,7 +608,7 @@ span.areaToggle {
   cursor: default;
 }
 .areaCount {
-  color: var(--text-2);
+  color: var(--text-muted);
   font-weight: var(--weight-regular, 400);
   font-variant-numeric: tabular-nums;
 }
@@ -618,7 +618,7 @@ span.areaToggle {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  color: var(--text-2);
+  color: var(--text-muted);
   font-weight: var(--weight-regular, 400);
 }
 .widget {

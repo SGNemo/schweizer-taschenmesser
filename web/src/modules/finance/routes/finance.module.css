@@ -270,7 +270,7 @@
 
 .splitBox legend {
   padding: 0 var(--space-2);
-  color: var(--text-2);
+  color: var(--text-muted);
   font-size: var(--text-sm);
 }
 
@@ -288,7 +288,7 @@
 }
 
 .iconPick legend {
-  color: var(--text-2);
+  color: var(--text-muted);
   font-size: var(--text-sm);
   padding: 0 0 var(--space-1);
 }
@@ -349,7 +349,7 @@
 
 .delta {
   font-size: var(--text-sm);
-  color: var(--text-2);
+  color: var(--text-muted);
 }
 /* Wide row: the full sentence per card. Narrow row (phone): arrow and amount in one line, the month named once below. */
 .deltaShort,

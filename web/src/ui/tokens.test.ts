@@ -668,3 +668,26 @@ it('module head (Identity 4.0): title row + tabs fit 120 px on the desktop and, 
   expect(light['--text-h1']).toBe('1.75rem');
   expect(phone['--text-h1']).toBe('1.375rem');
 });
+
+it('no stylesheet uses a token nobody defines: the browser drops that line without a word', () => {
+  const sources = (readdirSync(SRC, { recursive: true }) as string[])
+    .filter((f) => /\.(css|tsx?)$/.test(f))
+    .map((f) => read(f))
+    .join('\n');
+  // Defined in a stylesheet (`--x:`) or set from code (`'--x'`).
+  const known = new Set(
+    [...sources.matchAll(/(--[a-z][\w-]*)['"`]?\]?\s*:|['"`](--[a-z][\w-]*)/g)].map(
+      (m) => m[1] ?? m[2],
+    ),
+  );
+  const unknown = cssFiles().flatMap((file) =>
+    [
+      ...read(file)
+        .replace(/\/\*[\s\S]*?\*\//g, '')
+        .matchAll(/var\(\s*(--[a-z][\w-]*)\s*\)/g),
+    ]
+      .filter((m) => !known.has(m[1]))
+      .map((m) => `${file}: ${m[1]}`),
+  );
+  expect(unknown).toEqual([]);
+});
