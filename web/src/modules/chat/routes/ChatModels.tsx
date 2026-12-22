@@ -16,6 +16,7 @@ import {
 import { useUiStore } from '@/stores/ui';
 import { tAi } from '@/strings.ai';
 import { tChat } from '@/strings.chat';
+import { ChatTabs } from '../components/ChatTabs';
 import { threadRepo } from '../repo';
 import type { Thread } from '../schema';
 import { settings } from '../settings';
@@ -107,7 +108,10 @@ export default function ChatModels() {
 
   return (
     <ModelsHub
-      back={{ label: m.backToChat, to: chatPath(threadId) }}
+      // For one chat: back to it. Otherwise the page is one of the module's views.
+      {...(threadId
+        ? { back: { label: m.backToChat, to: chatPath(threadId) } }
+        : { frame: { title: tChat.title, views: <ChatTabs value="models" /> } })}
       useLabel={threadId ? m.actions.useHere : undefined}
       activeChoice={
         thread

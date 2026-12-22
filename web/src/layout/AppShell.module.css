@@ -99,6 +99,7 @@
   .shell[data-cockpit='true'] .main {
     --frame-bleed-end: initial;
     scrollbar-gutter: auto;
+    --frame-bleed-bottom: max(var(--space-4), var(--toast-space, 0px));
     padding: var(--space-3) var(--space-3) max(var(--space-4), var(--toast-space, 0px));
   }
   .col {
@@ -137,6 +138,8 @@
     flex: 1;
     min-height: 0;
     overflow-y: auto;
+    /* What a page sticks to the lower edge goes down by this: the scroller counts its padding into a sticky offset. */
+    --frame-bleed-bottom: max(var(--space-6), var(--toast-space, 0px));
     padding: var(--space-5) var(--page-gutter) max(var(--space-6), var(--toast-space, 0px));
     /* What is scrolled into view (keyboard focus, a search hit, a tap target) stops above a shown toast. */
     scroll-padding-bottom: var(--toast-space, 0px);

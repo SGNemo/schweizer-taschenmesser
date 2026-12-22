@@ -486,6 +486,14 @@
   .start {
     padding-top: var(--space-3);
   }
+  /* "Tab neu öffnen" gets a row of its own under the heading: beside it the page's name was cut to a few letters. */
+  .sectionHead {
+    flex-wrap: wrap;
+  }
+  .reopen {
+    flex: 1 0 100%;
+    justify-content: space-between;
+  }
 }
 /* Phone: three smaller tiles a row (the picture keeps 16:10), one line each for the title and the site. */
 @media (max-width: 480px) {

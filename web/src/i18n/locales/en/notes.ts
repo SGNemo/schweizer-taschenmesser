@@ -42,6 +42,7 @@ export const notes: Strings['notes'] & NotesStrings = {
   edit: 'Edit note',
   body: 'Text',
   pin: 'Pin to top',
+  focusRead: 'Focus reading',
   scratch: 'Scratchpad',
   scratchHint: 'For quick jottings, always at the top.',
   scratchClear: 'Clear scratchpad',

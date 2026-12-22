@@ -95,6 +95,8 @@ export const de = {
     /** The thing a page's action adds, where the module has no such noun yet (the text under the plus). */
     plusThings: {
       list: 'Liste',
+      article: 'Artikel',
+      entry: 'Eintrag',
       budget: 'Limit',
       link: 'Lesezeichen',
       chat: 'Chat',
@@ -1302,6 +1304,8 @@ export const de = {
   },
   errors: {
     notFound: 'Seite nicht gefunden',
+    notFoundHint: 'Die Adresse stimmt nicht, oder die Seite gibt es nicht mehr.',
+    notFoundHome: 'Zur Übersicht',
     moduleDisabled: (name: string) => `„${name}“ ist ausgeschaltet.`,
     generic: 'Etwas ist schiefgelaufen.',
   },

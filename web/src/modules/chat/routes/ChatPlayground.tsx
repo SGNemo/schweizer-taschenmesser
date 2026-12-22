@@ -24,6 +24,7 @@ import {
   useFormDraft,
   useSplitView,
 } from '@/ui';
+import { ChatTabs } from '../components/ChatTabs';
 import { ProfileForm, type ProfileFormErrors } from '../components/ProfileForm';
 import { ProfileTryOut } from '../components/ProfileTryOut';
 import { useTryOut, type TryOut } from '../components/useTryOut';
@@ -76,8 +77,7 @@ export default function ChatPlayground() {
   if (!supported || status?.unavailable || (!status && error)) {
     return (
       <div className={styles.page} data-testid="playground">
-        <BackLink to="/chat" label={p.back} />
-        <PageHeader title={p.title} />
+        <PageHeader title={tChat.title} views={<ChatTabs value="playground" />} />
         <p className={styles.lead} data-testid="playground-no-runtime">
           {p.noRuntime}
         </p>
@@ -109,8 +109,7 @@ function ProfileListPage() {
 
   return (
     <div className={styles.page} data-testid="playground">
-      <BackLink to="/chat" label={p.back} />
-      <PageHeader title={p.title}>
+      <PageHeader title={tChat.title} views={<ChatTabs value="playground" />}>
         {profiles?.length ? (
           <PageAction short={p.newProfile} onClick={create} testId="playground-new">
             {p.newProfile}
