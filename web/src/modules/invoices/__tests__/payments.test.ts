@@ -212,6 +212,17 @@ describe('part payments', () => {
     expect(next.payments).toBeUndefined();
   });
 
+  it('lowering the amount to what is already paid pays the invoice on the day of the last part', async () => {
+    const paid: unknown[] = [];
+    bus.on('invoice.paid', (p) => void paid.push(p));
+    const payments = [part('a', 1000, '2026-10-03'), part('b', 3000, '2026-10-02')];
+    const i = await invoiceRepo.create(inv({ payments }));
+    const saved = await saveInvoice(i.id, inv({ payments, amountMinor: 4000 }), i);
+    expect(saved).toMatchObject({ status: 'paid', paidAt: '2026-10-03' });
+    // Finance already has the parts, so nothing more is booked.
+    expect(paid).toEqual([expect.objectContaining({ invoiceId: i.id, amountMinor: 0 })]);
+  });
+
   it('editing a paid invoice announces the rest after its part payments', async () => {
     const paid: { amountMinor: number }[] = [];
     bus.on('invoice.paid', (p) => void paid.push(p));
