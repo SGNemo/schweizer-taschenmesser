@@ -38,7 +38,7 @@ describe('Module settings, folded', () => {
   it('keeps every field inside the group, in the order of the manifest', async () => {
     render(<ModuleSection manifest={accounts} />);
     const fields = await group('accounts');
-    await within(fields).findByText(/^Felder/);
+    await within(fields).findByText(/^Einstellungen/);
     for (const f of settingFieldsOf(accounts))
       expect(document.getElementById(`module-accounts--${f.key}`)?.closest('details'), f.key).toBe(
         fields,

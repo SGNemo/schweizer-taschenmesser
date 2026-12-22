@@ -14,7 +14,7 @@ export const help: Strings['help'] & HelpStrings = {
   aiAskMissing:
     'On: if the due date is missing, for example, the preview asks for it. Off: such sentences are not suggested as entries.',
   aiRouter:
-    'Several AI providers are listed in order. The app asks the first available one; if it is overloaded, unreachable or has hit its limit, the app moves on to the next. Only your question and a short schema are sent, never your data.',
+    'Several AI providers are listed in order. The app asks the first available one; if it is overloaded, unreachable or has hit its limit, the app moves on to the next. Only your question and a short schema are sent; entries only if you release them in AI chat.',
   updateChannel:
     '“Stable” only offers finished versions. “Beta” also shows pre-releases, which bring new features earlier but are less tested. The app makes a backup before every update.',
   vault:

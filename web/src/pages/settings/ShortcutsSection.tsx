@@ -131,7 +131,7 @@ export function ShortcutsSection() {
         </div>
       ) : null}
       <SettingRow id="shortcuts--fixed" label={t4.fixedTitle} description={t4.fixedHint} stacked>
-        <ul aria-label={t4.fixedTitle} data-testid="shortcut-fixed">
+        <ul className={styles.keyList} aria-label={t4.fixedTitle} data-testid="shortcut-fixed">
           {FIXED_SHORTCUTS.filter((f) => f.id !== 'readAid' || readAidKeyActive()).map((f) => (
             <li key={f.id}>
               <Keys keys={keyCaps(f.keys)} /> {t4.fixed[f.id]}
@@ -143,7 +143,7 @@ export function ShortcutsSection() {
         {chords.length === 0 ? (
           <p className={styles.muted}>{tx.chordsNone}</p>
         ) : (
-          <ul aria-label={tx.groupChords} data-testid="shortcut-chords">
+          <ul className={styles.keyList} aria-label={tx.groupChords} data-testid="shortcut-chords">
             {chords.map((c) => (
               <li key={c.id}>
                 <Keys keys={['T', tx.then(c.letter)]} /> {c.name}
