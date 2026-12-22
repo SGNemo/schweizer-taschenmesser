@@ -51,8 +51,7 @@ export function useBoardRows(c: BoardEntry) {
     canDone,
     canMove,
     data,
-    dayChosen,
-    dayPicking,
+    dayPick,
     dropSteps,
     foldedIn,
     line,
@@ -72,7 +71,6 @@ export function useBoardRows(c: BoardEntry) {
     setAskUnit,
     setCapturing,
     setChoice,
-    setDayChosen,
     setLead,
     setRoundOpen,
     setStatus,
@@ -498,16 +496,10 @@ export function useBoardRows(c: BoardEntry) {
         draggable={!row.fixed && mover(row, menu)}
         expand={expandOf(row.unitId, row.entry)}
         select={
-          dayPicking === day.date && canMove(row) && !bound && !row.restFrom
+          dayPick.date === day.date && canMove(row) && !bound && !row.restFrom
             ? {
-                selected: dayChosen.has(row.unitId),
-                onChange: (on) =>
-                  setDayChosen((cur) => {
-                    const next = new Set(cur);
-                    if (on) next.add(row.unitId);
-                    else next.delete(row.unitId);
-                    return next;
-                  }),
+                selected: dayPick.chosen.has(row.unitId),
+                onChange: (on) => dayPick.toggle(row.unitId, on),
               }
             : undefined
         }

@@ -35,6 +35,7 @@ export function useBoardEntry(c: BoardPreview) {
     addRef,
     board,
     data,
+    dayPick,
     declinedRef,
     dismissedWeek,
     fallBackToRules,
@@ -60,9 +61,6 @@ export function useBoardEntry(c: BoardPreview) {
     setAsk,
     setCapturing,
     setChoice,
-    setDayChosen,
-    setDayPicking,
-    setKeeping,
     setLead,
     setParams,
     setPending,
@@ -144,9 +142,7 @@ export function useBoardEntry(c: BoardPreview) {
       const keep = readKeepSentence(value, shownDay.rows.filter(canMove));
       // „heute nur …“ belongs to today: on another day's sheet the field reads it as before.
       if (keep && (!keep.today || shownDay.date === (data?.today ?? today()))) {
-        setDayChosen(new Set(keep.unitIds));
-        setKeeping(true);
-        setDayPicking(shownDay.date);
+        dayPick.start(shownDay.date, true, keep.unitIds);
         setText('');
         // The ticks are on the day: the sheet gives the page back.
         setCapturing(false);

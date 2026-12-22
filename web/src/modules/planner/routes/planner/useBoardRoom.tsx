@@ -45,7 +45,7 @@ export function useBoardRoom(c: BoardContext) {
     data,
     dayClosed,
     dayHints,
-    dayPicking,
+    dayPick,
     daySelection,
     days,
     dismissPass,
@@ -448,7 +448,7 @@ export function useBoardRoom(c: BoardContext) {
             {shownDay.isToday ? startLine(shownDay) : null}
           </>
         }
-        selection={dayPicking === shownDay.date ? daySelection(shownDay) : undefined}
+        selection={dayPick.date === shownDay.date ? daySelection(shownDay) : undefined}
         hint={<RoomHint candidates={roomHints} />}
         empty={roomEmpty(shownDay)}
         hints={dayHints(shownDay)}

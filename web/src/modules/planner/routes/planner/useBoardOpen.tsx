@@ -25,7 +25,7 @@ export function useBoardOpen(c: BoardRows) {
     canAssign,
     canDone,
     data,
-    dayPicking,
+    dayPick,
     done,
     doneButton,
     dueClock,
@@ -38,19 +38,11 @@ export function useBoardOpen(c: BoardRows) {
     lookSinceRef,
     mover,
     now,
+    openPick,
     read,
     rowMenu,
-    sayLine,
-    selected,
-    selecting,
     setChoice,
-    setDayChosen,
-    setDayPicking,
-    setKeeping,
     setParams,
-    setSayLine,
-    setSelected,
-    setSelecting,
     showSpreadOpen,
     shownDay,
     tab,
@@ -62,10 +54,11 @@ export function useBoardOpen(c: BoardRows) {
   const openRows = data?.board.open ?? [];
   // The selection belongs to the tab and its rows: leaving the tab, or the tab emptying (a sync, an undo), ends it
   // (adjusting state during render).
-  if ((tab !== 'open' || (data && openRows.length === 0)) && (selecting || selected.size > 0)) {
-    setSelecting(false);
-    setSelected(new Set());
-  }
+  if (
+    (tab !== 'open' || (data && openRows.length === 0)) &&
+    (openPick.on || openPick.chosen.size > 0)
+  )
+    openPick.end();
   const renderOpen = (row: OpenRow) => {
     const tick = !!row.entry && canDone(row.entry.moduleId);
     return (
@@ -93,16 +86,10 @@ export function useBoardOpen(c: BoardRows) {
             : undefined
         }
         select={
-          selecting
+          openPick.on
             ? {
-                selected: selected.has(row.unitId),
-                onChange: (on) =>
-                  setSelected((cur) => {
-                    const next = new Set(cur);
-                    if (on) next.add(row.unitId);
-                    else next.delete(row.unitId);
-                    return next;
-                  }),
+                selected: openPick.chosen.has(row.unitId),
+                onChange: (on) => openPick.toggle(row.unitId, on),
               }
             : undefined
         }
@@ -132,10 +119,9 @@ export function useBoardOpen(c: BoardRows) {
     openSeen.current = openRows.length;
   }, [tab, openRows.length]);
   /** The rows a group's „Alle“ selects (in the selection only). */
-  const selectAll = (rows: readonly OpenRow[]) =>
-    setSelected((cur) => new Set([...cur, ...rows.map((r) => r.unitId)]));
+  const selectAll = (rows: readonly OpenRow[]) => openPick.add(rows.map((r) => r.unitId));
   const groupAction = (rows: readonly OpenRow[], label: string) =>
-    selecting ? (
+    openPick.on ? (
       <button
         type="button"
         className={styles.textLink}
@@ -150,32 +136,28 @@ export function useBoardOpen(c: BoardRows) {
     ...new Map(rows.flatMap((r) => (r.entry ? [[r.itemKey, r.entry] as const] : []))).values(),
   ];
   // Only rows still in the tab count (a row that left by a sync or an undo is no part of the choice).
-  const chosen = openRows.filter((r) => selected.has(r.unitId));
-  const endSelection = () => {
-    setSelecting(false);
-    setSelected(new Set());
-  };
+  const chosen = openRows.filter((r) => openPick.chosen.has(r.unitId));
   const openBlock = (
     <div data-testid="planner-open" ref={openRef}>
       {openRows.length === 0 ? (
         <p className={styles.reason}>{tPlanner.open.empty}</p>
-      ) : selecting ? (
-        <SelectionBar count={new Set(chosen.map((r) => r.itemKey)).size} onCancel={endSelection}>
+      ) : openPick.on ? (
+        <SelectionBar count={new Set(chosen.map((r) => r.itemKey)).size} onCancel={openPick.end}>
           <Button
             onClick={() => {
               const rows = chosen;
-              setChoice({ kind: 'moveMany', entries: openEntries(rows), onDone: endSelection });
+              setChoice({ kind: 'moveMany', entries: openEntries(rows), onDone: openPick.end });
             }}
           >
             {tPlanner.open.moveSelected}
           </Button>
-          {doneButton(openEntries(chosen), endSelection)}
+          {doneButton(openEntries(chosen), openPick.end)}
           {(() => {
             const refs = openEntries(chosen)
               .map(topicRefOf)
               .filter((r): r is EntityRef => !!r);
             return refs.length ? (
-              <Button variant="secondary" onClick={() => void giveTopic(refs, endSelection)}>
+              <Button variant="secondary" onClick={() => void giveTopic(refs, openPick.end)}>
                 {tPlanner.topic.menu}
               </Button>
             ) : null;
@@ -189,15 +171,15 @@ export function useBoardOpen(c: BoardRows) {
           <Button variant="ghost" onClick={() => void showSpreadOpen()}>
             {tPlanner.suggest.look}
           </Button>
-          <Button variant="ghost" onClick={() => setSelecting(true)}>
+          <Button variant="ghost" onClick={() => openPick.start()}>
             {tPlanner.open.select}
           </Button>
         </div>
       )}
       {/* The selection's count lives in its bar; while nothing is chosen yet the bar is not there – the cancel is. */}
-      {selecting && chosen.length === 0 ? (
+      {openPick.on && chosen.length === 0 ? (
         <p className={styles.openActions}>
-          <Button variant="ghost" onClick={endSelection}>
+          <Button variant="ghost" onClick={openPick.end}>
             {t.actions.cancel}
           </Button>
         </p>
@@ -213,7 +195,7 @@ export function useBoardOpen(c: BoardRows) {
                     label: tPlanner.open.fixedGroup,
                     count: openFixed.length,
                     countHidden: true,
-                    ...(selecting
+                    ...(openPick.on
                       ? { action: groupAction(openFixed, tPlanner.open.fixedGroup) }
                       : {}),
                     children: <ItemList>{openFixed.map(renderOpen)}</ItemList>,
@@ -228,7 +210,7 @@ export function useBoardOpen(c: BoardRows) {
                 label,
                 count: rows.length,
                 countHidden: true,
-                ...(selecting ? { action: groupAction(rows, label) } : {}),
+                ...(openPick.on ? { action: groupAction(rows, label) } : {}),
                 children: <ItemList>{rows.map(renderOpen)}</ItemList>,
               };
             }),
@@ -354,33 +336,16 @@ export function useBoardOpen(c: BoardRows) {
     } else bring();
   });
   /** „Nur das hier …“ (use case „Tag kippt“): tick what stays on the day, the rest goes in one move. */
-  const startKeep = (date: string) => {
-    setDayChosen(new Set());
-    setKeeping(true);
-    setDayPicking(date);
-    if (sayLine === tPlanner.keep.fromSentence) setSayLine(undefined);
-  };
+  const startKeep = (date: string) => dayPick.start(date, true);
   // The day selection belongs to the shown day of the tab „Plan“: another day or the other tab ends it (adjusting
   // state during render).
-  if (dayPicking && (tab !== 'plan' || (shownDay && shownDay.date !== dayPicking))) {
-    setDayPicking(undefined);
-    setDayChosen(new Set());
-    setKeeping(false);
-    if (sayLine === tPlanner.keep.fromSentence) setSayLine(undefined);
-  }
-  const endDayPick = () => {
-    setDayPicking(undefined);
-    setDayChosen(new Set());
-    setKeeping(false);
-    // The sentence's hint („Mit „Nur das hier“ wählst du …“) goes with the selection it pointed to.
-    if (sayLine === tPlanner.keep.fromSentence) setSayLine(undefined);
-  };
+  if (dayPick.date && (tab !== 'plan' || (shownDay && shownDay.date !== dayPick.date)))
+    dayPick.end();
 
   return {
     ...c,
     bandTiles,
     boardEmpty,
-    endDayPick,
     late,
     nothingPlanned,
     openBlock,
