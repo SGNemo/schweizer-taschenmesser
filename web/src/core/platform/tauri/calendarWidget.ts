@@ -16,7 +16,7 @@ import { now, pad2, today } from '@/core/time/now';
 import { tHomeWidgets } from '@/strings.homeWidgets';
 import type { HomeWidgetsService, WidgetToday } from '../types';
 import { TRAY_REFRESH_MS, trayTitle } from './traySnapshot';
-import { WIDGET_LINES } from './widgetSnapshot';
+import { WIDGET_LINES, widgetStampTime } from './widgetSnapshot';
 
 /** Days the widget looks ahead, today included. */
 export const CALENDAR_DAYS = 7;
@@ -86,7 +86,7 @@ export function widgetCalendar(
     lines,
     footer,
     empty: s.empty,
-    stamp: tHomeWidgets.get().today.stamp(`${pad2(at.getHours())}:${pad2(at.getMinutes())}`),
+    stamp: tHomeWidgets.get().today.stamp(widgetStampTime(at)),
   };
 }
 
@@ -116,8 +116,10 @@ export function startCalendarWidget(
   titles: () => boolean,
 ): () => void {
   let last = '';
+  let latest: CalendarItem[] | undefined;
   let stopped = false;
   const push = (items: CalendarItem[], force = false) => {
+    latest = items;
     if (stopped) return;
     const snapshot = widgetCalendar(items, titles(), today(), new Date(now()));
     const text = JSON.stringify([
@@ -140,6 +142,11 @@ export function startCalendarWidget(
     error: () => undefined,
   });
   const timer = setInterval(() => refresh(), TRAY_REFRESH_MS);
+  // Going to the background: send with a fresh time, so „Stand“ says when the app was last seen.
+  const onHidden = () => {
+    if (document.visibilityState === 'hidden' && latest) push(latest, true);
+  };
+  document.addEventListener('visibilitychange', onHidden);
   const stopLang = onLangChange(() => refresh(true));
   const again = () => refresh(true);
   kick = again;
@@ -148,6 +155,7 @@ export function startCalendarWidget(
     if (kick === again) kick = undefined;
     sub.unsubscribe();
     clearInterval(timer);
+    document.removeEventListener('visibilitychange', onHidden);
     stopLang();
   };
 }

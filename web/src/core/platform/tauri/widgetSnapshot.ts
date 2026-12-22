@@ -4,13 +4,14 @@
  * calendar only, overdue first, titles without amounts, never the vault or note contents); the widget shows four and
  * counts the rest. With titles switched off (Einstellungen → Schnellerfassung) only the count crosses.
  *
- * The widget cannot read the database, so it shows what was sent last, with its time („Stand 14:30“). Sent on every
+ * The widget cannot read the database, so it shows what was sent last, with its time („Stand Di. 14:30“). Sent on every
  * change to the contributing tables (Dexie live query), every 5 minutes while the app runs (time passes), when the
  * app goes to the background and when the switch or the language changes; only when the text changed.
  */
 import { liveQuery } from 'dexie';
 import { onLangChange } from '@/core/i18n/lang';
-import { now, pad2 } from '@/core/time/now';
+import { formatDay } from '@/core/time/dates';
+import { now, pad2, toDateString } from '@/core/time/now';
 import { tHomeWidgets } from '@/strings.homeWidgets';
 import type { HomeWidgetsService, WidgetToday } from '../types';
 import { composeTrayToday, TRAY_REFRESH_MS, type TrayLine } from './traySnapshot';
@@ -19,6 +20,13 @@ import { composeTrayToday, TRAY_REFRESH_MS, type TrayLine } from './traySnapshot
 export const WIDGET_LINES = 4;
 /** Lines read to count what the widget leaves out („+ n weitere“). */
 export const WIDGET_READ = 50;
+
+/**
+ * „Di. 14:30“: when a snapshot was made. With its weekday, because the widget keeps the last snapshot while the app
+ * stays closed: yesterday's lines must not read as today's.
+ */
+export const widgetStampTime = (at: Date): string =>
+  `${formatDay(toDateString(at), 'EEE')} ${pad2(at.getHours())}:${pad2(at.getMinutes())}`;
 
 /** The snapshot for `lines` (the tray's selection of today, up to `WIDGET_READ`). */
 export function widgetToday(lines: readonly TrayLine[], titles: boolean, at: Date): WidgetToday {
@@ -37,7 +45,7 @@ export function widgetToday(lines: readonly TrayLine[], titles: boolean, at: Dat
     lines: shown,
     footer,
     empty: s.empty,
-    stamp: s.stamp(`${pad2(at.getHours())}:${pad2(at.getMinutes())}`),
+    stamp: s.stamp(widgetStampTime(at)),
   };
 }
 

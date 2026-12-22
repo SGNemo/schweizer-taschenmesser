@@ -241,7 +241,7 @@ export default function DownloadsPage() {
           />
         </HeroSlot>
       ) : null}
-      <PageHeader title={t.downloads.meta.name}>
+      <PageHeader title={t.downloads.meta.name} besideContent={any}>
         {/* L1: the Eingang has no typing on top – a pasted address and the target folder wait in the head's ⋯. */}
         <StartDataMenu
           moduleId="downloads"

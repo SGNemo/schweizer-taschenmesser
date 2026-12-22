@@ -3,7 +3,7 @@ import type { Stored } from '@/core/db/types';
 import { today } from '@/core/time/dates';
 import { undoableWithToast } from '@/core/undo/withToast';
 import { Button, Dialog, SelectField } from '@/ui';
-import { deleteTask, setDone, taskRepo } from '../repo';
+import { deleteTask, moveTask, setDone, taskRepo } from '../repo';
 import { userPlannedFor } from '../views';
 import type { Task, TodoList } from '../schema';
 import styles from './InboxSorter.module.css';
@@ -61,7 +61,7 @@ export function InboxSorter({ open, tasks, lists, onClose }: Props) {
               label={tTodos.sort.toList}
               value=""
               onChange={(e) => {
-                if (e.target.value) void taskRepo.update(current.id, { listId: e.target.value });
+                if (e.target.value) void moveTask(current.id, e.target.value);
               }}
             >
               <option value="">{tTodos.sort.pickList}</option>

@@ -429,7 +429,11 @@ export default function BookmarksPage() {
             </EmptyState>
           ) : null}
           {links.map(([group, list]) => (
-            <section key={group || '-'} aria-label={group || tBookmarks.noGroup}>
+            <section
+              key={group || '-'}
+              className={styles.linkGroup}
+              aria-label={group || tBookmarks.noGroup}
+            >
               <h2>{group || tBookmarks.noGroup}</h2>
               <ItemList layout="grid" label={group || tBookmarks.noGroup}>
                 {list.map((i) => {

@@ -274,8 +274,10 @@ export function TaskRow({
       // „+n“ counts them.
       meta={
         <span className={styles.meta}>
-          {list ? <ListDot id={list.id} name={list.name} /> : null}
-          <MetaChips items={chips} state={mark ? <PlanMarkWords state={mark} /> : undefined} />
+          <span className={styles.metaLead}>
+            {list ? <ListDot id={list.id} name={list.name} /> : null}
+            <MetaChips items={chips} state={mark ? <PlanMarkWords state={mark} /> : undefined} />
+          </span>
           {hidden > 0 ? (
             <span className={styles.more}>
               <span aria-hidden="true">{t.ui.rowPieces.more(hidden)}</span>

@@ -147,6 +147,12 @@
   justify-content: space-between;
   gap: var(--space-2);
 }
+@media (max-width: 899px) {
+  .weekHead {
+    /* First row of "Verlauf": the page's "⋯" menu lies at its right edge (`besideContent`), never on the next week. */
+    margin-inline-end: calc(var(--touch) + var(--space-2));
+  }
+}
 .weekPager {
   display: inline-flex;
   align-items: center;
@@ -190,7 +196,7 @@
 }
 .sectionTitle {
   margin: 0;
-  font-size: var(--text-base);
+  font-size: var(--text-md);
 }
 .heat {
   display: grid;

@@ -9,7 +9,7 @@
  * additionally proves that nobody modified the content.
  */
 import { z } from 'zod';
-import { now } from '@/core/time/now';
+import { now, toDateString } from '@/core/time/now';
 import {
   CryptoError,
   decryptWithPassword,
@@ -144,7 +144,7 @@ export async function encryptBackup(
 export const serializeEncryptedBackup = (file: EncryptedBackupFile): string => JSON.stringify(file);
 
 export function encryptedBackupFileName(date: Date = new Date(now())): string {
-  return `nemo-backup-${date.toISOString().slice(0, 10)}.enc.json`;
+  return `nemo-backup-${toDateString(date)}.enc.json`;
 }
 
 /** Cheap sniffing so the UI knows whether to ask for a passphrase. */

@@ -101,7 +101,7 @@ export function WeekMatrix({
         </h2>
         <span className={styles.weekPager}>
           <IconButton label={tHabits.history.prevWeek} onClick={() => setBack(back + 1)}>
-            <Icon name="chevronLeft" size={16} />
+            <Icon name="chevronLeft" size={20} />
           </IconButton>
           <span className={styles.weekLabel} aria-live="polite" data-testid="habit-week-label">
             {label}
@@ -111,7 +111,7 @@ export function WeekMatrix({
             onClick={() => setBack(Math.max(0, back - 1))}
             disabled={back === 0}
           >
-            <Icon name="chevronRight" size={16} />
+            <Icon name="chevronRight" size={20} />
           </IconButton>
         </span>
       </div>
