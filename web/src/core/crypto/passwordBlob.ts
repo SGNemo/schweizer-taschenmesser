@@ -9,7 +9,8 @@ import { assertKdfParams, deriveKey, newKdfParams, type KdfParams } from './kdf'
 
 const AAD = 'taschenmesser/password-blob/v1';
 
-const blobSchema = z.object({
+/** The blob as it stands in a file; whoever embeds one (backup, share file) uses this schema. */
+export const passwordBlobSchema = z.object({
   format: z.string(),
   v: z.literal(1),
   kdf: z.object({
@@ -19,7 +20,7 @@ const blobSchema = z.object({
     p: z.number(),
     salt: z.string(),
   }),
-  data: z.string(),
+  data: z.string().min(1),
 });
 
 export interface PasswordBlob {
@@ -51,7 +52,7 @@ export async function decryptWithPassword(
   password: string,
   input: unknown,
 ): Promise<string> {
-  const parsed = blobSchema.safeParse(input);
+  const parsed = passwordBlobSchema.safeParse(input);
   if (!parsed.success || parsed.data.format !== format) throw new CryptoError('malformed');
   assertKdfParams(parsed.data.kdf);
   const key = await deriveKey(password, parsed.data.kdf);
