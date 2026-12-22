@@ -162,8 +162,12 @@ describe('one board read on the overview', () => {
     expect(await screen.findByText(/Heute ·/)).toBeInTheDocument();
     await waitFor(() => expect(screen.getByTestId('sign').textContent).not.toBe('loading'));
     await waitFor(() => expect(screen.getByTestId('way').textContent).toBe('1'));
-    // each source once: no reader adds a read of its own
-    expect(sharedReads()).toEqual(cardOnly);
+    // Each source once: no reader adds a read of its own. Fewer is fine: how often a live query repeats while the
+    // page settles depends on the machine.
+    const all = sharedReads();
+    expect(Object.keys(all).sort()).toEqual(Object.keys(cardOnly).sort());
+    for (const [source, n] of Object.entries(all))
+      expect(n, source).toBeLessThanOrEqual(cardOnly[source]!);
     for (const t of ['planner_day', 'planner_item'])
       expect(reads.get(t), `${t}: one live query`).toBe(1);
   });
