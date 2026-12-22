@@ -1,6 +1,6 @@
 import { useId } from 'react';
 import { formatList } from '@/core/i18n/format';
-import { Button, Icon, ListSurface, type IconName } from '@/ui';
+import { Button, Icon, ListSurface, type IconName, SectionTitle } from '@/ui';
 import type { Befund as BefundData, BefundLine } from '../logic/optimize';
 import styles from './OptimizeTab.module.css';
 import { tDisk } from '@/strings.disk';
@@ -102,9 +102,9 @@ export function Befund({
       <div className={styles.head}>
         <div className={styles.headText}>
           <span className={styles.eyebrow}>{b.eyebrow}</span>
-          <h2 id={title} tabIndex={-1} className={styles.title}>
+          <SectionTitle id={title} tabIndex={-1}>
             {b.title}
-          </h2>
+          </SectionTitle>
         </div>
         <div className={styles.meta}>
           {readAt ? <span>{b.readAt(readAt)}</span> : null}

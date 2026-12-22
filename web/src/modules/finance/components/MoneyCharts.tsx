@@ -5,7 +5,7 @@ import { formatDay, formatMonth, parseDate } from '@/core/time/dates';
 import { useValuesMasked } from '@/core/focus/reveal';
 import { HIDDEN_AMOUNT } from '@/core/focus/maskAmounts';
 import { t } from '@/strings';
-import { Button, Card, SensitiveValue } from '@/ui';
+import { Button, Card, SensitiveValue, SectionTitle } from '@/ui';
 import { Donut, Trend } from '@/ui/charts';
 import { useCurrency } from '../currency';
 import type { CategoryTotal, MonthPoint as IncomePoint } from '../logic';
@@ -200,7 +200,7 @@ export function ChartCard({
   return (
     <Card>
       <div className={styles.chartHead}>
-        <h2 className={styles.chartTitle}>{title}</h2>
+        <SectionTitle className={styles.chartTitle}>{title}</SectionTitle>
         <Button
           variant="ghost"
           size="sm"
@@ -225,7 +225,7 @@ export function NetWorthChart({ points, title }: { points: readonly WorthPoint[]
   const since = change ? formatMonth(change.since) : '';
   return (
     <Card>
-      <h2 className={styles.chartTitle}>{title}</h2>
+      <SectionTitle className={styles.chartTitle}>{title}</SectionTitle>
       <Trend
         title={title}
         labels={points.map((p, i) => monthLabel(p.month, i))}

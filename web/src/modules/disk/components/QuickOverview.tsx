@@ -5,7 +5,7 @@ import type { DiskNode, DriveInfo } from '@/core/platform/disk';
 import type { CareTool, StartupItem } from '@/core/platform/optimize';
 import type { BatteryInfo } from '@/core/platform/system';
 import { useUiStore } from '@/stores/ui';
-import { Card, HelpHint, Icon, LeadPlate, patternStyles, type IconName } from '@/ui';
+import { Card, HelpHint, Icon, LeadPlate, patternStyles, type IconName, SectionTitle } from '@/ui';
 import { useCleanupStore, type CleanupPhase } from '../cleanupStore';
 import { useDiskStore } from '../store';
 import { percent, type DriveLevel } from '../format';
@@ -34,9 +34,9 @@ export function TabHead({
 }) {
   return (
     <div className={styles.head}>
-      <h2 id={id} ref={headingRef} tabIndex={headingRef ? -1 : undefined} className={styles.title}>
+      <SectionTitle id={id} ref={headingRef} tabIndex={headingRef ? -1 : undefined}>
         {title}
-      </h2>
+      </SectionTitle>
       {help ? <HelpHint text={help} label={tDisk.help.on(title)} /> : null}
       {action ? <div className={styles.headAction}>{action}</div> : null}
     </div>

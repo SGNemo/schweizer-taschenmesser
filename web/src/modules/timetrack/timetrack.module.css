@@ -257,7 +257,6 @@
 }
 .section {
   margin: var(--space-4) 0 var(--space-2);
-  font-size: var(--text-md);
 }
 /* The report's blocks: each a tone step on the page, projects and clients beside each other where there is room. */
 .reportCard {

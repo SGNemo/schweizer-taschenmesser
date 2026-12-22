@@ -7,7 +7,7 @@ import { useWeekStart } from '@/core/settings/core';
 import { addDaysStr, today } from '@/core/time/dates';
 import { now } from '@/core/time/now';
 import { useUiStore } from '@/stores/ui';
-import { Button, Icon, IconButton, Progress, Segmented, categoryColor } from '@/ui';
+import { Button, Icon, IconButton, Progress, Segmented, categoryColor, SectionTitle } from '@/ui';
 import { rangeOf, report, sessionMinutes, shiftPeriod, toCsv, type Period } from '../logic';
 import type { Client, Job, Session } from '../schema';
 import { duration, durationWords } from './format';
@@ -75,9 +75,9 @@ export function WeekBars({
   return (
     <section className={styles.week} aria-labelledby="timetrack-week" data-testid="week-bars">
       <div className={styles.weekHead}>
-        <h2 id="timetrack-week" className={styles.section}>
+        <SectionTitle id="timetrack-week" className={styles.section}>
           {tTimetrack.week.title}
-        </h2>
+        </SectionTitle>
         <span className={styles.weekTotal}>{duration(total)}</span>
       </div>
       <ol className={styles.weekDays} data-tidy={tidy ? 'true' : undefined}>
@@ -175,7 +175,7 @@ export function Report({
 
   const list = (title: string, lines: typeof r.byJob) => (
     <section className={styles.reportCard}>
-      <h2 className={styles.section}>{title}</h2>
+      <SectionTitle className={styles.section}>{title}</SectionTitle>
       <ul className={styles.bars}>
         {lines.map((l) => (
           <li key={l.key}>

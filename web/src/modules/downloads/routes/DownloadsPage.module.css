@@ -78,10 +78,6 @@
   align-items: center;
   gap: var(--space-1);
 }
-.titleRow h2 {
-  margin: 0;
-  font-size: var(--text-xl);
-}
 .stateChip {
   display: inline-flex;
   align-items: center;
@@ -205,8 +201,4 @@
 }
 .section + .section {
   margin-top: var(--space-6);
-}
-.sectionTitle {
-  margin: 0;
-  font-size: var(--text-lg);
 }

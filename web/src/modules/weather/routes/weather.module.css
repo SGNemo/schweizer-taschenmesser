@@ -430,9 +430,6 @@
 }
 .sectionTitle {
   margin: 0 0 var(--space-3);
-  color: var(--text-muted);
-  font-size: var(--text-label);
-  font-weight: var(--weight-semibold);
 }
 .layout {
   display: grid;

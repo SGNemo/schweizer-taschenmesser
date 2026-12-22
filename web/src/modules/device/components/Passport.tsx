@@ -1,6 +1,6 @@
 import { getPlatform } from '@/core/platform';
 import { useUiStore } from '@/stores/ui';
-import { Button, Icon } from '@/ui';
+import { Button, Icon, SectionTitle } from '@/ui';
 import { passportText, type Fact } from '../system';
 import styles from './Facts.module.css';
 import { tDevice } from '@/strings.device';
@@ -28,7 +28,7 @@ export function PassportSection({ facts }: { facts: Fact[] }) {
       data-testid="device-passport"
     >
       <div className={styles.head}>
-        <h2 id="device-passport">{p.title}</h2>
+        <SectionTitle id="device-passport">{p.title}</SectionTitle>
         <Button variant="secondary" onClick={copy} data-testid="device-passport-copy">
           <Icon name="copy" size={16} />
           {p.copy}

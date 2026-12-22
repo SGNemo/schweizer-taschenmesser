@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { formatTimestamp } from '@/core/i18n/format';
 import { getPlatform } from '@/core/platform';
 import type { SystemHealth } from '@/core/platform/system';
-import { Icon, Progress } from '@/ui';
+import { Icon, Progress, SectionTitle } from '@/ui';
 import { batteryWear } from '../system';
 import board from './Board.module.css';
 import styles from './Facts.module.css';
@@ -34,9 +34,9 @@ export default function Health() {
     : null;
   return (
     <section className={styles.section} aria-labelledby="device-health" data-testid="device-health">
-      <h2 id="device-health" className={styles.head}>
+      <SectionTitle id="device-health" className={styles.head}>
         {h.title}
-      </h2>
+      </SectionTitle>
       <ul className={styles.tiles}>
         {wear && health.battery ? (
           <li className={styles.tile} data-testid="device-battery-health">

@@ -21,6 +21,7 @@ import {
   useAdvancedMenuItem,
   useOpenParam,
   useSplitView,
+  SectionTitle,
 } from '@/ui';
 import { TransactionEditor, type TransactionTarget } from '../components/Editors';
 import { OverviewTab } from '../components/OverviewTab';
@@ -533,7 +534,9 @@ export default function FinancePage() {
                   />
                 ) : (
                   <section aria-label={tFinance.tabs.transactions}>
-                    <h2 className={styles.asideTitle}>{tFinance.tabs.transactions}</h2>
+                    <SectionTitle className={styles.asideTitle}>
+                      {tFinance.tabs.transactions}
+                    </SectionTitle>
                     <TransactionsTab data={view} month={month} onOpen={setTarget} />
                   </section>
                 )

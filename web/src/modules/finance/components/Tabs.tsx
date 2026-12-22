@@ -24,6 +24,7 @@ import {
   SelectField,
   Switch,
   TextField,
+  SectionTitle,
 } from '@/ui';
 import { transactionRepo } from '../repo';
 import { AccountEditor, CategoryEditor, type AccountTarget, type CategoryTarget } from './Editors';
@@ -545,7 +546,7 @@ export function CategoriesTab({ data }: { data: FinanceData }) {
         const tops = all.filter((c) => !c.parentId || !ids.has(c.parentId)).sort(byName);
         return (
           <section key={g.kind} aria-label={g.title}>
-            <h3 className={styles.sectionTitle}>{g.title}</h3>
+            <SectionTitle className={styles.sectionTitle}>{g.title}</SectionTitle>
             <ItemList label={g.title}>
               {tops.flatMap((c) => [
                 row(c, false),

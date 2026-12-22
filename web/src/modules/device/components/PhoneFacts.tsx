@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { getPlatform } from '@/core/platform';
-import { Icon } from '@/ui';
+import { Icon, SectionTitle } from '@/ui';
 import { androidVersion, formatPercent, type Fact } from '../system';
 import { usePhoneBattery } from '../useLive';
 import { BatteryGlyph } from './LiveParts';
@@ -44,7 +44,7 @@ export default function PhoneFacts() {
     <>
       {battery ? (
         <section className={styles.section} aria-labelledby="device-live" data-testid="device-live">
-          <h2 id="device-live" className={styles.head}>
+          <SectionTitle id="device-live" className={styles.head}>
             <button
               type="button"
               className={styles.fold}
@@ -59,7 +59,7 @@ export default function PhoneFacts() {
               )}
               <Icon name={open ? 'chevronUp' : 'chevronDown'} size={16} />
             </button>
-          </h2>
+          </SectionTitle>
           <ul className={styles.tiles} id="device-live-body" hidden={!open}>
             {/* On the phone the battery is the page's main picture: a tile over the full width. */}
             <li className={styles.tile} data-wide data-testid="device-live-battery">

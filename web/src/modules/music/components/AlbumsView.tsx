@@ -4,7 +4,7 @@ import type { MediaItem } from '@/core/connectors/types';
 import { settingsPath } from '@/core/settings/registry/paths';
 import { tMusicPage } from '@/strings.musicPage';
 import { tSpotify } from '@/strings.spotify';
-import { EmptyState, ErrorState, SkeletonRows } from '@/ui';
+import { EmptyState, ErrorState, SkeletonRows, SectionTitle } from '@/ui';
 import { readFollowedArtists, readSavedAlbums } from '../library';
 import { Tile } from './Tile';
 import type { PlayerApi } from './types';
@@ -60,9 +60,9 @@ export function AlbumsView({ api }: { api: PlayerApi }) {
   return (
     <section className={styles.lib} aria-labelledby="music-albums-title" data-testid="music-albums">
       <div className={styles.libTitle}>
-        <h2 id="music-albums-title" className={styles.sectionTitle}>
+        <SectionTitle id="music-albums-title" className={styles.sectionTitle}>
           {tm.tabAlbums}
-        </h2>
+        </SectionTitle>
         <span className={styles.libCount}>
           {Array.isArray(albums) ? tm.albumsCount(albums.length) : ''}
         </span>
@@ -95,7 +95,7 @@ export function AlbumsView({ api }: { api: PlayerApi }) {
       )}
       {canFollow ? (
         <>
-          <h2 className={styles.sectionTitle}>{tm.followedArtists}</h2>
+          <SectionTitle className={styles.sectionTitle}>{tm.followedArtists}</SectionTitle>
           {artists === undefined ? (
             <SkeletonRows count={2} />
           ) : artists === 'error' ? (

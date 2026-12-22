@@ -5,7 +5,7 @@
  */
 import type { MoneyRow } from '@/core/modules/types';
 import { formatMoney } from '@/core/money';
-import { Card } from '@/ui';
+import { Card, SectionTitle } from '@/ui';
 import { MoneyRowItem } from './FreeParts';
 import cardStyles from '../widgets/FreeWidget.module.css';
 import styles from './pageBlocks.module.css';
@@ -29,9 +29,7 @@ export function MoneyRowsBlock({
   if (shown.length === 0) return null;
   return (
     <section className={styles.blk} aria-labelledby="money-rows-title" data-testid="money-rows">
-      <h2 className={styles.blockH} id="money-rows-title">
-        {tBudgets.title}
-      </h2>
+      <SectionTitle id="money-rows-title">{tBudgets.title}</SectionTitle>
       <Card>
         <ul className={`${cardStyles.rows} ${styles.moneyRows}`}>
           {shown.map((r) => (

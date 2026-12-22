@@ -2,7 +2,7 @@ import { formatMoney } from '@/core/money';
 import { formatDay, monthOf } from '@/core/time/dates';
 import { today } from '@/core/time/now';
 import { t } from '@/strings';
-import { Amount, Card } from '@/ui';
+import { Amount, Card, SectionTitle } from '@/ui';
 import { rollupYear, yearSummary } from '../analysis';
 import { useCurrency } from '../currency';
 import type { FinanceData } from '../types';
@@ -48,7 +48,7 @@ export function YearView({ data, year }: { data: FinanceData; year: number }) {
         </Card>
       </div>
       <Card className={styles.block}>
-        <h2 className={styles.chartTitle}>{e.byMonth}</h2>
+        <SectionTitle className={styles.chartTitle}>{e.byMonth}</SectionTitle>
         {/* The months as two lines above their table; months still to come stay empty, not zero. */}
         <IncomeExpenseChart
           points={sum.months.map((m) => ({ ...m, label: formatDay(`${m.month}-01`, 'MMM') }))}
@@ -96,7 +96,7 @@ export function YearView({ data, year }: { data: FinanceData; year: number }) {
       </Card>
       {top.length > 0 ? (
         <Card>
-          <h2 className={styles.chartTitle}>{e.topCategories}</h2>
+          <SectionTitle className={styles.chartTitle}>{e.topCategories}</SectionTitle>
           <CategoryDonut
             rows={top.map((r) => ({
               categoryId: r.categoryId,

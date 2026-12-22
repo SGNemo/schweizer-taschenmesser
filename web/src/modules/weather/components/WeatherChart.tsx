@@ -4,7 +4,7 @@ import type { Air } from '@/core/weather/air';
 import type { HourRow } from '@/core/weather/api';
 import { tWeather } from '@/strings.weather';
 import { tWeatherPage } from '@/strings.weatherPage';
-import { SelectField } from '@/ui';
+import { SelectField, SectionTitle } from '@/ui';
 import {
   CHART_OPTIONS,
   isChartOption,
@@ -302,9 +302,7 @@ export function WeatherChart({
   return (
     <section aria-labelledby={titleId} data-testid="weather-chart-card">
       <div className={styles.head}>
-        <h2 id={titleId} className={styles.title}>
-          {title}
-        </h2>
+        <SectionTitle id={titleId}>{title}</SectionTitle>
         <div className={styles.select}>
           <SelectField
             label={tp.chartShow}

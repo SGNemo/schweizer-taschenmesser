@@ -5,7 +5,7 @@ import { addDaysStr, daysBetween, formatDay } from '@/core/time/dates';
 import { useValuesMasked } from '@/core/focus/reveal';
 import { relativeDays } from '@/core/i18n/format';
 import { t } from '@/strings';
-import { Amount, Card, Segmented } from '@/ui';
+import { Amount, Card, Segmented, SectionTitle } from '@/ui';
 import { Bars, Donut } from '@/ui/charts';
 import type { PlanMarkState } from '@/core/entitylinks/planMarkRead';
 import type { Subscription } from '../schema';
@@ -181,7 +181,7 @@ export function UpcomingStage<R extends Row>({
       aria-label={v.upcomingTitle}
       data-testid="subscriptions-upcoming"
     >
-      <h2 className={styles.stageTitle}>{v.upcomingTitle}</h2>
+      <SectionTitle>{v.upcomingTitle}</SectionTitle>
       {sum}
       {tidy ? null : (
         <div className={styles.strip} aria-hidden="true">
