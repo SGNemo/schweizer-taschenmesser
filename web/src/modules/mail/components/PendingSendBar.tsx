@@ -3,7 +3,7 @@ import type { MailAccountRef } from '@/core/mail/types';
 import { now } from '@/core/time/now';
 import { Button } from '@/ui';
 import type { ComposeState } from '../composeState';
-import { sendNow, usePendingSends, withdraw } from '../pendingSend';
+import { discard, sendNow, usePendingSends, withdraw } from '../pendingSend';
 import { MailError } from './MailError';
 import styles from './mail.module.css';
 import { tMail } from '@/strings.mail';
@@ -42,6 +42,21 @@ export function PendingSendBar({
                     {tMail.write.pending.retry}
                   </Button>
                   <Button onClick={back}>{tMail.write.pending.edit}</Button>
+                </div>
+              </>
+            ) : i.phase === 'unsent' || i.phase === 'unclear' ? (
+              <>
+                <span>
+                  {i.phase === 'unsent'
+                    ? tMail.write.pending.unsent(i.to)
+                    : tMail.write.pending.unclear(i.to)}
+                </span>
+                <div className={styles.row}>
+                  <Button onClick={() => sendNow(i.id)}>
+                    {i.phase === 'unsent' ? tMail.write.pending.sendNow : tMail.write.pending.retry}
+                  </Button>
+                  <Button onClick={back}>{tMail.write.pending.edit}</Button>
+                  <Button onClick={() => discard(i.id)}>{tMail.write.pending.discard}</Button>
                 </div>
               </>
             ) : (
