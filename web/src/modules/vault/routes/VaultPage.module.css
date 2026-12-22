@@ -15,6 +15,13 @@
   border-radius: var(--radius-sm) var(--radius-sm) 0 0;
   background: color-mix(in srgb, var(--module-color) 12%, var(--surface));
 }
+/* Forced colours paint every surface alike: there the cards need their line back. */
+@media (forced-colors: active) {
+  .doc.doc,
+  .doc.doc::before {
+    border: 1px solid;
+  }
+}
 /* The folder shown in the detail panel: one sunken tone (the tab stays, it is the signature). */
 .doc.doc:has([aria-current='true']) {
   background: var(--surface-sunken);
