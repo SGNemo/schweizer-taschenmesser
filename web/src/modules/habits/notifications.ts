@@ -1,4 +1,3 @@
-import { notDeleted } from '@/core/db/repo';
 import type { DueNotification, NotificationSource } from '@/core/modules/types';
 import { getSettings } from '@/core/settings/settings';
 import { getWeekStart } from '@/core/settings/core';
@@ -42,11 +41,9 @@ export const nextDay = (reminder: NonNullable<Goal['reminder']>, time: string): 
 const source: NotificationSource = async ({ from, to }) => {
   const prefs = await getSettings('module.habits', settingsSchema, settings.defaults as never);
   if (!prefs.remindersEnabled) return [];
-  const goals = (await goalRepo.table.filter(notDeleted).toArray()).filter(
-    (g) => g.reminder && !g.archived,
-  );
+  const goals = (await goalRepo.active().toArray()).filter((g) => g.reminder && !g.archived);
   if (goals.length === 0) return [];
-  const entries = await entryRepo.table.filter(notDeleted).toArray();
+  const entries = await entryRepo.active().toArray();
   const weekStart = await getWeekStart();
   const out: DueNotification[] = [];
   // A window past midnight reaches into `from`'s day from the evening before.

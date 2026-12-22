@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
+import { EncFormatRequired } from '../types';
 import { BlockedError } from '@/core/platform/blocked';
-import { SelfHostedAdapter } from './selfHosted';
+import { normalizeServerUrl, SelfHostedAdapter } from './selfHosted';
 
 const HLC = '1800000000000-0000-aaaa0001';
 const goodOp = { collection: 'todos_task', id: 'r1', field: 'title', hlc: HLC, value: 'x' };
@@ -129,5 +130,102 @@ describe('SelfHostedAdapter maps a refused clock', () => {
     await expect(adapter({ error: 'internal' }, 500).push([])).rejects.toMatchObject({
       code: 'server',
     });
+  });
+});
+
+/** An adapter that notes every request and answers all of them the same way. */
+function recording(status: number, body: unknown = {}) {
+  const calls: { url: string; method: string; body: unknown; auth: string | null }[] = [];
+  const fetchFn: typeof fetch = async (input, init) => {
+    calls.push({
+      url: String(input),
+      method: init?.method ?? 'GET',
+      body: init?.body ? JSON.parse(String(init.body)) : undefined,
+      auth: new Headers(init?.headers).get('authorization'),
+    });
+    return new Response(JSON.stringify(body), { status });
+  };
+  return { a: new SelfHostedAdapter('https://sync.example/', 'tok', fetchFn), calls };
+}
+
+describe('SelfHostedAdapter: access, devices, vault', () => {
+  it.each([
+    [401, { error: 'revoked' }, 'revoked'],
+    [401, { error: 'unauthorized' }, 'unauthorized'],
+    [401, {}, 'unauthorized'],
+    [429, {}, 'rate-limited'],
+  ])('HTTP %i %o is the error code %s', async (status, body, code) => {
+    await expect(adapter(body, status).pull(0, 10)).rejects.toMatchObject({ code });
+  });
+
+  it('a push the vault refuses asks for the new format; any other 409 is a server error', async () => {
+    await expect(adapter({ error: 'enc-v2-required' }, 409).push([])).rejects.toBeInstanceOf(
+      EncFormatRequired,
+    );
+    await expect(adapter('no json', 409).push([])).rejects.toMatchObject({ code: 'server' });
+  });
+
+  it('sends the token to the right address', async () => {
+    const { a, calls } = recording(200, goodPage);
+    await a.pull(5, 100);
+    expect(calls).toEqual([
+      {
+        url: 'https://sync.example/v1/pull?since=5&limit=100',
+        method: 'GET',
+        body: undefined,
+        auth: 'Bearer tok',
+      },
+    ]);
+  });
+
+  it('registering a device: token, id taken, or not allowed', async () => {
+    const device = { id: 'd1', name: 'PC' };
+    await expect(adapter({ token: 't1' }).registerDevice(device)).resolves.toEqual({ token: 't1' });
+    await expect(adapter({}, 409).registerDevice(device)).resolves.toBe('exists');
+    await expect(adapter({}, 403).registerDevice(device)).resolves.toBe('forbidden');
+  });
+
+  it('a device the server does not know is an answer, not an error', async () => {
+    const { a, calls } = recording(404);
+    await expect(a.rotateDevice('a/b')).resolves.toBeUndefined();
+    await expect(a.revokeDevice('a/b')).resolves.toBe(false);
+    await expect(a.restoreDevice('a/b')).resolves.toBe(false);
+    expect(calls.map((c) => `${c.method} ${c.url.slice('https://sync.example'.length)}`)).toEqual([
+      'POST /v1/devices/a%2Fb/rotate',
+      'DELETE /v1/devices/a%2Fb',
+      'POST /v1/devices/a%2Fb/restore',
+    ]);
+    await expect(adapter({}).revokeDevice('d1')).resolves.toBe(true);
+    await expect(adapter({}).restoreDevice('d1')).resolves.toBe(true);
+    await expect(adapter({}, 403).restoreDevice('d1')).resolves.toBe('forbidden');
+  });
+
+  it('says whether the vault was stored or another device was first', async () => {
+    const vault = { salt: 's', check: 'c' };
+    await expect(adapter({}).putVault(vault)).resolves.toBe(true);
+    await expect(adapter({}, 409).putVault(vault)).resolves.toBe(false);
+  });
+
+  it('a reset always carries the confirmation, the vault only when given', async () => {
+    const { a, calls } = recording(200);
+    await a.reset();
+    await a.reset({ salt: 's', check: 'c' });
+    expect(calls.map((c) => c.body)).toEqual([
+      { confirm: 'RESET' },
+      { confirm: 'RESET', vault: { salt: 's', check: 'c' } },
+    ]);
+  });
+});
+
+describe('normalizeServerUrl', () => {
+  it.each([
+    [' https://host:8787/ ', 'https://host:8787'],
+    ['http://host/nemo//', 'http://host/nemo'],
+    ['https://host/?a=1#b', 'https://host'],
+    ['ftp://host', undefined],
+    ['host:8787', undefined],
+    ['', undefined],
+  ])('%j becomes %j', (input, expected) => {
+    expect(normalizeServerUrl(input)).toBe(expected);
   });
 });

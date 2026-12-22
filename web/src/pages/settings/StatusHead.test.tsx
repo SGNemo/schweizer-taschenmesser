@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, render, screen, within } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { afterEach, describe, expect, it } from 'vitest';
 import { db } from '@/core/db/db';
@@ -65,12 +65,11 @@ describe('settings status head', () => {
       );
       record();
       expect(screen.getByTestId('settings-status')).toHaveAttribute('aria-busy', 'true');
-      await act(async () => {
-        await new Promise((resolve) => setTimeout(resolve, 150));
-      });
+      await waitFor(() =>
+        expect(screen.getByTestId('settings-status')).toHaveAttribute('aria-busy', 'false'),
+      );
       observer.disconnect();
       await db.table('_meta').delete('backup.file.last');
-      expect(screen.getByTestId('settings-status')).toHaveAttribute('aria-busy', 'false');
       expect(new Set(counts.filter((n) => n > 0))).toEqual(new Set([count]));
       expect(texts.join(' ')).not.toContain('Kein Backup');
     });
@@ -107,9 +106,9 @@ describe('settings status head', () => {
         <StatusHead title="Einstellungen" />
       </MemoryRouter>,
     );
-    await act(async () => {
-      await new Promise((resolve) => setTimeout(resolve, 100));
-    });
+    await waitFor(() =>
+      expect(screen.getByTestId('settings-status')).toHaveAttribute('aria-busy', 'false'),
+    );
     expect(screen.queryByTestId('overview-device')).toBeNull();
     expect(within(screen.getByTestId('settings-status')).getAllByRole('link')).toHaveLength(6);
   });

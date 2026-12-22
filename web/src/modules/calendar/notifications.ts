@@ -1,4 +1,4 @@
-import { notDeleted } from '@/core/db/repo';
+import { live } from '@/core/db/live';
 import { loadAcked } from '@/core/notifications/ack';
 import { repeatSeries } from '@/core/notifications/policy';
 import type { DueNotification, NotificationSource } from '@/core/modules/types';
@@ -49,7 +49,7 @@ const source: NotificationSource = async ({ from, to }) => {
   const toDate = addDaysStr(toDateString(new Date(to)), MAX_LEAD_DAYS);
   // Through the `startDate` index: an event that starts after the window has no occurrence in it.
   const events = (
-    await eventRepo.table.where('startDate').belowOrEqual(toDate).filter(notDeleted).toArray()
+    await live(eventRepo.table.where('startDate').belowOrEqual(toDate)).toArray()
   ).filter(
     (e) =>
       e.notify?.enabled ||

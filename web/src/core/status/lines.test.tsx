@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, render, screen } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { db } from '@/core/db/db';
 import {
@@ -29,20 +29,14 @@ describe('status lines while they load', () => {
     const seen: StatusLine[] = [];
     render(<Backup seen={seen} />);
     expect(screen.getByTestId('backup')).toHaveTextContent('loading');
-    await act(async () => {
-      await new Promise((resolve) => setTimeout(resolve, 100));
-    });
-    expect(screen.getByTestId('backup')).toHaveTextContent('Gesichert');
+    await waitFor(() => expect(screen.getByTestId('backup')).toHaveTextContent('Gesichert'));
     expect(seen[0]).toMatchObject({ loading: true, status: '', context: '', attention: false });
     expect(seen.map((l) => l.status)).not.toContain('Kein Backup');
   });
 
   it('"Kein Backup" once the read found none', async () => {
     render(<Backup seen={[]} />);
-    await act(async () => {
-      await new Promise((resolve) => setTimeout(resolve, 100));
-    });
-    expect(screen.getByTestId('backup')).toHaveTextContent('Kein Backup');
+    await waitFor(() => expect(screen.getByTestId('backup')).toHaveTextContent('Kein Backup'));
   });
 
   it('a failed read is done as well (it never holds a list back); no read at all is done at once', async () => {

@@ -30,8 +30,6 @@ let waiting: Array<() => void> = [];
 let listening = false;
 /** The router replaced our entry in place (`?new=1` dropped on close): put that state back after our `back()`. */
 let restore: { state: unknown; url: string } | null = null;
-/** Our own re-announcement of the restored location; not a user's Back. */
-let announcing = false;
 /** Told about a user's history step (Back or Forward) that closed nothing, not about our own pops. */
 const pageBack = new Set<() => void>();
 
@@ -75,23 +73,25 @@ function back(): void {
   history.back();
 }
 
+/**
+ * Our `back()` landed on the entry below ours, which still shows `?new=1`: it takes over what the router had made of
+ * ours before the router reads the address. React draws between two listeners, and a page that saw `?new=1` once more
+ * opened its sheet again.
+ */
+function restoreFirst(e: Event): void {
+  if (!e.isTrusted || swallow !== 1 || !restore) return;
+  history.replaceState(restore.state, '', restore.url);
+  restore = null;
+}
+
 function onPop(e: Event): void {
   // Only a real traversal is a Back: the vault module re-announces a URL it pushed with a
-  // synthetic `popstate` for the router, and so does `announcing` below.
-  if (!e.isTrusted || announcing) return;
+  // synthetic `popstate` for the router.
+  if (!e.isTrusted) return;
   if (swallow > 0) {
     swallow -= 1;
     announcePending();
     if (swallow === 0) {
-      if (restore) {
-        // We landed on the entry below ours (still showing `?new=1`); it takes over what the
-        // router had made of ours, and the router is told once more so it reads the URL again.
-        history.replaceState(restore.state, '', restore.url);
-        restore = null;
-        announcing = true;
-        window.dispatchEvent(new PopStateEvent('popstate', { state: history.state }));
-        announcing = false;
-      }
       const queued = waiting;
       waiting = [];
       for (const run of queued) run();
@@ -119,8 +119,17 @@ function onPop(e: Event): void {
   stack = stack.filter((e) => e !== top);
 }
 
+/**
+ * Called once before the router starts: a window calls its `popstate` listeners in the order they were added (also the
+ * capturing ones), so only then `restoreFirst` comes before the router's own.
+ */
+export function watchBackFirst(): void {
+  window.addEventListener('popstate', restoreFirst);
+}
+
 function listen(): void {
   if (!listening && typeof window !== 'undefined') {
+    window.addEventListener('popstate', restoreFirst);
     window.addEventListener('popstate', onPop);
     listening = true;
   }
@@ -172,7 +181,9 @@ export function resetBackStack(): void {
   swallow = 0;
   waiting = [];
   restore = null;
-  announcing = false;
-  if (listening) window.removeEventListener('popstate', onPop);
+  if (listening) {
+    window.removeEventListener('popstate', restoreFirst);
+    window.removeEventListener('popstate', onPop);
+  }
   listening = false;
 }

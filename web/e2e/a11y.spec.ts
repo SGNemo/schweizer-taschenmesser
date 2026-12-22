@@ -1,6 +1,13 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { addAiPreset, openConnector, openToolbox, pickTool, showPreview } from './helpers';
+import {
+  addAiPreset,
+  backSettled,
+  openConnector,
+  openToolbox,
+  pickTool,
+  showPreview,
+} from './helpers';
 import { pickTab } from './tabs-helper';
 
 // Preview modules, tools, connectors and sections are listed only with "In Arbeit anzeigen" (maturity).
@@ -507,6 +514,8 @@ test('page: clock meeting planner with a place, light and dark', async ({ page }
   await expect(page).not.toHaveURL(/new=1/);
   // The planner shows only with a stored place: wait until the list reads it back before the reload.
   await expect(page.getByTestId('clock-list')).toContainText('New York');
+  // The dialog's Back entry pops late: after the goto it led back to the places, without `view=plan`.
+  await backSettled(page);
   await page.goto('/clock?view=plan');
   await expect(page.getByTestId('clock-plan')).toBeVisible();
   for (const scheme of ['light', 'dark'] as const) {

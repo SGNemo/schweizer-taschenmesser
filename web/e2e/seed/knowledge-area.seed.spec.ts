@@ -22,7 +22,7 @@ const PAGES: PageRule[] = [
   { path: '/bookmarks?view=links', colouredMax: 10, tabsMin: 2, figure: true, action: true },
   { path: '/notes', colouredMax: 10, tabsMin: 0, figure: false, action: true },
   // The seed has no AI provider: the set-up empty state owns the one button, "Neuer Chat" is not shown (QA 8 T4-O21).
-  { path: '/chat', colouredMax: 10, tabsMin: 0, figure: false, action: false },
+  { path: '/chat', colouredMax: 10, tabsMin: 3, figure: false, action: false },
   // F1 (feed tiles): every tile's masthead is a surface in its group's hue with the letters and kind icon in it;
   // the adopted design goes before the budget (CONCEPT ui-ideas-2026-12 §1), 11 measured at 1920 × 1080 light.
   { path: '/feeds', colouredMax: 14, tabsMin: 0, figure: true, action: true },

@@ -1,4 +1,3 @@
-import { notDeleted } from '@/core/db/repo';
 import type { NotificationSource } from '@/core/modules/types';
 import { getSettings } from '@/core/settings/settings';
 import { addDaysStr, toDateString, toEpoch } from '@/core/time/dates';
@@ -12,7 +11,7 @@ const DAY_MS = 86_400_000;
 /** Birthday reminders, `remindDaysBefore` days ahead (0 = on the day). Keys keep the old `birthday:` form. */
 const source: NotificationSource = async ({ from, to }) => {
   const prefs = await getSettings('module.people', settingsSchema, settings.defaults as never);
-  const all = (await personRepo.table.filter(notDeleted).toArray()).filter((p) => p.birthday);
+  const all = (await personRepo.active().toArray()).filter((p) => p.birthday);
   return all
     .flatMap((p) => {
       // A person's own lead time wins over the module setting.

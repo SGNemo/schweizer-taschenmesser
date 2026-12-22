@@ -3,18 +3,6 @@
   gap: var(--space-4);
 }
 /* Under the set-up empty state: the chats that exist, under a small group heading. */
-.tools {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-  margin-bottom: var(--space-4);
-}
-@media (max-width: 899px) {
-  .tools {
-    /* The page's "⋯" menu lies at the right edge of this first row (`besideContent`). */
-    margin-inline-end: calc(var(--touch) + var(--space-2));
-  }
-}
 .layout[data-after-hint] {
   margin-top: var(--space-4);
 }

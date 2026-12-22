@@ -64,6 +64,12 @@ test.describe('desktop layout', { tag: '@desktop' }, () => {
     const list = page.getByRole('navigation', { name: 'Seiten' });
     // The list excerpt shows the text once it is stored (autosave).
     await expect(list.getByText('Tomaten pflanzen')).toBeVisible();
+    // „Fokus-Lesen“: the page as calm text in a dialog; leaving it goes back to the editor.
+    await page.getByRole('button', { name: 'Fokus-Lesen', exact: true }).click();
+    const reader = page.getByRole('dialog', { name: 'Gartenplan' });
+    await expect(reader).toContainText('Tomaten pflanzen');
+    await reader.getByRole('button', { name: 'Fokus-Lesen beenden' }).click();
+    await expect(reader).toHaveCount(0);
     await list.getByRole('button', { name: 'Notizen durchsuchen' }).click();
     await list.getByRole('searchbox').fill('tomaten');
     await expect(list.getByText('Gartenplan')).toBeVisible();

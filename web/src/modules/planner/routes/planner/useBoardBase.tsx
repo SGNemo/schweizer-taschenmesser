@@ -24,6 +24,7 @@ import {
   weekOf as bandWeekOf,
   type Mode,
 } from '../../room';
+import { useFieldLine } from './fieldLine';
 import { mondayOf, GRID_DAYS, SPAN, READ_DAYS, daysBetween } from './constants';
 
 export function useBoardBase() {
@@ -112,7 +113,7 @@ export function useBoardBase() {
   const phone = useMediaQuery(PHONE_QUERY);
   const [params, setParams] = useSearchParams();
   const location = useLocation();
-  const [text, setText] = useState('');
+  const { line, setText, giveBack, setPlainFor } = useFieldLine();
   // Kinds in the field (package 3): the sure reading of the line, derived – never stored. Off with K5, in English, and
   // for the entry K3 made a plain ToDo.
   const states = useModuleStates();
@@ -214,7 +215,9 @@ export function useBoardBase() {
     dropSteps,
     fieldTopic,
     foldedIn,
+    giveBack,
     grid,
+    line,
     location,
     lookForRef,
     menuOpen,
@@ -239,6 +242,7 @@ export function useBoardBase() {
     setChecking,
     setMenuOpen,
     setParams,
+    setPlainFor,
     setRoundOpen,
     setSettingUp,
     setSheetDate,
@@ -256,7 +260,6 @@ export function useBoardBase() {
     states,
     stepFresh,
     stepUnit,
-    text,
     thisWeek,
     topicChip,
     topicEnded,

@@ -411,7 +411,8 @@ export function SettingsIndex() {
 const SETTLE_MS = 1500;
 
 function useDeepLink(ready: boolean) {
-  const { hash, pathname } = useLocation();
+  // `key`: the same link again (after scrolling away) jumps again.
+  const { hash, pathname, key } = useLocation();
   const [focus] = useFocusSettings();
   const historyOn = focus.searchHistory;
   useEffect(() => {
@@ -497,7 +498,7 @@ function useDeepLink(ready: boolean) {
       clearTimeout(timer);
       if (marked) delete marked.dataset.highlight;
     };
-  }, [ready, hash, pathname, historyOn]);
+  }, [ready, hash, pathname, key, historyOn]);
 }
 
 /** Does the section differ from its defaults? Re-checked when the look or the focus settings move. */
@@ -764,7 +765,8 @@ export function CategoryPage() {
     >
       {/* Phone: the way back is the button beside the title (`SettingsHead`), no row of its own. */}
       {wide ? <Breadcrumb items={crumbsFor(category, current)} /> : null}
-      {wide ? <SubNav id={category} /> : null}
+      {/* On the phone too: the long tabs (Allgemein, Über Nemo) are six screens there. */}
+      <SubNav id={category} />
       <TabBody key={category}>
         {basic.map((s) => (
           <SectionFrame key={s.id} s={s} />

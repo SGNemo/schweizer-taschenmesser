@@ -369,11 +369,26 @@ test.describe('lists: the add field is the last row', () => {
     });
     expect(below, 'the add row lies below the last row').toBe(true);
     await expect(field).toBeFocused();
-    // The head's one action is a new list, not a second way to add an item.
-    await expect(page.locator('[data-page-action]')).toHaveText(/Neue Liste/);
+    // The head's one action leads to the same field.
+    await expect(page.locator('[data-page-action]')).toHaveText('Artikel eintragen');
     await page.keyboard.type('Zimt');
     await page.keyboard.press('Enter');
     await expect(page.locator('main [data-row]', { hasText: 'Zimt' })).toBeVisible();
+    // A list longer than the window: the field stays in view at its foot, and the new entry is not behind it.
+    for (let i = 1; i <= 12; i++) {
+      await field.fill(`Vorrat ${i}`);
+      await page.keyboard.press('Enter');
+    }
+    const newest = page.locator('main [data-row]', { hasText: 'Vorrat 12' });
+    await expect(newest).toBeVisible();
+    await expect
+      .poll(async () => {
+        const row = (await newest.boundingBox())!;
+        return row.y + row.height <= (await page.getByTestId('lists-add').boundingBox())!.y + 1;
+      })
+      .toBe(true);
+    await page.locator('main [data-row]').first().scrollIntoViewIfNeeded();
+    await expect(field).toBeInViewport({ ratio: 1 });
   });
 });
 

@@ -9,6 +9,7 @@ export const deChat = {
   title: 'KI-Chat',
   newChat: 'Neuer Chat',
   chats: 'Chats',
+  tabsLabel: 'Bereiche des KI-Chats',
   search: 'Chats durchsuchen',
   empty: 'Noch kein Chat. Stell eine Frage – nichts wird gespeichert, bevor du sendest.',
   back: 'Zur Chat-Liste',
@@ -63,12 +64,11 @@ export const deChat = {
   },
   playground: {
     title: 'Playground',
-    /** The two visible buttons above the chat list (no longer hidden in „⋯“). */
+    /** The tabs beside „Chats“ (`ChatTabs`). */
     headerModels: 'Modelle',
     headerPlayground: 'Playground',
     newTitle: 'Neue Rolle',
     lead: 'Hier legst du Rollen für das eingebaute Modell an und probierst sie aus. Eine Rolle ändert Ton und Form der Antworten, nicht das Wissen des Modells.',
-    back: 'Zum Chat',
     backToList: 'Alle Rollen',
     newProfile: 'Neue Rolle',
     list: 'Rollen auf diesem PC',

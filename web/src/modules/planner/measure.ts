@@ -7,7 +7,7 @@
  * „The same thing“: the source's stable id for a thing that comes back (`entityId`, e.g. a routine), else the title as
  * „Plan einfügen“ compares it (`sameTitle`). No fuzzy match: a near miss gets 30 as today.
  */
-import { notDeleted } from '@/core/db/repo';
+import { live } from '@/core/db/live';
 import type { Stored } from '@/core/db/types';
 import type { FocusSession } from '@/core/focus/session';
 import type { PlannableEntry } from '@/core/modules/contributions';
@@ -62,7 +62,7 @@ export const recordable = (minutes: number): boolean =>
 
 /** A key's records, newest first. */
 export async function recordsOf(key: string): Promise<Stored<MeasureRow>[]> {
-  const rows = await measureRepo.table.where('key').equals(key).filter(notDeleted).toArray();
+  const rows = await live(measureRepo.table.where('key').equals(key)).toArray();
   // Newest first; a tie in the same millisecond (a fixed clock, a synced pair) by the later write.
   return rows.sort(
     (a, b) => b.createdAt - a.createdAt || b.updatedAt - a.updatedAt || b.id.localeCompare(a.id),

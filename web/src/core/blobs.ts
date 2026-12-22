@@ -32,6 +32,32 @@ export async function getBlob(
 export const deleteBlob = (key: string, database: TaschenmesserDB = defaultDb): Promise<void> =>
   table(database).delete(key);
 
+/**
+ * Saves a record together with its file, both or neither. The file goes first: it is the big write, the one a full
+ * storage refuses, so a refusal leaves no record without its file (and no second one after another try). When the
+ * record cannot be written, the file that was there before is back.
+ */
+export async function withBlob<T>(
+  key: string,
+  file: Blob,
+  writeRecord: () => Promise<T>,
+  database: TaschenmesserDB = defaultDb,
+): Promise<T> {
+  const before = await table(database).get(key);
+  const row: BlobRow = { key, type: file.type, data: await file.arrayBuffer() };
+  await table(database).put(row);
+  let saved: T;
+  try {
+    saved = await writeRecord();
+  } catch (e) {
+    await (before ? table(database).put(before) : deleteBlob(key, database));
+    throw e;
+  }
+  // A clean-up (`pruneBlobs`) that ran before the record existed took the file for an orphan: stored once more.
+  if (!(await table(database).where('key').equals(key).count())) await table(database).put(row);
+  return saved;
+}
+
 export const blobKeys = (database: TaschenmesserDB = defaultDb): Promise<string[]> =>
   table(database).toCollection().primaryKeys();
 

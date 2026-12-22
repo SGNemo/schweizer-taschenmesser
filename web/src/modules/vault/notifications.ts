@@ -1,4 +1,3 @@
-import { notDeleted } from '@/core/db/repo';
 import type { DueNotification, NotificationSource } from '@/core/modules/types';
 import { getSettings } from '@/core/settings/settings';
 import { addDaysStr, toEpoch } from '@/core/time/dates';
@@ -13,7 +12,7 @@ import { tVault } from '@/strings.vault';
  */
 const source: NotificationSource = async ({ from, to }) => {
   const prefs = await getSettings('module.vault', settingsSchema, settings.defaults as never);
-  const all = (await documentRepo.table.filter(notDeleted).toArray()).filter((d) => endOf(d));
+  const all = (await documentRepo.active().toArray()).filter((d) => endOf(d));
   const out: DueNotification[] = [];
   for (const d of all) {
     const deadline = cancelDeadline(d);

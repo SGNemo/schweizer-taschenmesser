@@ -1,6 +1,6 @@
 import { currencyOf, formatMoney } from '@/core/money';
 import type { AttentionSource } from '@/core/modules/types';
-import { notDeleted } from '@/core/db/repo';
+import { live } from '@/core/db/live';
 import { addDaysStr, formatDay } from '@/core/time/dates';
 import { t } from '@/strings';
 // Sanctioned cross-module read access (see CLAUDE.md): finance → subscriptions/public.
@@ -24,11 +24,11 @@ const priceItems: AttentionSource = async ({ today }) => {
   // `detectPriceChanges` only looks at the last 120 days: read just those (index `date`).
   const [accounts, bookings] = await Promise.all([
     accountRepo.active().toArray(),
-    transactionRepo.table
-      .where('date')
-      .between(addDaysStr(today, -PRICE_WINDOW_DAYS), today, true, true)
-      .filter(notDeleted)
-      .toArray(),
+    live(
+      transactionRepo.table
+        .where('date')
+        .between(addDaysStr(today, -PRICE_WINDOW_DAYS), today, true, true),
+    ).toArray(),
   ]);
   const changes = detectPriceChanges({
     subscriptions,

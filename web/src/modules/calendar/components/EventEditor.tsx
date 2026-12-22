@@ -34,6 +34,7 @@ import {
   patternStyles,
   useFormDraft,
 } from '@/ui';
+import { toHhmm, toMinutes } from '../dragMath';
 import { moveExdates } from '../exdates';
 import {
   detachOccurrence,
@@ -408,6 +409,7 @@ function Form({
             value={endTime}
             onChange={setEndTime}
             hint={nextDay ? tCalendar.endsNextDay : undefined}
+            example={startTime ? toHhmm(toMinutes(startTime) + 60) : undefined}
           />
         )}
       </div>

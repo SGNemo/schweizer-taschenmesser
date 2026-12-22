@@ -10,7 +10,6 @@ import { t } from '@/strings';
 import { Button, SelectionBar, GroupedList, ItemList } from '@/ui';
 import { layHere, bringBack } from '../../actions';
 import { dueByToday } from '../../board';
-import { Capture } from '../../components/Capture';
 import { WaitRow } from '../../components/ThingRow';
 import { PileOffer } from '../../components/PileOffer';
 import { LeadChip, TopicLeadChip } from '../../components/LeadChip';
@@ -21,6 +20,7 @@ import { overloadText } from '../../overload';
 import { proposeUser } from '../../services';
 import styles from '../planner.module.css';
 import { tPlanner } from '@/strings.planner';
+import { PlannerField } from './PlannerField';
 import type { BoardNav } from './useBoardNav';
 
 export function useBoardWaiting(c: BoardNav) {
@@ -38,8 +38,9 @@ export function useBoardWaiting(c: BoardNav) {
     discard,
     expandOf,
     focus,
-    kindReading,
+    kindOf,
     laterList,
+    line,
     lead,
     location,
     mover,
@@ -72,7 +73,6 @@ export function useBoardWaiting(c: BoardNav) {
     sheetLog,
     showPreview,
     shownDay,
-    text,
     thenStored,
     titles,
     topicChip,
@@ -472,21 +472,24 @@ export function useBoardWaiting(c: BoardNav) {
 
   // The one field: first in the column on the desktop, in the plus's sheet on the phone (QA 7 P6).
   const capture = (inDialog: boolean) => (
-    <Capture
-      value={text}
+    <PlannerField
+      line={line}
+      kindOf={kindOf}
       onChange={(value) => {
         setText(value);
         setAddError(false);
       }}
-      onSubmit={(e) => void add(e)}
+      onSubmit={(e, kind) => {
+        e.preventDefault();
+        void add(kind);
+      }}
       reading={reading}
-      preview={kindReading}
-      onAsTask={() => {
+      onAsTask={(text) => {
         // K3: this entry is a plain ToDo; the line is gone for it.
         setPlainFor(text);
         // A plain ToDo: the local model never reads it as an instruction either.
         declinedRef.current = text.trim();
-        void add(undefined, { plain: true });
+        void add(undefined);
       }}
       quietSubmit={!!pending}
       {...(lead || topicChip

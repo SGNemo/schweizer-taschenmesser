@@ -5,6 +5,7 @@
  */
 import Dexie from 'dexie';
 import { db as defaultDb, type TaschenmesserDB } from './db';
+import { readTransaction } from './tx';
 
 /** Never part of the safety copy: device secrets and binary files. */
 export const DUMP_EXCLUDED = new Set(['_secrets', '_blobs']);
@@ -20,7 +21,22 @@ export interface DbProblem {
 const describe = (e: unknown): { name: string; message: string } =>
   e instanceof Error ? { name: e.name, message: e.message } : { name: 'Error', message: String(e) };
 
-/** Opens the database and reads one row of every table. `undefined` = healthy. */
+/** Reads one row of every table in one transaction: one round trip instead of one per table. */
+async function everyTableReads(database: TaschenmesserDB): Promise<boolean> {
+  try {
+    await readTransaction(database, database.tables, () =>
+      Promise.all(database.tables.map((table) => table.limit(1).toArray())),
+    );
+    return true;
+  } catch {
+    return false; // which table it was is found out one by one (`checkDb`)
+  }
+}
+
+/**
+ * Opens the database and reads one row of every table. `undefined` = healthy. The start waits for this, so all
+ * tables are read together; only when that fails are they read one by one to name the broken ones.
+ */
 export async function checkDb(
   database: TaschenmesserDB = defaultDb,
 ): Promise<DbProblem | undefined> {
@@ -29,6 +45,7 @@ export async function checkDb(
   } catch (e) {
     return { ...describe(e), tables: [] };
   }
+  if (await everyTableReads(database)) return undefined;
   const bad: string[] = [];
   let first: { name: string; message: string } | undefined;
   for (const table of database.tables) {

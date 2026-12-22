@@ -1,9 +1,11 @@
+import { withBlob } from '@/core/blobs';
 import { changedFields } from '@/core/db/patch';
 import { untouchedSinceCreated } from '@/core/db/repo';
 import type { Stored } from '@/core/db/types';
 import { bus } from '@/core/events';
 import { today } from '@/core/time/dates';
 import { randomId } from '@/core/db/util';
+import { attachmentKey } from './pay';
 import { fullyCovered, nextDueDate, remainingMinor } from './logic';
 import { invoiceRepo } from './repo';
 import type { Invoice } from './schema';
@@ -43,6 +45,20 @@ async function seriesStart(invoice: Stored<Invoice>): Promise<string> {
 }
 
 /**
+ * The id of the invoice that follows `id`: the same on every device, so two devices that mark the same invoice paid
+ * before they sync end up with one next invoice, not two. One that was deleted (its invoice was reopened) keeps its id
+ * as a tombstone; the next try then takes the following one.
+ */
+async function nextId(id: string): Promise<string> {
+  for (let n = 0; ; n++) {
+    const text = new TextEncoder().encode(`invoice-next|${id}|${n}`);
+    const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', text));
+    const next = [...hash.slice(0, 16)].map((b) => b.toString(16).padStart(2, '0')).join('');
+    if (!(await invoiceRepo.table.get(next))) return next;
+  }
+}
+
+/**
  * A repeating invoice that was paid brings the next one: same payee, amount, reference and
  * repeat, due one period later, open. Paying again never creates a second one.
  */
@@ -50,12 +66,12 @@ async function createNext(invoice: Stored<Invoice>): Promise<void> {
   if (!invoice.repeat) return;
   const existing = (await invoiceRepo.active().toArray()).some((i) => i.repeatOf === invoice.id);
   if (existing) return;
-  await invoiceRepo.create({
+  const next = {
     payee: invoice.payee,
     amountMinor: invoice.amountMinor,
     ...(invoice.currency ? { currency: invoice.currency } : {}),
     dueDate: nextDueDate(invoice.dueDate, invoice.repeat, await seriesStart(invoice)),
-    status: 'open',
+    status: 'open' as const,
     reference: invoice.reference,
     note: invoice.note,
     repeat: invoice.repeat,
@@ -63,7 +79,8 @@ async function createNext(invoice: Stored<Invoice>): Promise<void> {
     // The bank details stay for the next one; payments, reminder level and the file belong to this one.
     ...(invoice.iban ? { iban: invoice.iban } : {}),
     ...(invoice.bic ? { bic: invoice.bic } : {}),
-  });
+  };
+  await invoiceRepo.create(next, { id: await nextId(invoice.id) });
 }
 
 /** Marks an invoice as paid and tells other modules (finance books the expense). */
@@ -115,9 +132,13 @@ export async function saveInvoice(
   id: string | null,
   data: Invoice,
   base?: Invoice,
+  /** A newly chosen attachment: saved with the invoice, or neither is. */
+  file?: Blob,
 ): Promise<Stored<Invoice>> {
   const patch = base ? changedFields(base, data) : data;
-  const saved = id ? await invoiceRepo.update(id, patch) : await invoiceRepo.create(data);
+  const key = id ?? randomId();
+  const write = () => (id ? invoiceRepo.update(id, patch) : invoiceRepo.create(data, { id: key }));
+  const saved = file ? await withBlob(attachmentKey(key), file, write) : await write();
   if (saved.status === 'paid') await announcePaid(saved);
   else if (saved.payments?.length && fullyCovered(saved)) {
     // The amount was lowered to what the part payments already cover: nothing is left to pay.

@@ -16,7 +16,6 @@ import java.io.File
 import java.io.FileOutputStream
 import java.net.HttpURLConnection
 import java.net.URL
-import java.security.MessageDigest
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicLong
 
@@ -96,33 +95,20 @@ class ApkInstallerPlugin(private val activity: Activity) : Plugin(activity) {
                 throw IllegalStateException("download failed: HTTP ${connection.responseCode}")
             }
             total.set(connection.contentLengthLong.coerceAtLeast(0))
-            val digest = MessageDigest.getInstance("SHA-256")
-            var size = 0L
-            connection.inputStream.use { input ->
+            val copied = connection.inputStream.use { input ->
                 FileOutputStream(partial).use { output ->
-                    val buffer = ByteArray(64 * 1024)
-                    while (true) {
-                        val read = input.read(buffer)
-                        if (read < 0) break
-                        size += read
-                        if (size > MAX_APK_BYTES) throw IllegalStateException("file too large")
-                        digest.update(buffer, 0, read)
-                        output.write(buffer, 0, read)
-                        downloaded.set(size)
-                    }
+                    UpdateRules.copyHashed(input, output) { downloaded.set(it) }
                 }
             }
-            val actual = digest.digest().joinToString("") { "%02x".format(it) }
-            val expected = args.sha256?.trim()?.lowercase()
-            if (expected.isNullOrEmpty() || expected != actual) {
+            UpdateRules.checksumProblem(args.sha256, copied.sha256)?.let { problem ->
                 partial.delete()
-                throw IllegalStateException(if (expected.isNullOrEmpty()) "sha256-missing" else "sha256-mismatch")
+                throw IllegalStateException(problem)
             }
             if (!partial.renameTo(target)) throw IllegalStateException("could not store the download")
             val ret = JSObject()
             ret.put("path", target.absolutePath)
-            ret.put("sha256", actual)
-            ret.put("size", size)
+            ret.put("sha256", copied.sha256)
+            ret.put("size", copied.size)
             return ret
         } finally {
             connection.disconnect()
@@ -156,7 +142,7 @@ class ApkInstallerPlugin(private val activity: Activity) : Plugin(activity) {
         val args = invoke.parseArgs(InstallArgs::class.java)
         val file = File(args.path)
         // Only files this plugin downloaded may be installed.
-        if (!file.canonicalPath.startsWith(updatesDir.canonicalPath + File.separator) || !file.isFile) {
+        if (!UpdateRules.isUpdateFile(file, updatesDir)) {
             invoke.reject("unknown update file")
             return
         }
@@ -165,9 +151,9 @@ class ApkInstallerPlugin(private val activity: Activity) : Plugin(activity) {
         // app after the user confirms. So the file must carry exactly this app's package name.
         @Suppress("DEPRECATION") // the Int-flags overload works on every API level (minSdk 24)
         val archivePackage = activity.packageManager.getPackageArchiveInfo(file.absolutePath, 0)?.packageName
-        if (archivePackage != activity.packageName) {
+        UpdateRules.packageProblem(archivePackage, activity.packageName)?.let { problem ->
             file.delete()
-            invoke.reject("wrong-app: ${archivePackage ?: "unreadable"}")
+            invoke.reject(problem)
             return
         }
         val ret = JSObject()
@@ -194,9 +180,5 @@ class ApkInstallerPlugin(private val activity: Activity) : Plugin(activity) {
         activity.startActivity(intent)
         ret.put("status", "started")
         invoke.resolve(ret)
-    }
-
-    private companion object {
-        const val MAX_APK_BYTES = 300L * 1024 * 1024
     }
 }

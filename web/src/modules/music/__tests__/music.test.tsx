@@ -781,7 +781,7 @@ describe('music page', () => {
     await renderPage();
     // Reached from the start view's row ("Alle anzeigen"), with the way back to the start view.
     fireEvent.click(
-      within(await screen.findByTestId('music-start')).getByRole('button', {
+      await within(await screen.findByTestId('music-start')).findByRole('button', {
         name: 'Alle anzeigen',
       }),
     );

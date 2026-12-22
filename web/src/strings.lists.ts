@@ -74,8 +74,10 @@ export const deLists = {
     checklist: 'Neuer Eintrag',
   } as Record<string, string>,
   empty: 'Diese Liste ist leer.',
-  emptyAction: 'Artikel eintragen',
-  /** The add field's button on a packing list or checklist, and on the phone (desktop shopping list: `emptyAction`). */
+  /** The page's action (the plus on the phone): it leads to the add field. Shopping list / the other kinds. */
+  addArticle: 'Artikel eintragen',
+  newEntry: 'Neuer Eintrag',
+  /** The add field's own button. */
   addSubmit: 'Eintragen',
   editItem: 'Eintrag bearbeiten',
   itemName: 'Name',

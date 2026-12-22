@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { ready, calendarEntry, openConnector } from './helpers';
+import { backSettled, ready, calendarEntry, openConnector } from './helpers';
 import { dismissNotices } from './helpers';
 
 test.beforeEach(({ page }) => dismissNotices(page));
@@ -113,6 +113,8 @@ test.describe('connectors', () => {
     await expect(dialog).toContainText('nur lesbar');
     await expect(dialog.getByRole('button', { name: /^(Speichern|.+ eintragen)$/ })).toHaveCount(0);
     await page.keyboard.press('Escape');
+    await expect(dialog).toHaveCount(0);
+    await backSettled(page);
 
     // The question "what is tomorrow" sees it through the calendar contribution, without any network.
     await page.goto('/');

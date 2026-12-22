@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { enable, showAllWidgets, showPreview } from './helpers';
+import { backSettled, enable, showAllWidgets, showPreview } from './helpers';
 
 /**
  * Uhr (preview module): add a place offline, see it on the overview with its offset, rename it, open the module from
@@ -22,6 +22,7 @@ async function addPlace(page: Page, query: string, hit: string) {
   await expect(page.getByRole('dialog')).toHaveCount(0);
   // Closing drops `?new=1` with its own navigation; a goto before it lands is aborted.
   await expect(page).not.toHaveURL(/new=1/);
+  await backSettled(page);
 }
 
 test('a place added by search shows on the page and on the overview with its offset', async ({
@@ -86,6 +87,7 @@ test('"Erinnern um …" turns a time in Tokyo into a calendar reminder at the lo
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(page.getByText(/Erinnerung für .* 11:00 angelegt\./)).toBeVisible();
 
+  await backSettled(page);
   await page.goto('/calendar?tab=reminders');
   const entry = page.getByRole('button', { name: /Mama anrufen \(19:00 in Tokio\)/ });
   await expect(entry).toBeVisible();
