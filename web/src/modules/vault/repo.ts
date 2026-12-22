@@ -1,4 +1,5 @@
-import { deleteBlob, putBlob } from '@/core/blobs';
+import { deleteBlob, withBlob } from '@/core/blobs';
+import { randomId } from '@/core/db/util';
 import { isLiveOrRestorable } from '@/core/db/trash';
 import { trashRetentionMs } from '@/core/trash/settings';
 import { now } from '@/core/time/now';
@@ -17,7 +18,7 @@ import {
 export const documentRepo = createRepo(tableName('vault', 'document'), documentSchema);
 export const categoryRepo = createRepo(tableName('vault', 'category'), categorySchema);
 
-/** Stores a document and (optionally) its file. The file is checked before anything is written. */
+/** Stores a document and (optionally) its file. The file is checked before anything is written; both are saved or neither. */
 export async function saveDocument(
   id: string | null,
   data: VaultDocument,
@@ -35,9 +36,10 @@ export async function saveDocument(
       : file === 'remove'
         ? { ...base, fileName: undefined, fileType: undefined, fileSize: undefined }
         : base;
-  const saved = id ? await documentRepo.update(id, meta) : await documentRepo.create(meta);
-  if (file instanceof File) await putBlob(saved.id, file);
-  else if (file === 'remove') await deleteBlob(saved.id);
+  const key = id ?? randomId();
+  const write = () => (id ? documentRepo.update(id, meta) : documentRepo.create(meta, { id: key }));
+  const saved = file instanceof File ? await withBlob(key, file, write) : await write();
+  if (file === 'remove') await deleteBlob(saved.id);
   return saved.id;
 }
 
