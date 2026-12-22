@@ -77,7 +77,7 @@ export function TodayCard({
   /** "Anfangen" / "Später" for the suggested task; the page owns navigation and the repo. */
   onStart?: (task: CardTask) => void;
   onLater?: (task: CardTask) => void;
-  /** T6: the row's ⋯ – the task's dialog and its tick, as every other row has them. */
+  /** T6: the row's ⋯ – the task's dialog and its tick, as every other row has them. The phone has no second ⋯. */
   onOpen?: (task: CardTask) => void;
   onDone?: (task: CardTask) => void;
   /** The planner module is on: it counts what the plan counts (a later plan day wins over an older due date, N02). */
@@ -170,9 +170,21 @@ export function TodayCard({
               <span className={styles.nextLabel} aria-hidden="true">
                 {tTodos.todayCard.next('').trim()}
               </span>
-              <strong className={styles.nextTitle} aria-hidden="true" title={next.title}>
-                {next.title}
-              </strong>
+              {narrow && onOpen ? (
+                // The phone's line has one "⋯", the page's: the title itself opens the task (its dialog has the rest).
+                <button
+                  type="button"
+                  className={styles.nextOpen}
+                  aria-label={tTodos.todayCard.named(t.actions.edit, next.title)}
+                  onClick={() => onOpen(next)}
+                >
+                  <strong className={styles.nextTitle}>{next.title}</strong>
+                </button>
+              ) : (
+                <strong className={styles.nextTitle} aria-hidden="true" title={next.title}>
+                  {next.title}
+                </strong>
+              )}
               {detail && !narrow ? <span className={styles.nextDetail}>{detail}</span> : null}
             </>
           ) : quiet ? (
@@ -194,7 +206,7 @@ export function TodayCard({
             >
               {narrow ? tFocus.next.start : startLabel}
             </Button>
-            {/* QA 7 HD5: the phone keeps one line – „Später“ moves into the row's ⋯. */}
+            {/* QA 7 HD5: the phone keeps one line – „Später“ is the list row's swipe and the first entry of its ⋯. */}
             {onLater && !narrow ? (
               <Button
                 variant="ghost"
@@ -205,15 +217,12 @@ export function TodayCard({
                 {tFocus.next.later}
               </Button>
             ) : null}
-            {onOpen || onDone || (onLater && narrow) ? (
+            {!narrow && (onOpen || onDone) ? (
               <RowMenu
                 label={tTodos.todayCard.menu(next.title)}
                 open={menuOpen}
                 onOpenChange={setMenuOpen}
                 items={[
-                  ...(onLater && narrow
-                    ? [{ id: 'later', label: tFocus.next.later, onSelect: () => onLater(next) }]
-                    : []),
                   ...(onOpen
                     ? [{ id: 'open', label: t.actions.edit, onSelect: () => onOpen(next) }]
                     : []),

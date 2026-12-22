@@ -77,16 +77,6 @@ button.rowQuick {
 .listName {
   white-space: nowrap;
 }
-/* T1: what the row no longer says is counted, the detail panel has it. */
-.more {
-  display: inline-flex;
-  align-items: center;
-  padding: 0 var(--space-2);
-  border-radius: var(--radius-full);
-  background: var(--surface-2);
-  color: var(--text-3);
-  white-space: nowrap;
-}
 /* T1: the plan filter is one select at the head of the strip. */
 .planSelect {
   min-width: 11rem;
@@ -109,26 +99,6 @@ button.rowQuick {
 .title {
   hyphens: auto;
   overflow-wrap: break-word;
-}
-.meta {
-  display: flex;
-  gap: var(--space-2);
-  flex-wrap: wrap;
-  align-items: center;
-  font-size: var(--text-sm);
-  color: var(--text-muted);
-}
-/* The list's dot and the first chip stay on one line: on a narrow row the chips wrap, the dot never stands alone. */
-.metaLead {
-  display: inline-flex;
-  align-items: baseline;
-  gap: var(--space-2);
-  min-width: 0;
-}
-/* On the baseline the dot would sit below the middle of the small letters. */
-.metaLead > .listDot {
-  position: relative;
-  top: -1px;
 }
 .overdue {
   color: var(--danger);
@@ -272,7 +242,7 @@ button.rowQuick {
   white-space: nowrap;
 }
 /* Phone: no card (the page's "⋯" menu lies at the right edge of the line and must not read as the task's own menu).
-   QA 7 HD5: one line – label and title (shortened), "Anfangen" and the row's ⋯ ("Später" inside), then the page's ⋯. */
+   QA 7 HD5: one line – ring or label, the title (shortened; it opens the task), "Anfangen", then the page's one ⋯. */
 .todayCard[data-narrow='true'] {
   flex-wrap: nowrap;
   gap: var(--space-2);
@@ -293,6 +263,19 @@ button.rowQuick {
 .todayCard[data-narrow='true'] .nextTask {
   align-items: center;
   min-height: var(--touch);
+}
+.nextOpen {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  min-height: var(--touch);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
 }
 .todayCard[data-narrow='true'] .nextActions {
   flex: none;

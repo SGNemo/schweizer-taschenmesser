@@ -9,6 +9,13 @@
   font-size: var(--text-meta);
   font-variant-numeric: var(--font-num);
 }
+/* The dot and the first fact: one piece when the line wraps. */
+.lead {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
 .chip {
   display: inline-flex;
   align-items: center;

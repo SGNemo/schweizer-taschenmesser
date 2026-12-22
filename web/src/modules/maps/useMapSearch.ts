@@ -1,12 +1,14 @@
 import { useState, type FormEvent } from 'react';
 import { getLang } from '@/core/i18n/lang';
 import { requireNotice } from '@/core/legal/notices';
+import { getSettings } from '@/core/settings/settings';
 import { tMaps } from '@/strings.maps';
 import { searchPlaces, type Hit } from './geocode';
 import { parseCoordinates } from './logic';
 import type { Builder } from './own/builder';
 import { searchOwn, type OwnHit } from './own/search';
 import { nameRepo, regionRepo } from './repo';
+import { offlineOnlyOf, settings } from './settings';
 
 /** A hit of the own map as the list shows it: the name, kind and region underneath. */
 function ownToHit(h: OwnHit, regionNames: Map<string, string>): Hit {
@@ -25,14 +27,12 @@ function ownToHit(h: OwnHit, regionNames: Map<string, string>): Hit {
 export function useMapSearch({
   initialQuery,
   searchUrl,
-  offlineOnly,
   builder,
   onNote,
   onReady,
 }: {
   initialQuery: string;
   searchUrl: string;
-  offlineOnly: boolean;
   builder: Builder;
   onNote: (note: string) => void;
   onReady: () => void;
@@ -71,7 +71,9 @@ export function useMapSearch({
           (await regionRepo.active().toArray()).map((r) => [r.id, r.name] as const),
         );
         setOwnHits(own.map((h) => ownToHit(h, regionNames)));
-        if (own.length === 0 && !offlineOnly) setHits(await online());
+        // Read from the store, not from the page: right after opening, its live settings are still the defaults.
+        const prefs = await getSettings('module.maps', settings.schema, settings.defaults);
+        if (own.length === 0 && !offlineOnlyOf(prefs)) setHits(await online());
       }
       setSearching('idle');
     } catch {

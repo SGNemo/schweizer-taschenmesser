@@ -16,6 +16,16 @@
 .head > :first-child {
   flex: 1;
 }
+/* Phone: the list lies on the page itself (no surface, no inset), and the page's "⋯" lies beside its first row. */
+@media (max-width: 899px) {
+  .list {
+    padding: 0;
+  }
+  .head {
+    min-height: var(--touch);
+    padding-inline-end: calc(var(--touch) + var(--space-2));
+  }
+}
 .heading {
   margin: 0 0 var(--space-1);
   font-size: var(--text-caps);

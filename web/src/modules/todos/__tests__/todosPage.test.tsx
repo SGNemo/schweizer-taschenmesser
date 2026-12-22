@@ -155,7 +155,7 @@ describe('ToDos board wording (U48)', () => {
     const card = (await screen.findAllByText('Recherche'))
       .map((el) => el.closest('li'))
       .find((li) => li !== null)!;
-    expect(card).toHaveTextContent('war am So., 1. Nov. fällig');
+    expect(card).toHaveTextContent('war am So. fällig');
     expect(within(card).getByRole('button', { name: 'Auf morgen' })).toBeVisible();
   });
 

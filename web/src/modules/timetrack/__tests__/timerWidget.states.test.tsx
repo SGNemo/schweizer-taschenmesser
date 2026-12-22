@@ -68,8 +68,7 @@ describe('Time tracking widget states', () => {
     draw();
     // The context line keeps its text; its parts are separate boxes.
     const line = await screen.findByText(
-      (_, el) =>
-        el?.tagName === 'P' && el.textContent === 'Website · seit 14:00 · Heute: 1 Std 0 Min',
+      (_, el) => el?.tagName === 'P' && el.textContent === 'Website · seit 14:00 · Heute: 1 h',
     );
     expect(line).toBeVisible();
     await userEvent.click(screen.getByRole('button', { name: tTimetrack.stop }));

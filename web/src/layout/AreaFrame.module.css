@@ -242,26 +242,30 @@
 .tabs > nav {
   border-bottom: 0;
 }
+/* The page's menu lies at the row's end (`PageHeader besideViews`): the tabs take what it leaves and fold there. */
+.tabs:has(> [data-beside-views]) > nav {
+  flex: 1 1 0;
+}
 /* A view switch that is still a `Segmented` (baseline `segmented-views`) sits at the top of the row, which leaves
    a little air above the edge; like the tabs, it is one row that scrolls sideways when the phone is too narrow. */
-.tabs > :not(nav) {
+.tabs > :not(nav, [data-beside-views]) {
   align-self: flex-start;
   overflow-x: auto;
   scrollbar-width: none;
 }
 /* The row has a fixed height: its options never break their labels, and on the phone, where a `Segmented` elsewhere
    wraps (ui/Patterns, QA 8 M7), it stays one row. */
-.tabs > :not(nav) > button {
+.tabs > :not(nav, [data-beside-views]) > button {
   flex: none;
   max-width: none;
   white-space: nowrap;
 }
 @media (max-width: 899px) {
-  .tabs > :not(nav) {
+  .tabs > :not(nav, [data-beside-views]) {
     flex-wrap: nowrap;
   }
 }
-.tabs > :not(nav)::-webkit-scrollbar {
+.tabs > :not(nav, [data-beside-views])::-webkit-scrollbar {
   display: none;
 }
 /* AE2, variant A: no area pattern behind the title of a standard head (the stage keeps it, ui/HeadSurface). Variant B

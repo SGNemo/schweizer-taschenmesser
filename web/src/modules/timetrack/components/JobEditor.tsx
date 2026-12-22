@@ -4,7 +4,17 @@ import type { Stored } from '@/core/db/types';
 import { formatMoneyInput, parseMoney } from '@/core/money';
 import { deleteWithUndo } from '@/core/undo/withToast';
 import { t } from '@/strings';
-import { Button, Dialog, Form, FormActions, SelectField, TextField, categoryColor } from '@/ui';
+import {
+  Button,
+  Dialog,
+  Form,
+  FormActions,
+  SelectField,
+  TextField,
+  categoryColor,
+  Chip,
+  Chips,
+} from '@/ui';
 import { clientRepo, jobRepo } from '../repo';
 import { jobSchema, type Client, type Job } from '../schema';
 import styles from '../timetrack.module.css';
@@ -126,27 +136,26 @@ function Fields({
         <input type="checkbox" checked={billable} onChange={(e) => setBillable(e.target.checked)} />{' '}
         {tTimetrack.job.billable}
       </label>
-      <div role="group" aria-label={tTimetrack.job.colour}>
+      <div>
         <p className={styles.meta}>{tTimetrack.job.colour}</p>
-        <div className={styles.swatches}>
+        <Chips label={tTimetrack.job.colour}>
           {[0, 1, 2, 3, 4, 5].map((n) => (
-            <button
+            <Chip
               key={n}
-              type="button"
-              className={styles.chip}
-              aria-pressed={tone === n}
-              aria-label={tTimetrack.job.colourN(n + 1)}
+              label={String(n + 1)}
+              name={tTimetrack.job.colourN(n + 1)}
+              icon={
+                <span
+                  className={styles.dot}
+                  style={{ background: categoryColor(n) }}
+                  aria-hidden="true"
+                />
+              }
+              selected={tone === n}
               onClick={() => setTone(n)}
-            >
-              <span
-                className={styles.dot}
-                style={{ background: categoryColor(n) }}
-                aria-hidden="true"
-              />
-              {n + 1}
-            </button>
+            />
           ))}
-        </div>
+        </Chips>
       </div>
       {error ? <p role="alert">{error}</p> : null}
       <FormActions
