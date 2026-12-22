@@ -14,6 +14,7 @@ import {
   CryptoError,
   decryptWithPassword,
   encryptWithPassword,
+  passwordBlobSchema,
   type PasswordBlob,
 } from '@/core/crypto';
 import {
@@ -35,18 +36,7 @@ const fileSchema = z.object({
   version: z.number().int().min(1),
   createdAt: z.string(),
   checksum: z.string().regex(/^[0-9a-f]{64}$/),
-  blob: z.object({
-    format: z.string(),
-    v: z.literal(1),
-    kdf: z.object({
-      alg: z.literal('argon2id'),
-      m: z.number(),
-      t: z.number(),
-      p: z.number(),
-      salt: z.string(),
-    }),
-    data: z.string().min(1),
-  }),
+  blob: passwordBlobSchema,
 });
 
 export interface EncryptedBackupFile {
