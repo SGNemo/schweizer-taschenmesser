@@ -23,6 +23,7 @@ import { categoryDef, SETTINGS_CATEGORIES } from '@/core/settings/registry/categ
 import { groupSections } from '@/core/settings/registry/groups';
 import {
   categoryOfSlug,
+  currentAnchor,
   legacyTarget,
   moduleIdOfSection,
   settingsPath,
@@ -740,7 +741,7 @@ export function CategoryPage() {
       <Navigate to={settingsPath('module', `module-${legacyModule[1]}`, legacyModule[2])} replace />
     );
   // A link to a section that lives in another category now (Lesehilfe, Fokus moved to Barrierefreiheit) follows it.
-  const wanted = decodeURIComponent(hash.slice(1));
+  const wanted = currentAnchor(decodeURIComponent(hash.slice(1)));
   const moved = sections.find((x) => x.id === wanted.split('--')[0] && x.category !== category);
   if (moved && !moduleIdOfSection(moved.category, moved.id)) {
     const field = wanted.split('--')[1];

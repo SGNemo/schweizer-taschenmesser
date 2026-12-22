@@ -2,8 +2,9 @@ import { formatTimestamp, DATE_TIME_NUMERIC } from '@/core/i18n/format';
 import { NET_CATALOGUE } from '@/core/net/catalogue';
 import { clearNetLog, setKeepNetLog, setNetworkBlocked, useNetLog } from '@/core/net/netlog';
 import { useUiStore } from '@/stores/ui';
+import { t } from '@/strings';
 import { tNet } from '@/strings.netlog';
-import { Button, Card, Switch } from '@/ui';
+import { Button, Card, HelpHint, SettingRow, Switch } from '@/ui';
 import styles from './settings.module.css';
 
 /** Settings → Verbindungen → "Was ging wohin?": the local connection log and the network block. */
@@ -15,8 +16,12 @@ export function NetworkSection() {
   return (
     <Card>
       <div className={styles.form}>
-        <p>{n.description}</p>
-        <Switch label={n.block} hint={n.blockHint} checked={blocked} onChange={setNetworkBlocked} />
+        <p>
+          {n.description} <HelpHint text={n.descriptionMore} label={t.help.label} />
+        </p>
+        <SettingRow label={n.block} description={n.blockHint} hint={n.blockMore}>
+          <Switch label={n.block} labelHidden checked={blocked} onChange={setNetworkBlocked} />
+        </SettingRow>
         {blocked ? (
           <p role="status" className={styles.muted}>
             {n.blockedNote}

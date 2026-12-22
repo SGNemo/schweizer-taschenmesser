@@ -141,6 +141,9 @@ test.describe('desktop', { tag: '@desktop' }, () => {
 
 test('the section works without keys: remove and restore a key by tapping', async ({ page }) => {
   await ready(page, SHORTCUTS);
+  // On the phone the keys wait behind one line.
+  const fold = page.getByTestId('shortcuts-group-keys');
+  if (await fold.count()) await fold.locator('summary').click();
   const timer = page.getByTestId('shortcut-tool-timer');
   await expect(timer).toContainText('F8');
   await page.getByRole('button', { name: /^Entfernen: .*Timer/ }).click();

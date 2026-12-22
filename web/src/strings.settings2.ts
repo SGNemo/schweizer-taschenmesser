@@ -65,7 +65,6 @@ export const tSettings2 = defineBundle(
     groups: {
       profile: 'Name und Region',
       input: 'Eingabe',
-      data: 'Daten',
       look: 'Aussehen',
       reading: 'Lesen und Aufmerksamkeit',
       more: 'Weitere',
@@ -206,7 +205,6 @@ export const tSettings2 = defineBundle(
       groups: {
         profile: 'Name and region',
         input: 'Input',
-        data: 'Data',
         look: 'Look',
         reading: 'Reading and attention',
         more: 'More',

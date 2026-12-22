@@ -153,7 +153,7 @@ export const settings: Strings['settings'] = {
   cat: {
     allgemein: {
       title: 'General',
-      description: 'Language, formats, profiles, shortcuts, recently deleted',
+      description: 'Language, formats, profiles and shortcuts',
       keywords: ['Language', 'Currency', 'Time zone', 'Date', 'Name'],
     },
     darstellung: {
@@ -183,7 +183,7 @@ export const settings: Strings['settings'] = {
     },
     sync: {
       title: 'Sync & backup',
-      description: 'Server, devices, backups, export and import',
+      description: 'Server, backups, recently deleted and storage',
       keywords: ['Synchronisation', 'Backup', 'Server', 'Encryption'],
     },
     ki: {
@@ -203,7 +203,7 @@ export const settings: Strings['settings'] = {
     },
     updates: {
       title: 'Updates',
-      description: 'Channel and automatic checks',
+      description: 'Channel, automatic checks and changes',
       keywords: ['Update', 'Beta', 'Version'],
     },
     entwickler: {

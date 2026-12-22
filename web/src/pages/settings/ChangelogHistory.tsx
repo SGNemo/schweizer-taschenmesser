@@ -8,7 +8,14 @@ import { CHANGELOG_ANCHOR } from '@/core/changelog/anchor';
 import { loadChangelog } from '@/core/changelog/load';
 import { devBuildNumber, newToken, selectChangelog } from '@/core/changelog/select';
 import { noteRunningBuild } from '@/core/changelog/lastBuild';
-import { markSeen } from '@/core/changelog/seen';
+import {
+  SEEN_EVENT,
+  isUnread,
+  loadHint,
+  loadSeen,
+  markSeen,
+  saveHint,
+} from '@/core/changelog/seen';
 import { itemsFromEntries } from '@/core/changelog/summary';
 import { useNewChangelog } from '@/core/changelog/useNewChangelog';
 import type { ChangelogData } from '@/core/changelog/types';
@@ -20,7 +27,7 @@ import { today } from '@/core/time/now';
 import { SummaryRange, WeekList, WeekSections } from '@/layout/ChangeSummary';
 import { t } from '@/strings';
 import { tAbout } from '@/strings.about';
-import { Badge, Button, Card } from '@/ui';
+import { Badge, Button, Card, SettingRow, Switch } from '@/ui';
 import styles from './settings.module.css';
 
 /** Relevant changes per week before "more". */
@@ -41,6 +48,14 @@ export function ChangelogHistory({ version }: { version: string }) {
   }
   // The quiet "Neu" from the token alone: the changelog itself stays unloaded until the toggle is clicked.
   const fresh = useNewChangelog();
+  const [hint, setHint] = useState(true);
+  useEffect(() => {
+    let alive = true;
+    void loadHint().then((h) => alive && setHint(h));
+    return () => {
+      alive = false;
+    };
+  }, []);
   const c = t.about.changes;
   return (
     <section id={CHANGELOG_ANCHOR} className={styles.history} aria-label={c.history}>
@@ -53,24 +68,46 @@ export function ChangelogHistory({ version }: { version: string }) {
         >
           {shown ? c.hide : c.open}
         </Button>
-        {fresh && !shown ? (
+        {fresh && hint && !shown ? (
           <span data-testid="changelog-history-new">
             <Badge>{c.fresh}</Badge>
           </span>
         ) : null}
       </div>
-      {shown ? <HistoryNotes version={version} /> : null}
+      {shown ? <HistoryNotes version={version} hint={hint} /> : null}
+      <SettingRow id="updates--hint" label={c.hint} description={c.hintDescription}>
+        <Switch
+          checked={hint}
+          onChange={(on: boolean) => {
+            setHint(on);
+            void saveHint(on);
+          }}
+          label={c.hint}
+          labelHidden
+        />
+      </SettingRow>
     </section>
   );
 }
 
-function HistoryNotes({ version }: { version: string }) {
+function HistoryNotes({ version, hint }: { version: string; hint: boolean }) {
   const lang = useLang();
   const [data, setData] = useState<ChangelogData | undefined>();
   const [previous, setPrevious] = useState<number | undefined>();
   // The list waits for the stored previous build, so the "since your last update" card does not jump in later.
   const [previousKnown, setPreviousKnown] = useState(false);
   const moduleStates = useModuleStates();
+  const [seen, setSeen] = useState<string[]>([]);
+  useEffect(() => {
+    let alive = true;
+    const reloadSeen = () => void loadSeen().then((s) => alive && setSeen(s));
+    reloadSeen();
+    window.addEventListener(SEEN_EVENT, reloadSeen);
+    return () => {
+      alive = false;
+      window.removeEventListener(SEEN_EVENT, reloadSeen);
+    };
+  }, []);
   const installedBuild = devBuildNumber(version);
   useEffect(() => {
     let alive = true;
@@ -95,7 +132,8 @@ function HistoryNotes({ version }: { version: string }) {
   }, [installedBuild]);
   const view = data && version ? selectChangelog(data, version) : undefined;
   const token = view ? newToken(view) : undefined;
-  // Having had this list on screen counts as having seen the newest notes (like the list in "Über Nemo").
+  const unread = hint && isUnread(seen, token);
+  // Having had this list on screen counts as having seen the newest notes; the mark stays while you read.
   const tokenRef = useRef<string | undefined>(undefined);
   useEffect(() => {
     tokenRef.current = token;
@@ -132,7 +170,11 @@ function HistoryNotes({ version }: { version: string }) {
           <WeekSections weeks={groupByWeek(since, opts)} limit={TOP} />
         </Card>
       ) : null}
-      <WeekList weeks={weeks} limit={TOP} />
+      <WeekList
+        weeks={weeks}
+        limit={TOP}
+        mark={unread ? <span data-testid="changelog-new">· {c.fresh}</span> : undefined}
+      />
       <div className={styles.row}>
         <Button onClick={() => void getPlatform().app.openUrl(CHANGELOG_URL)}>
           {tAbout.links.changelog}

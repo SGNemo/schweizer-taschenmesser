@@ -57,7 +57,7 @@ test('Erinnerungen pro Modul: a module is switched off for one channel, kept aft
 test('Speicher: shows the figures and empties only the runtime cache, after a confirmation', async ({
   page,
 }) => {
-  await ready(page, '/settings/general#storage');
+  await ready(page, '/settings/sync#storage');
   const section = page.locator('section[aria-labelledby="storage"]');
   await expect(section).toBeVisible();
   await expect(section.getByText('Einträge je Modul')).toBeVisible();

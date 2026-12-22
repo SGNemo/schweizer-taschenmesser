@@ -1,13 +1,24 @@
 import { useEffect, useState } from 'react';
 import { getPlatform } from '@/core/platform';
 import { buildCommit, versionLabel } from '@/core/about/info';
+import { DATE_TIME_NUMERIC, formatTimestamp } from '@/core/i18n/format';
 import { isDevBuild } from '@/core/update/buildInfo';
 import { checkForUpdate, useUpdateStore } from '@/core/update/controller';
-import { loadPrefs, savePrefs, type UpdatePrefs } from '@/core/update/prefs';
+import { getLastCheckAt, loadPrefs, savePrefs, type UpdatePrefs } from '@/core/update/prefs';
+import { parseReleaseNotes } from '@/core/changelog/notes';
+import { useLang } from '@/core/i18n/lang';
+import { ReleaseNotes } from '@/layout/ReleaseNotes';
 import { t } from '@/strings';
+import { tAbout } from '@/strings.about';
 import { Button, Card, HelpHint, SelectField, Switch } from '@/ui';
 import { ChangelogHistory } from './ChangelogHistory';
 import styles from './settings.module.css';
+
+function Notes({ markdown }: { markdown: string }) {
+  const { blocks } = parseReleaseNotes(markdown, useLang());
+  if (blocks.length === 0) return <p className={styles.muted}>{tAbout.updates.none}</p>;
+  return <ReleaseNotes blocks={blocks} />;
+}
 
 /** Version, channel and automatic checks of the installed app (browser: only a hint). */
 export function UpdateSection() {
@@ -15,6 +26,14 @@ export function UpdateSection() {
   const state = useUpdateStore((s) => s.state);
   const [prefs, setPrefs] = useState<UpdatePrefs | undefined>();
   const [version, setVersion] = useState('');
+  const [last, setLast] = useState<number | undefined>();
+  useEffect(() => {
+    let alive = true;
+    void getLastCheckAt().then((at) => alive && setLast(at));
+    return () => {
+      alive = false;
+    };
+  }, [state]);
 
   useEffect(() => {
     let alive = true;
@@ -86,9 +105,15 @@ export function UpdateSection() {
                       ? t.update.settings.upToDate
                       : state.phase === 'available'
                         ? t.update.available(state.info.version)
-                        : ''}
+                        : `${tAbout.updates.lastCheck}: ${last ? formatTimestamp(last, DATE_TIME_NUMERIC) : tAbout.updates.never}`}
                 </span>
               </div>
+              {state.phase === 'available' ? (
+                <details className={styles.details}>
+                  <summary>{tAbout.updates.available(state.info.version)}</summary>
+                  <Notes markdown={state.info.notes} />
+                </details>
+              ) : null}
               {state.phase === 'error' && !state.info ? (
                 <p role="alert" className={styles.error}>
                   {t.update.errors[state.code]}

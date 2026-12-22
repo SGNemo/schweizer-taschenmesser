@@ -8,11 +8,15 @@ import type { Shape } from '@/core/i18n/shape';
 export const deNotifications = {
   title: 'Benachrichtigungen',
   intro:
-    'Erinnerungen erscheinen als Benachrichtigung, solange die App geöffnet ist oder im Hintergrund läuft. Ohne Push kommt bei geschlossener App nichts; was in der Zwischenzeit fällig wurde, siehst du beim nächsten Öffnen in der Glocke. Mit Push (siehe unten) kommen sie auch dann.',
+    'Erinnerungen erscheinen, solange die App offen ist oder im Hintergrund läuft. Mit Push kommen sie auch bei geschlossener App.',
+  introMore:
+    'Ohne Push kommt bei geschlossener App nichts; was in der Zwischenzeit fällig wurde, siehst du beim nächsten Öffnen in der Glocke.',
   introAndroid:
     'Auf Android plant die App Erinnerungen beim System ein, damit sie auch bei geschlossener App kommen. Das klappt, wenn Nemo Benachrichtigungen und „Wecker & Erinnerungen“ darf und der Akku nicht eingeschränkt ist (Einstellungen → Apps → Nemo).',
   introDesktop:
-    'Erinnerungen erscheinen als Benachrichtigung, solange Nemo läuft, auch im Hintergrund oder im Infobereich. Ist die App beendet, kommen sie nicht; was in der Zwischenzeit fällig wurde, siehst du beim nächsten Start in der Glocke.',
+    'Erinnerungen erscheinen, solange Nemo läuft, auch im Hintergrund oder im Infobereich.',
+  introDesktopMore:
+    'Ist die App beendet, kommen sie nicht; was in der Zwischenzeit fällig wurde, siehst du beim nächsten Start in der Glocke.',
   lockScreen: 'Inhalt auf dem Sperrbildschirm zeigen',
   channelHidden: 'Benachrichtigungen (Sperrbildschirm verborgen)',
   channelQuietHidden: 'Pause (Sperrbildschirm verborgen)',
@@ -32,11 +36,11 @@ export const deNotifications = {
   push: {
     title: 'Push bei geschlossener App',
     intro:
-      'Optional: Dein Sync-Server schickt Erinnerungen per Web Push, auch wenn die App geschlossen ist. Dafür lädt die App die anstehenden Benachrichtigungen der nächsten zwei Wochen (Titel und Text) zu deinem Server hoch – mit Ende-zu-Ende-Verschlüsselung nur verschlüsselt.',
+      'Dein Sync-Server schickt Erinnerungen auch bei geschlossener App. Dafür lädt Nemo Titel und Text der nächsten zwei Wochen zu ihm hoch, mit Ende-zu-Ende-Verschlüsselung nur verschlüsselt.',
+    connect: 'Sync-Server verbinden',
     state: {
       unsupported: 'Dieser Browser unterstützt kein Web Push.',
-      'needs-sync':
-        'Push braucht die Verbindung zu deinem Sync-Server (Einstellungen → Sync & Backup).',
+      'needs-sync': 'Push braucht die Verbindung zu deinem Sync-Server.',
       denied: 'Benachrichtigungen sind blockiert – bitte in den Browser-Einstellungen erlauben.',
       off: 'Aus',
       on: 'Aktiv auf diesem Gerät',

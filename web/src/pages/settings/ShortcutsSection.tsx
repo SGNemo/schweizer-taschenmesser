@@ -20,7 +20,9 @@ import { useVoicePrefs } from '@/core/voice/settings';
 import { tKeys } from '@/strings.keys';
 import { tSettings4 } from '@/strings.settings4';
 import { useUiStore } from '@/stores/ui';
-import { Button, KeyRecorder, Keys, SettingRow, Switch } from '@/ui';
+import { Button, KeyRecorder, Keys, SettingRow, Switch, useMediaQuery } from '@/ui';
+import { FoldedGroup } from './FoldedGroup';
+import { WIDE_QUERY } from './wide';
 import styles from './settings.module.css';
 
 /**
@@ -33,6 +35,7 @@ export function ShortcutsSection() {
   const t4 = tSettings4.use().shortcuts;
   const toast = useUiStore((st) => st.toast);
   const prefs = useShortcutPrefs();
+  const wide = useMediaQuery(WIDE_QUERY);
   const voice = useVoicePrefs();
   const tools = useTools();
   const [messages, setMessages] = useState<Partial<Record<FKeyAction, string>>>({});
@@ -55,10 +58,9 @@ export function ShortcutsSection() {
     return letter ? [{ id: tool.id, name: tool.name, letter: letter.toUpperCase() }] : [];
   });
 
-  return (
+  const rows = (
     <>
       <p className={styles.muted}>{tx.intro}</p>
-      <p className={styles.muted}>{tx.touch}</p>
       <SettingRow id="shortcuts--singleKeys" label={tx.singleKeys} description={tx.singleKeysHint}>
         <Switch
           label={tx.singleKeys}
@@ -162,6 +164,17 @@ export function ShortcutsSection() {
           <span className={styles.muted}>{tx.none}</span>
         )}
       </SettingRow>
+    </>
+  );
+  // On the phone nobody needs a key: the rows (four screens) wait behind one line there.
+  return wide ? (
+    rows
+  ) : (
+    <>
+      <p className={styles.muted}>{tx.touch}</p>
+      <FoldedGroup section="shortcuts" id="keys" title={tx.title} current={[]}>
+        {rows}
+      </FoldedGroup>
     </>
   );
 }

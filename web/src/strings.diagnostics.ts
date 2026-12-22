@@ -100,7 +100,7 @@ export const tDiag = defineBundle(
       blocked: 'Nemo wartet auf ein Update der Datenbank. Schließe andere Nemo-Fenster oder -Tabs.',
       quota: 'Der Speicher ist voll, die Änderung wurde nicht gespeichert.',
       quotaHint:
-        'Was Platz belegt, zeigt Einstellungen → Allgemein → Daten → Speicher. Gemerkte Mails leerst du in E-Mail → ⋯ → Zwischenspeicher leeren.',
+        'Was Platz belegt, zeigt Einstellungen → Sync & Backup → Speicher. Gemerkte Mails leerst du in E-Mail → ⋯ → Zwischenspeicher leeren.',
       close: 'Schließen',
     },
     card: {
@@ -206,7 +206,7 @@ export const tDiag = defineBundle(
         blocked: 'Nemo is waiting for a database update. Close other Nemo windows or tabs.',
         quota: 'Storage is full, the change was not saved.',
         quotaHint:
-          'Settings → General → Data → Storage shows what takes up space. Stored mails are cleared in Mail → ⋯ → Clear cache.',
+          'Settings → Sync & backup → Storage shows what takes up space. Stored mails are cleared in Mail → ⋯ → Clear cache.',
         close: 'Close',
       },
       card: {

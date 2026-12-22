@@ -61,6 +61,13 @@ export function moduleIdOfSection(
     : undefined;
 }
 
+/** Sections that were merged into another one, so links to the old anchor still arrive (`section[--field]`). */
+const MERGED_SECTIONS: Readonly<Record<string, string>> = { 'about-updates': 'updates' };
+export const currentAnchor = (anchor: string): string => {
+  const [id = '', ...field] = anchor.split('--');
+  return [MERGED_SECTIONS[id] ?? id, ...field].join('--');
+};
+
 /** `/settings/<slug>#<section>[--<field>]` – the one way to link into the settings. */
 export function settingsPath(
   category: SettingsCategoryId,

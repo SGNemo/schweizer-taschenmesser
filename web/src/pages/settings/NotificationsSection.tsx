@@ -4,11 +4,18 @@ import type { NotificationPermissionState } from '@/core/notifications/service';
 import { getPlatform } from '@/core/platform';
 import { t } from '@/strings';
 import { tNotifications } from '@/strings.notifications';
-import { Button, Card, SettingRow, SettingsGroup, Switch } from '@/ui';
+import { Button, Card, HelpHint, SettingRow, SettingsGroup, Switch } from '@/ui';
 import { StateBanner } from './ConnectParts';
 import { GameModeCard } from './GameModeCard';
 import { PushSection } from './PushSection';
 import styles from './settings.module.css';
+
+/** What the short line leaves out, behind a "?". Android's conditions stay in full: without them nothing arrives. */
+function introMore(): string | undefined {
+  const platform = getPlatform();
+  if (platform.kind === 'android') return undefined;
+  return platform.isNative ? tNotifications.introDesktopMore : tNotifications.introMore;
+}
 
 function introText(): string {
   const platform = getPlatform();
@@ -20,13 +27,24 @@ function NotificationsCard() {
   const [permission, setPermission] = useState<NotificationPermissionState>(() =>
     getPlatform().notifications.permission(),
   );
+  const more = introMore();
   return (
     <Card>
       <div className={styles.form}>
         <StateBanner
           tone={permission === 'granted' ? 'ok' : permission === 'denied' ? 'attention' : 'neutral'}
           title={tNotifications[permission]}
-          line={introText()}
+          line={
+            <>
+              {introText()}
+              {more ? (
+                <>
+                  {' '}
+                  <HelpHint text={more} label={t.help.label} />
+                </>
+              ) : null}
+            </>
+          }
           titleTestId="notification-status"
           // Settings identity v3.1: the state and its one action in one card.
           action={

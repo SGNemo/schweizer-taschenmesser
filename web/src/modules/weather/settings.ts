@@ -16,4 +16,5 @@ export const settings: ModuleSettings = {
   schema: settingsSchema,
   defaults: { warnNotify: false } satisfies WeatherPrefs,
   fields: () => import('./settingsFields').then((m) => m.fields({ tWeatherMeta })),
+  extra: { after: 'warnNotify', component: () => import('./components/PlaceSettingsLink') },
 };
