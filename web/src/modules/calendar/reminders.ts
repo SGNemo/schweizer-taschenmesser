@@ -1,9 +1,12 @@
-import { firstOnOrAfter, nextOccurrence } from '@/core/recurrence/expand';
-import { toDateString, toEpoch } from '@/core/time/dates';
+import { addDaysStr, toDateString, toEpoch } from '@/core/time/dates';
+import { occurrenceFrom } from './exdates';
 import type { CalendarEvent } from './schema';
 
 /** Reminders are events of the kind "reminder" that notify; the time of day is their start time. */
-type R = Pick<CalendarEvent, 'startDate' | 'startTime' | 'recurrence' | 'notify' | 'kind'>;
+type R = Pick<
+  CalendarEvent,
+  'startDate' | 'startTime' | 'recurrence' | 'exdates' | 'notify' | 'kind'
+>;
 
 export const REMINDER_DEFAULT_TIME = '09:00';
 
@@ -25,7 +28,7 @@ const timeOf = (r: Pick<R, 'startTime'>) => r.startTime ?? REMINDER_DEFAULT_TIME
 export function nextOccurrenceAt(r: R, nowMs: number): Occurrence | undefined {
   const today = toDateString(new Date(nowMs));
   const first = r.recurrence
-    ? firstOnOrAfter(r.recurrence, r.startDate, today)
+    ? occurrenceFrom(r, today)
     : r.startDate >= today
       ? r.startDate
       : undefined;
@@ -33,7 +36,7 @@ export function nextOccurrenceAt(r: R, nowMs: number): Occurrence | undefined {
   const candidate = occ(first, timeOf(r));
   if (candidate.at >= nowMs) return candidate;
   // Today's occurrence already passed.
-  const later = r.recurrence ? nextOccurrence(r.recurrence, r.startDate, first) : undefined;
+  const later = r.recurrence ? occurrenceFrom(r, addDaysStr(first, 1)) : undefined;
   return later ? occ(later, timeOf(r)) : undefined;
 }
 

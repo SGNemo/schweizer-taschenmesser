@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { parseOfx } from './ofx';
 import { parseQif } from './qif';
-import { parseLooseAmount } from './amount';
+import { parseLooseAmount, parseOfxAmount } from './amount';
 import { parseBankFile } from './bank';
 
 const fixture = (name: string) =>
@@ -103,5 +103,19 @@ describe('parseBankFile format detection', () => {
     expect(parseBankFile(fixture('sample-xml.ofx')).format).toBe('ofx');
     expect(parseBankFile(fixture('sample-sgml.ofx')).format).toBe('ofx');
     expect(parseBankFile(fixture('sample-de.qif')).format).toBe('qif');
+  });
+});
+
+describe('parseOfxAmount', () => {
+  it.each([
+    ['-10.500', -1050],
+    ['12.3456', 1235],
+    ['-0,005', -1],
+    ['0.001', 0],
+    ['1234.56', 123456],
+    ['1.234,56', 123456],
+    ['abc', undefined],
+  ])('%s', (input, minor) => {
+    expect(parseOfxAmount(input)).toBe(minor);
   });
 });

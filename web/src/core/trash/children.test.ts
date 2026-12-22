@@ -180,3 +180,54 @@ it('a deleted ToDo list is one entry and comes back with its ToDos', async () =>
     [task.id, sub.id].sort(),
   );
 });
+
+it('removing a deleted account for good takes its deleted bookings along, not those of others', async () => {
+  const main = await accounts.create({ name: 'Girokonto' });
+  const other = await accounts.create({ name: 'Bar' });
+  const row = (accountId: string) => ({ accountId, payee: 'Miete', amountMinor: 1 });
+  const a = await bookings.create(row(main.id));
+  const imported = await bookings.create(row(main.id), { id: 'imp-b9-0' });
+  const b = await bookings.create(row(other.id));
+  await bookings.removeMany([a.id, imported.id, b.id]);
+  await accounts.remove(main.id);
+  const entry = (await listTrash()).find((e) => e.kind === 'account')!;
+  expect(await purgeEntry(entry)).toBe(true);
+  expect(await accounts.table.get(main.id)).toBeUndefined();
+  expect(await bookings.table.toCollection().primaryKeys()).toEqual([b.id]);
+});
+
+it('subtasks of a ToDo in a deleted list go for good at every depth', async () => {
+  const list = createRepo('todos_list', z.looseObject({}), db);
+  const task = createRepo('todos_task', z.looseObject({}), db);
+  await db.table('todos_list').clear();
+  await db.table('todos_task').clear();
+  const l = await list.create({ name: 'Umzug' });
+  const t1 = await task.create({ title: 'a', listId: l.id });
+  const t2 = await task.create({ title: 'b', listId: 'elsewhere', parentId: t1.id });
+  const t3 = await task.create({ title: 'c', listId: 'elsewhere', parentId: t2.id });
+  await task.removeMany([t1.id, t2.id, t3.id]);
+  await list.remove(l.id);
+  expect(await purgeEntry({ table: 'todos_list', id: l.id })).toBe(true);
+  expect(await task.table.count()).toBe(0);
+});
+
+it('places, routes, routines, workouts, meals and feeds are listed', async () => {
+  const rows: [string, Record<string, unknown>, string][] = [
+    ['maps_place', { name: 'Zuhause' }, 'Zuhause'],
+    ['maps_route', { name: 'Zur Arbeit' }, 'Zur Arbeit'],
+    ['routines_routine', { name: 'Bad putzen' }, 'Bad putzen'],
+    ['fitness_session', { date: '2026-11-04' }, '4. Nov. 2026'],
+    ['fitness_template', { title: 'Oberkörper' }, 'Oberkörper'],
+    ['fitness_meal', { text: 'Müsli', date: '2026-11-04' }, 'Müsli'],
+    ['feeds_feed', { title: 'Heise' }, 'Heise'],
+  ];
+  for (const [table, data, title] of rows) {
+    const repo = createRepo(table, z.looseObject({}), db);
+    await repo.remove((await repo.create(data)).id);
+    const entry = (await listTrash()).find((e) => e.table === table)!;
+    expect(entry.title).toBe(title);
+    await restoreEntry(entry);
+    expect(await repo.active().count()).toBe(1);
+    await db.table(table).clear();
+  }
+});

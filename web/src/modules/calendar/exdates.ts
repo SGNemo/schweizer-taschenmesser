@@ -1,4 +1,4 @@
-import { occurrencesBetween } from '@/core/recurrence/expand';
+import { iterateOccurrences, occurrencesBetween } from '@/core/recurrence/expand';
 import type { Recurrence } from '@/core/recurrence/types';
 import { addDaysStr, daysBetween } from '@/core/time/dates';
 
@@ -9,6 +9,18 @@ interface Series {
 
 const isOccurrence = (s: Series, day: string): boolean =>
   Boolean(s.recurrence) && occurrencesBetween(s.recurrence!, s.startDate, day, day).length > 0;
+
+/** The first day on or after `from` the series really has: skipped days do not count. */
+export function occurrenceFrom(
+  s: Series & { exdates?: readonly string[] },
+  from: string,
+): string | undefined {
+  if (!s.recurrence) return undefined;
+  const skipped = new Set(s.exdates);
+  for (const day of iterateOccurrences(s.recurrence, s.startDate))
+    if (day >= from && !skipped.has(day)) return day;
+  return undefined;
+}
 
 /**
  * Skipped days of a series after its start or rule changed (X18). A skipped day that is still a day

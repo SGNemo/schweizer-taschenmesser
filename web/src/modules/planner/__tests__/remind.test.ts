@@ -196,6 +196,14 @@ describe('Erinnern um (planner)', () => {
     expect(due.find((n) => n.key === remindKey(MON, '17:00'))?.title).toBe('Zähne putzen');
   });
 
+  it('a reminder just before midnight still repeats on the next day', async () => {
+    await setRemind(PFAND, '23:30', SUN, {});
+    await runsSettled();
+    setNow(() => at(MON, '00:05'));
+    const night = { from: at(MON, '00:05'), to: at(MON, '12:00') };
+    expect((await source(night)).map((n) => n.at)).toEqual([at(MON, '00:15'), at(MON, '00:30')]);
+  });
+
   it('removing the time keeps the row where it is and reminds of nothing', async () => {
     await setRemind(PFAND, '09:00', SUN, {});
     await runsSettled();

@@ -33,7 +33,14 @@ export type TrashKind =
   | 'account'
   | 'booking'
   | 'habit'
-  | 'session';
+  | 'session'
+  | 'place'
+  | 'route'
+  | 'routine'
+  | 'training'
+  | 'trainingTemplate'
+  | 'meal'
+  | 'feed';
 
 const str = (v: unknown): string => (typeof v === 'string' ? v : '');
 /** First non-empty line of a text, for records without a real title (a note with only a body). */
@@ -69,7 +76,8 @@ const AFTER_PARENT_MS = 1000;
 /**
  * The collections that show up in "Zuletzt gelöscht": what people create by hand. Passwords
  * (`accounts`) never do; neither do bulk or derived data (imported bank transactions, automatic
- * bookings, list items, caches).
+ * bookings, list items, caches). Left out on purpose: notebooks (deleting one keeps its pages, so it would come back
+ * empty) and chats (the setting "Alte Chats löschen nach" removes them in bulk, and they should stay gone).
  */
 export const TRASH_COLLECTIONS: readonly TrashCollection[] = [
   {
@@ -157,6 +165,17 @@ export const TRASH_COLLECTIONS: readonly TrashCollection[] = [
       str(r.note).trim() || `${formatDay(str(r.date), 'd. MMM yyyy')} ${str(r.startTime)}`,
     kind: () => 'session',
   },
+  { table: 'maps_place', title: (r) => str(r.name), kind: () => 'place' },
+  { table: 'maps_route', title: (r) => str(r.name), kind: () => 'route' },
+  { table: 'routines_routine', title: (r) => str(r.name), kind: () => 'routine' },
+  {
+    table: 'fitness_session',
+    title: (r) => str(r.title).trim() || formatDay(str(r.date), 'd. MMM yyyy'),
+    kind: () => 'training',
+  },
+  { table: 'fitness_template', title: (r) => str(r.title), kind: () => 'trainingTemplate' },
+  { table: 'fitness_meal', title: (r) => str(r.text), kind: () => 'meal' },
+  { table: 'feeds_feed', title: (r) => str(r.title), kind: () => 'feed' },
 ];
 
 export interface TrashEntry {
@@ -290,23 +309,37 @@ export async function restoreEntry(
 }
 
 /**
- * Removes a deleted record locally. When a sync server is set up and the deletion has not reached it
- * yet, the row must stay until it has (otherwise other devices would never learn of the deletion):
- * it is hidden and removed by the next `flushPurgeQueue`.
+ * Removes deleted rows of one table locally. When a sync server is set up and a deletion has not reached it yet, the
+ * row must stay until it has (otherwise other devices would never learn of the deletion): it is returned, stays
+ * hidden and is removed by the next `flushPurgeQueue`.
  */
 async function purgeNow(
   database: TaschenmesserDB,
-  c: TrashCollection,
-  id: string,
+  table: string,
+  ids: readonly string[],
   syncOn: boolean,
-): Promise<boolean> {
+): Promise<string[]> {
   const outbox = database.table('_outbox');
-  if (syncOn && (await outbox.get([c.table, id]))) return false;
-  await database.table(c.table).delete(id);
-  await outbox.delete([c.table, id]);
-  await c.onPurge?.(id);
-  return true;
+  const unsent = syncOn ? await outbox.bulkGet(ids.map((id) => [table, id])) : [];
+  const waiting = ids.filter((_, i) => unsent[i]);
+  const gone = ids.filter((_, i) => !unsent[i]);
+  await database.table(table).bulkDelete(gone);
+  await outbox.bulkDelete(gone.map((id) => [table, id]));
+  const onPurge = TRASH_COLLECTIONS.find((c) => c.table === table)?.onPurge;
+  if (onPurge) for (const id of gone) await onPurge(id);
+  return waiting;
 }
+
+/** The tables rows may be removed from here: the listed ones and their children. */
+const PURGE_TABLES: ReadonlySet<string> = new Set(
+  TRASH_COLLECTIONS.flatMap((c) => (c.children ? [c.table, c.children.table] : [c.table])),
+);
+
+const byTable = (rows: readonly (readonly [string, string])[]): Map<string, string[]> => {
+  const map = new Map<string, string[]>();
+  for (const [table, id] of rows) map.set(table, [...(map.get(table) ?? []), id]);
+  return map;
+};
 
 /** Removes entries that were waiting for the sync server. Returns how many are still waiting. */
 export async function flushPurgeQueue(database: TaschenmesserDB = defaultDb): Promise<number> {
@@ -314,16 +347,52 @@ export async function flushPurgeQueue(database: TaschenmesserDB = defaultDb): Pr
   if (queue.length === 0) return 0;
   const syncOn = await hasSyncConfig(database);
   const left: string[] = [];
-  for (const k of queue) {
-    const [table, id] = k.split('|') as [string, string];
-    const c = TRASH_COLLECTIONS.find((x) => x.table === table);
-    if (!c || !(await purgeNow(database, c, id, syncOn))) left.push(k);
-  }
+  for (const [table, ids] of byTable(queue.map((k) => k.split('|') as [string, string])))
+    left.push(
+      ...(PURGE_TABLES.has(table) ? await purgeNow(database, table, ids, syncOn) : ids).map((id) =>
+        keyOf(table, id),
+      ),
+    );
   await writeQueue(database, left);
   return left.length;
 }
 
-/** "Endgültig löschen". Returns false when it waits for the next sync. */
+/** The deleted rows below `ids` (bookings of an account, subtasks of a ToDo, …), at any depth. */
+async function deletedBelow(
+  database: TaschenmesserDB,
+  table: string,
+  ids: readonly string[],
+): Promise<[string, string][]> {
+  const kids = TRASH_COLLECTIONS.find((c) => c.table === table)?.children;
+  const out: [string, string][] = [];
+  const seen = new Set(ids);
+  let level: readonly string[] = kids ? ids : [];
+  while (kids && level.length > 0) {
+    const parents = new Set(level);
+    const found = (
+      (await database
+        .table<Record<string, unknown> & { id: string }, string>(kids.table)
+        .filter((r) => typeof r.deletedAt === 'number' && parents.has(r[kids.parentKey] as string))
+        .primaryKeys()) as string[]
+    ).filter((id) => kids.table !== table || !seen.has(id));
+    for (const id of found) {
+      seen.add(id);
+      out.push([kids.table, id]);
+    }
+    // Only a table that is its own child (subtasks) goes on at this level; another one brings its own children.
+    if (kids.table !== table) {
+      out.push(...(await deletedBelow(database, kids.table, found)));
+      break;
+    }
+    level = found;
+  }
+  return out;
+}
+
+/**
+ * "Endgültig löschen": the record and everything that was deleted with it. Returns false when something waits for
+ * the next sync.
+ */
 export async function purgeEntry(
   entry: Pick<TrashEntry, 'table' | 'id'>,
   database: TaschenmesserDB = defaultDb,
@@ -333,10 +402,17 @@ export async function purgeEntry(
   const syncOn = await hasSyncConfig(database);
   // The other half of a transfer goes with it, otherwise it would show up as a new entry.
   const mates = await groupMates(database, c, await database.table(c.table).get(entry.id));
+  const own = [entry.id, ...mates];
+  const rows = [
+    ...(await deletedBelow(database, c.table, own)),
+    ...own.map((id): [string, string] => [c.table, id]),
+  ];
   const waiting: string[] = [];
-  for (const id of [entry.id, ...mates])
-    if (!(await purgeNow(database, c, id, syncOn))) waiting.push(keyOf(c.table, id));
+  // Children first: should it stop halfway, the entry is still listed and can be removed again.
+  for (const [table, ids] of byTable(rows))
+    for (const id of await purgeNow(database, table, [...new Set(ids)], syncOn))
+      waiting.push(keyOf(table, id));
   if (waiting.length === 0) return true;
-  await writeQueue(database, [...(await readQueue(database)), ...waiting]);
+  await writeQueue(database, [...new Set([...(await readQueue(database)), ...waiting])]);
   return false;
 }

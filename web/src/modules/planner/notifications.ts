@@ -11,7 +11,7 @@ import type { DueNotification, NotificationSource } from '@/core/modules/types';
 import { getMute } from '@/core/notifications/mute';
 import { inQuiet } from '@/core/notifications/policy';
 import { getFocusSettings, type FocusSettings } from '@/core/settings/focus';
-import { eachDay, toDateString, toEpoch } from '@/core/time/dates';
+import { addDaysStr, eachDay, toDateString, toEpoch } from '@/core/time/dates';
 import { assignmentRepo } from './repo';
 import type { AssignmentRow } from './schema';
 import { getMeta } from '@/core/db/metaKv';
@@ -20,7 +20,7 @@ import { tPlanner } from '@/strings.planner';
 import { collectPlannable } from '@/core/modules/contributions';
 import { loadAcked } from '@/core/notifications/ack';
 import { today } from '@/core/time/now';
-import { remindGroups, remindNotices } from './reminders';
+import { REMIND_REPEAT, remindGroups, remindNotices } from './reminders';
 import { itemKeyOf, itemRepo } from './repo';
 import { requestedIds } from './run';
 import { activeSources } from './services';
@@ -74,7 +74,15 @@ async function timedNotices(
   repeat: boolean,
 ): Promise<DueNotification[]> {
   const day = today();
-  const timed = rows.filter((r) => r.remindAt && r.date >= day);
+  // A reminder late in the evening repeats past midnight: yesterday's rows whose last repeat falls into today count too.
+  const yesterday = addDaysStr(day, -1);
+  const lastRepeat = (r: AssignmentRow) =>
+    toEpoch(r.date, r.remindAt!) + REMIND_REPEAT.max * REMIND_REPEAT.everyMin * 60_000;
+  const timed = rows.filter(
+    (r) =>
+      r.remindAt &&
+      (r.date >= day || (repeat && r.date === yesterday && lastRepeat(r) >= toEpoch(day, '00:00'))),
+  );
   if (timed.length === 0) return [];
   const until = timed.reduce((max, r) => (r.date > max ? r.date : max), day);
   const [manifests, itemRows] = await Promise.all([activeSources(), itemRepo.active().toArray()]);
