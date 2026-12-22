@@ -7,7 +7,7 @@ import { useWeekStart } from '@/core/settings/core';
 import { addDaysStr, today } from '@/core/time/dates';
 import { now } from '@/core/time/now';
 import { useUiStore } from '@/stores/ui';
-import { Button, Icon, Progress, categoryColor } from '@/ui';
+import { Button, Icon, IconButton, Progress, Segmented, categoryColor } from '@/ui';
 import { rangeOf, report, sessionMinutes, shiftPeriod, toCsv, type Period } from '../logic';
 import type { Client, Job, Session } from '../schema';
 import { duration } from './format';
@@ -195,37 +195,31 @@ export function Report({
 
   return (
     <div data-testid="report">
-      <div className={styles.periodBar} role="group" aria-label={tTimetrack.report.period}>
-        {(['week', 'month'] as const).map((p) => (
-          <button
-            key={p}
-            type="button"
-            className={styles.chip}
-            aria-pressed={period === p}
-            onClick={() => setPeriod(p)}
-          >
-            {tTimetrack.report[p]}
-          </button>
-        ))}
+      <div className={styles.periodBar}>
+        <Segmented<Period>
+          label={tTimetrack.report.period}
+          value={period}
+          options={(['week', 'month'] as const).map((p) => ({
+            value: p,
+            label: tTimetrack.report[p],
+          }))}
+          onChange={setPeriod}
+        />
         {/* One group that never breaks: the arrow after the range must not land on a line of its own. */}
         <span className={styles.rangeStep}>
-          <Button
-            variant="secondary"
-            size="sm"
-            aria-label={tTimetrack.report.prev}
+          <IconButton
+            label={tTimetrack.report.prev}
             onClick={() => setAnchor((a) => shiftPeriod(period, a, -1))}
           >
-            <Icon name="chevronLeft" size={18} />
-          </Button>
+            <Icon name="chevronLeft" size={20} />
+          </IconButton>
           <span>{range}</span>
-          <Button
-            variant="secondary"
-            size="sm"
-            aria-label={tTimetrack.report.next}
+          <IconButton
+            label={tTimetrack.report.next}
             onClick={() => setAnchor((a) => shiftPeriod(period, a, 1))}
           >
-            <Icon name="chevronRight" size={18} />
-          </Button>
+            <Icon name="chevronRight" size={20} />
+          </IconButton>
         </span>
       </div>
       {r.minutes === 0 ? (

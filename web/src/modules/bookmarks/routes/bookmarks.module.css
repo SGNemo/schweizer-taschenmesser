@@ -19,6 +19,14 @@
   }
 }
 
+/* A group of bookmarks: its heading belongs to the tiles below it, so the room is above. */
+.linkGroup + .linkGroup {
+  margin-top: var(--space-5);
+}
+.linkGroup > h2 {
+  margin-bottom: var(--space-2);
+}
+
 /* M1: a shelf of the pinboard – one row of cards that scrolls sideways (like "Zuletzt gespielt"), never a frame. */
 .shelf {
   display: grid;

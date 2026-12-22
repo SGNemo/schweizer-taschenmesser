@@ -52,6 +52,11 @@
   color: var(--text-3);
   opacity: 0.6;
 }
+/* Its sentences keep a readable line on a wide page and break evenly, never with one word left over. */
+.empty:not(.emptyCompact) > p {
+  max-width: 32rem;
+  text-wrap: balance;
+}
 .emptyTitle {
   color: var(--text);
   font-size: var(--text-lg);
