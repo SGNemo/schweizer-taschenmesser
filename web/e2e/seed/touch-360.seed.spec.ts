@@ -58,7 +58,7 @@ async function hitAreas(page: Page): Promise<string[]> {
       const cy = a.top + a.height / 2;
       // The same for a list that scrolls inside the page (the sheet of Karten): a row cut by its edge is only half scrolled in.
       let cutByList = false;
-      for (let p = el.parentElement; p && !p.matches('main'); p = p.parentElement) {
+      for (let p = el.parentElement; p && p.tagName !== 'MAIN'; p = p.parentElement) {
         if (!/auto|scroll/.test(getComputedStyle(p).overflowY) || p.scrollHeight <= p.clientHeight)
           continue;
         const box = p.getBoundingClientRect();
