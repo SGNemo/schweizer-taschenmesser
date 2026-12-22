@@ -114,6 +114,19 @@ const SHARED = [
 ];
 const sharedReads = () => Object.fromEntries(SHARED.map((t) => [t, reads.get(t) ?? 0]));
 
+/**
+ * The reads once the page is quiet: the board reads the calendar and the ToDos some milliseconds after the plan, a
+ * count taken in between is too low. (No `waitFor`: it checks again on every DOM change, so it sees no pause.)
+ */
+async function settledReads() {
+  for (let before = ''; ;) {
+    const now = JSON.stringify(sharedReads());
+    if (now === before) return sharedReads();
+    before = now;
+    await new Promise((resolve) => setTimeout(resolve, 200));
+  }
+}
+
 function Overview({ sign = true, way = true }: { sign?: boolean; way?: boolean }) {
   return (
     <MemoryRouter>
@@ -152,7 +165,7 @@ describe('one board read on the overview', () => {
     const alone = render(<Overview sign={false} way={false} />);
     expect(await screen.findByText(/Heute ·/)).toBeInTheDocument();
     await waitFor(() => expect(sharedReads().planner_assignment).toBeGreaterThan(0));
-    const cardOnly = sharedReads();
+    const cardOnly = await settledReads();
     alone.unmount();
     // stop the shared queries (they linger after the last reader): the second render reads afresh
     resetSharedQueries();
@@ -164,7 +177,7 @@ describe('one board read on the overview', () => {
     await waitFor(() => expect(screen.getByTestId('way').textContent).toBe('1'));
     // Each source once: no reader adds a read of its own. Fewer is fine: how often a live query repeats while the
     // page settles depends on the machine.
-    const all = sharedReads();
+    const all = await settledReads();
     expect(Object.keys(all).sort()).toEqual(Object.keys(cardOnly).sort());
     for (const [source, n] of Object.entries(all))
       expect(n, source).toBeLessThanOrEqual(cardOnly[source]!);
