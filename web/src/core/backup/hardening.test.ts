@@ -13,9 +13,12 @@ import {
   isDue,
   listAutoBackups,
   loadAutoLast,
+  readAutoBackup,
   runAutoBackup,
-  saveAutoConfig,
   sanitizeConfig,
+  saveAutoConfig,
+  setAutoPassphrase,
+  startAutoBackup,
   type AutoBackupDeps,
 } from './auto';
 import {
@@ -472,6 +475,49 @@ describe('automatic backups', () => {
     expect([...store.keys()]).toEqual(good);
     expect(await loadAutoLast(d.database)).toMatchObject({ ok: false, error: 'write-failed' });
     expect(JSON.stringify(await loadAutoLast(d.database))).not.toContain('/secret/path');
+  });
+
+  it('lists only its own files, newest first, and reads nothing else', async () => {
+    const { d, store } = deps();
+    const older = 'auto-20260101-080000.enc.json';
+    const newer = 'auto-20260102-080000.enc.json';
+    for (const n of [older, newer, 'auto-20260103.enc.json', 'pre-restore-20260104-080000.json'])
+      store.set(`${AUTO_DIR}/${n}`, `content of ${n}`);
+    expect((await listAutoBackups(d.files)).map((f) => f.name)).toEqual([newer, older]);
+    expect(await readAutoBackup(newer, d.files)).toBe(`content of ${newer}`);
+    for (const bad of ['../secret', `../${newer}`, 'pre-restore-20260104-080000.json'])
+      await expect(readAutoBackup(bad, d.files)).rejects.toThrow('unavailable');
+  });
+
+  it('refuses a passphrase that is too short and keeps the stored one', async () => {
+    const { d, secrets } = deps();
+    expect(await setAutoPassphrase('short', d.secrets)).toBe(false);
+    expect(secrets.get(AUTO_PASSPHRASE_SECRET)).toBe('auto-passphrase-1');
+    expect(await setAutoPassphrase('a-long-enough-passphrase', d.secrets)).toBe(true);
+    expect(secrets.get(AUTO_PASSPHRASE_SECRET)).toBe('a-long-enough-passphrase');
+  });
+
+  it('checks shortly after the start, then hourly, until it is stopped', () => {
+    vi.useFakeTimers();
+    try {
+      const { d } = deps();
+      // The settings are read first on every check: counting that is counting checks.
+      const checks = vi.spyOn(d.database, 'table');
+      const at = (ms: number) => {
+        checks.mockClear();
+        vi.advanceTimersByTime(ms);
+        return checks.mock.calls.length > 0;
+      };
+      const stop = startAutoBackup(d);
+      expect(at(29_000)).toBe(false);
+      expect(at(1_000)).toBe(true);
+      stop();
+      expect(at(2 * 3600_000)).toBe(false);
+      startAutoBackup({ ...d, supported: false });
+      expect(vi.getTimerCount()).toBe(0);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('sanitizes settings and computes due times', () => {
