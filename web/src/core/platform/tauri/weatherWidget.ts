@@ -6,7 +6,6 @@
  * The place's short name crosses, never its coordinates. Sent only when the text changed.
  */
 import { liveQuery } from 'dexie';
-import { dateTimeFormat } from '@/core/i18n/format';
 import { onLangChange } from '@/core/i18n/lang';
 import { loadModuleStates } from '@/core/modules/activation';
 import { now } from '@/core/time/now';
@@ -19,6 +18,7 @@ import { tHomeWidgets } from '@/strings.homeWidgets';
 import { tWeather } from '@/strings.weather';
 import { tWeatherPage } from '@/strings.weatherPage';
 import type { HomeWidgetsService, WidgetWeather } from '../types';
+import { widgetStampTime } from './widgetSnapshot';
 
 const blank = (empty: string): WidgetWeather => ({
   place: '',
@@ -67,7 +67,7 @@ export function widgetWeather({
     sky: tx.conditions[conditionId(f.code, f.group, sceneHourOf(f, nowIso))],
     range: day ? s.range(tx.temp(day.max), tx.temp(day.min)) : '',
     hint,
-    stamp: tx.asOf(dateTimeFormat({ hour: '2-digit', minute: '2-digit' }).format(cached.at)),
+    stamp: tx.asOf(widgetStampTime(new Date(cached.at))),
     empty: '',
   };
 }

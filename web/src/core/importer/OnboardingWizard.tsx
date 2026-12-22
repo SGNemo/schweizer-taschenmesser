@@ -17,7 +17,7 @@ import { skipNotes, sumSkips } from '@/importers/report';
 import { isAbort, runJob } from '@/importers/run';
 
 import { today } from '@/core/time/now';
-import { formatDay } from '@/core/time/dates';
+import { formatDay, toDateString } from '@/core/time/dates';
 import { t } from '@/strings';
 import { tOnboarding } from '@/strings.onboarding';
 import { tConnectors } from '@/strings.connectors';
@@ -552,7 +552,7 @@ function Wizard({
                   {tOnboarding.recentEntry(
                     b.source,
                     countRecords(b),
-                    formatDay(new Date(b.createdAt).toISOString().slice(0, 10), 'd. MMM yyyy'),
+                    formatDay(toDateString(new Date(b.createdAt)), 'd. MMM yyyy'),
                   )}
                 </span>
                 {b.undoneAt ? (

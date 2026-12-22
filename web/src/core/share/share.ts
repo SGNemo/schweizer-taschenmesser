@@ -25,7 +25,7 @@ import { personalTableNames, syncedTableNames } from '@/core/db/schema';
 import { generatePassphrase, loadWordlist } from '@nemo/vault-core';
 import { allManifests } from '@/core/modules/registry';
 import { maxHlc } from '@/core/db/hlc';
-import { now } from '@/core/time/now';
+import { now, toDateString } from '@/core/time/now';
 import { applyListChoice } from './scopes';
 
 export const SHARE_FORMAT = 'taschenmesser-share';
@@ -118,7 +118,7 @@ export async function newPairingCode(): Promise<string> {
 }
 
 export function shareFileName(date: Date = new Date(now())): string {
-  return `nemo-teilen-${date.toISOString().slice(0, 10)}.json`;
+  return `nemo-teilen-${toDateString(date)}.json`;
 }
 
 export interface CreateShareOptions {

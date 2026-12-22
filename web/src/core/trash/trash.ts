@@ -50,8 +50,9 @@ interface TrashCollection {
   /** Extra clean-up when the record is removed for good. */
   onPurge?: (id: string) => Promise<void>;
   /**
-   * Rows of another table that are deleted together with this record (an account's bookings, a
-   * habit's days): restored with it. A child row is listed on its own only while its parent is active.
+   * Rows that are deleted together with this record (an account's bookings, a habit's days, a ToDo's
+   * subtasks in the same table): restored with it. A child row is listed on its own only while the
+   * parent it names is active.
    */
   children?: { table: string; parentKey: string };
   /** Rows that are never offered (imported or automatically booked data). */
@@ -62,6 +63,8 @@ interface TrashCollection {
 
 /** Children deleted up to this long before their parent count as deleted together with it. */
 const TOGETHER_MS = 60_000;
+/** One bulk delete stamps its rows one after the other, so a child can be a moment later than its parent. */
+const AFTER_PARENT_MS = 1000;
 
 /**
  * The collections that show up in "Zuletzt gelöscht": what people create by hand. Passwords
@@ -80,7 +83,18 @@ export const TRASH_COLLECTIONS: readonly TrashCollection[] = [
     title: (r) => String(r.name ?? ''),
     kind: () => 'subscription',
   },
-  { table: 'todos_task', title: (r) => str(r.title), kind: () => 'todo' },
+  {
+    table: 'todos_list',
+    title: (r) => str(r.name),
+    kind: () => 'list',
+    children: { table: 'todos_task', parentKey: 'listId' },
+  },
+  {
+    table: 'todos_task',
+    title: (r) => str(r.title),
+    kind: () => 'todo',
+    children: { table: 'todos_task', parentKey: 'parentId' },
+  },
   {
     table: 'notes_note',
     title: (r) => str(r.title).trim() || firstLine(r.body),
@@ -94,11 +108,21 @@ export const TRASH_COLLECTIONS: readonly TrashCollection[] = [
     children: { table: 'lists_item', parentKey: 'listId' },
   },
   { table: 'pantry_item', title: (r) => str(r.name), kind: () => 'pantry' },
-  { table: 'people_person', title: (r) => str(r.name), kind: () => 'person' },
+  {
+    table: 'people_person',
+    title: (r) => str(r.name),
+    kind: () => 'person',
+    children: { table: 'people_gift', parentKey: 'personId' },
+  },
   { table: 'people_gift', title: (r) => str(r.title), kind: () => 'gift' },
   { table: 'invoices_invoice', title: (r) => str(r.payee), kind: () => 'invoice' },
   { table: 'budgets_budget', title: (r) => str(r.name), kind: () => 'budget' },
-  { table: 'budgets_goal', title: (r) => str(r.name), kind: () => 'goal' },
+  {
+    table: 'budgets_goal',
+    title: (r) => str(r.name),
+    kind: () => 'goal',
+    children: { table: 'budgets_deposit', parentKey: 'goalId' },
+  },
   {
     table: 'calendar_event',
     title: (r) => String(r.title ?? ''),
@@ -169,18 +193,24 @@ export async function listTrash(
   const window = retentionMs ?? (await trashRetentionMs());
   const queued = new Set(await readQueue(database));
   // Child rows (an account's bookings) are only offered on their own while their parent is active.
-  const activeParents = new Map<string, { key: string; ids: Set<string> }>();
+  const activeParents = new Map<string, { key: string; ids: Set<string> }[]>();
   for (const c of TRASH_COLLECTIONS) {
     if (!c.children) continue;
     const ids = (await database
       .table<{ id: string; deletedAt: number | null }, string>(c.table)
       .filter((r) => r.deletedAt === null)
       .primaryKeys()) as string[];
-    activeParents.set(c.children.table, { key: c.children.parentKey, ids: new Set(ids) });
+    const known = activeParents.get(c.children.table) ?? [];
+    activeParents.set(c.children.table, [
+      ...known,
+      { key: c.children.parentKey, ids: new Set(ids) },
+    ]);
   }
   const out: TrashEntry[] = [];
   for (const c of TRASH_COLLECTIONS) {
-    const parents = activeParents.get(c.table);
+    const parents = activeParents.get(c.table) ?? [];
+    const parentGone = (r: Record<string, unknown>) =>
+      parents.some(({ key, ids }) => typeof r[key] === 'string' && !ids.has(r[key]));
     const rows = await database
       .table<Record<string, unknown> & { id: string; deletedAt: number | null }, string>(c.table)
       .filter((r) => isRestorable(r.deletedAt, at, window))
@@ -189,7 +219,7 @@ export async function listTrash(
     for (const r of rows) {
       if (queued.has(keyOf(c.table, r.id))) continue;
       if (c.skip?.(r)) continue;
-      if (parents && !parents.ids.has(String(r[parents.key]))) continue;
+      if (parentGone(r)) continue;
       const group = c.group ? r[c.group] : undefined;
       if (group !== undefined && group !== null) {
         if (groups.has(group)) continue;
@@ -253,7 +283,7 @@ export async function restoreEntry(
         (r as Record<string, unknown>)[parentKey] === entry.id &&
         typeof r.deletedAt === 'number' &&
         r.deletedAt >= deletedAt - TOGETHER_MS &&
-        r.deletedAt <= deletedAt,
+        r.deletedAt <= deletedAt + AFTER_PARENT_MS,
     )
     .primaryKeys()) as string[];
   for (const id of ids) await kids.restore(id);

@@ -41,6 +41,21 @@ afterEach(() => {
 });
 
 describe('InboxSorter', () => {
+  it('moves the subtasks along with their task', async () => {
+    const task = await taskRepo.create({ ...base, listId: INBOX_ID, title: 'Umzug' });
+    const sub = await taskRepo.create({
+      ...base,
+      listId: INBOX_ID,
+      parentId: task.id,
+      title: 'Kisten',
+    });
+    render(<Harness />);
+    await screen.findByText('Umzug');
+    fireEvent.change(screen.getByLabelText('In eine Liste'), { target: { value: 'haushalt' } });
+    await waitFor(async () => expect((await taskRepo.get(sub.id))?.listId).toBe('haushalt'));
+    expect((await taskRepo.get(task.id))?.listId).toBe('haushalt');
+  });
+
   it('goes through the inbox one thing at a time', async () => {
     const a = await taskRepo.create({ ...base, listId: INBOX_ID, title: 'Erste Sache' });
     const b = await taskRepo.create({ ...base, listId: INBOX_ID, title: 'Zweite Sache' });

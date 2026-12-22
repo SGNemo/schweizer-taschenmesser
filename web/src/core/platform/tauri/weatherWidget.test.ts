@@ -38,7 +38,7 @@ describe('widgetWeather', () => {
       temp: '7°',
       range: '9° / 2°',
       hint: 'ab 17 Uhr Regen',
-      stamp: 'Stand 14:30',
+      stamp: 'Stand Mo. 14:30',
       empty: '',
     });
     expect(w.sky).not.toBe('');
@@ -59,7 +59,7 @@ describe('widgetWeather', () => {
 
   it('a stale forecast keeps its time but promises no rain hour', () => {
     const w = widgetWeather(input({ nowMs: AT + 3 * 60 * 60_000 }));
-    expect(w.stamp).toBe('Stand 14:30');
+    expect(w.stamp).toBe('Stand Mo. 14:30');
     expect(w.hint).toBe('Kein Regen in Sicht');
   });
 

@@ -39,7 +39,7 @@ import { undoableWithToast } from '@/core/undo/withToast';
 import { PersonField } from '@/core/people/PersonField';
 import { beginFocus, focusPath } from '../focus';
 import { editorAnchor } from '../logic';
-import { deleteTask, taskRepo } from '../repo';
+import { deleteTask, moveSubtasks, taskRepo } from '../repo';
 import { userPlannedFor } from '../views';
 import type { ChecklistItem, Task, TaskLink, TodoList } from '../schema';
 import { parseTags } from '../tags';
@@ -191,14 +191,7 @@ function EditorForm({
         checklist: checklist.length ? checklist : undefined,
       }),
     );
-    // Subtasks always live in the list of their parent.
-    if (listId !== (opened ?? task).listId) {
-      await taskRepo.table
-        .where('parentId')
-        .equals(task.id)
-        .filter((s) => s.deletedAt === null)
-        .each((s) => void taskRepo.update(s.id, { listId }));
-    }
+    if (listId !== (opened ?? task).listId) await moveSubtasks(task.id, listId);
     onClose();
   }
 
