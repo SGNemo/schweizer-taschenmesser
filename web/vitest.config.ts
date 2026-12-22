@@ -61,6 +61,9 @@ export default defineConfig({
     environment: 'node',
     // Projects merge arrays with this root config (extends: true), so `include` lives in each project.
     setupFiles: ['./vitest.setup.ts'],
+    // Above the 10 s a `waitFor` may take (vitest.setup.ts), so a missing condition is named, not just "timed out".
+    testTimeout: 30_000,
+    hookTimeout: 30_000,
     css: false,
     pool: 'forks',
     // One Dexie copy for app code and dexie-react-hooks, otherwise liveQuery misses local writes.

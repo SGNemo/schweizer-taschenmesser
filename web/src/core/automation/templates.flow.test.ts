@@ -1,4 +1,4 @@
-import { afterAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { clearAll, useFixedClock } from '@/core/ai/testing';
 import { db } from '@/core/db/db';
 import { visibleManifests } from '@/core/modules/registry';
@@ -102,7 +102,9 @@ describe('template flows with the real modules', () => {
     try {
       setNow(() => at + 60_000);
       await itemRepo.update(item.id, { count: 1 });
-      await new Promise((r) => setTimeout(r, 500));
+      await vi.waitFor(async () =>
+        expect((await shoppingItems.active().toArray()).map((i) => i.name)).toContain('Milch'),
+      );
     } finally {
       stop();
     }

@@ -1,4 +1,4 @@
-import { afterAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { clearAll, ctxFor, seed, useFixedClock } from '@/core/ai/testing';
 import { db } from '@/core/db/db';
 import { collectDue } from '@/core/notifications/collect';
@@ -257,7 +257,10 @@ describe('limits and loops', () => {
     const stop = startWriteEvents(deps);
     try {
       await taskRepo.create({ listId: 'inbox', title: 'seed task' } as never);
-      await new Promise((r) => setTimeout(r, 300));
+      // The rule's own entry comes back as an event and is refused: that log line ends the chain.
+      await vi.waitFor(async () =>
+        expect((await listLog(20, db)).map((l) => l.reason)).toContain('loop'),
+      );
     } finally {
       stop();
     }
@@ -288,7 +291,9 @@ describe('limits and loops', () => {
     const stop = startWriteEvents(deps);
     try {
       await taskRepo.create({ listId: 'inbox', title: 'ping' } as never);
-      await new Promise((r) => setTimeout(r, 400));
+      await vi.waitFor(async () =>
+        expect((await listLog(20, db)).map((l) => l.reason)).toContain('loop'),
+      );
     } finally {
       stop();
     }
