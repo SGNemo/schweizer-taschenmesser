@@ -515,7 +515,7 @@ export const de = {
     cat: {
       allgemein: {
         title: 'Allgemein',
-        description: 'Sprache, Formate, Profile, Tastenkürzel, Papierkorb',
+        description: 'Sprache, Formate, Profile und Tastenkürzel',
         keywords: ['Sprache', 'Währung', 'Zeitzone', 'Datum', 'Name'],
       },
       darstellung: {
@@ -545,7 +545,7 @@ export const de = {
       },
       sync: {
         title: 'Sync & Backup',
-        description: 'Server, Geräte, Backups, Export und Import',
+        description: 'Server, Backups, Papierkorb und Speicher',
         keywords: ['Synchronisation', 'Sicherung', 'Server', 'Verschlüsselung'],
       },
       ki: {
@@ -565,7 +565,7 @@ export const de = {
       },
       updates: {
         title: 'Updates',
-        description: 'Kanal und automatische Prüfung',
+        description: 'Kanal, automatische Prüfung und Änderungen',
         keywords: ['Aktualisierung', 'Beta', 'Version'],
       },
       entwickler: {

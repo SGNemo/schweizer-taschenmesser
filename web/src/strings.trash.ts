@@ -1,6 +1,6 @@
 import { defineBundle } from '@/core/i18n/bundle';
 
-/** "Zuletzt gelöscht" (Settings → Allgemein) in every UI language. */
+/** "Zuletzt gelöscht" (Settings → Sync & Backup) in every UI language. */
 export const tTrash = defineBundle(
   {
     title: 'Zuletzt gelöscht',

@@ -10,9 +10,6 @@ import type { ModuleManifest } from '@/core/modules/types';
 export const AboutSection = lazyOnline<object>(() =>
   import('./AboutSections').then((m) => ({ default: m.AboutSection })),
 );
-export const AboutUpdatesSection = lazyOnline<object>(() =>
-  import('./AboutSections').then((m) => ({ default: m.AboutUpdatesSection })),
-);
 export const DeviceResetSection = lazyOnline<object>(() =>
   import('./AboutSections').then((m) => ({ default: m.DeviceResetSection })),
 );
@@ -165,9 +162,4 @@ export const AccessSection = lazyOnline<object>(() =>
  * to their first render, they appear in place below.
  */
 export const preloadAboutSections = (): Promise<unknown> =>
-  Promise.all([
-    AboutSection.preload(),
-    AboutUpdatesSection.preload(),
-    LinksSection.preload(),
-    SupporterSection.preload(),
-  ]);
+  Promise.all([AboutSection.preload(), LinksSection.preload(), SupporterSection.preload()]);

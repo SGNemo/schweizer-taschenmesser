@@ -156,7 +156,7 @@ export function useDriveLine(): DeviceLine | undefined {
   const d = tDevice.drive;
   const platform = getPlatform();
   const here = platform.kind === 'desktop' && platform.disk.supported;
-  const to = settingsPath('allgemein', 'storage');
+  const to = settingsPath('sync', 'storage');
   const { value: drive, done } = useRead(
     here ? async () => mainDrive(await platform.disk.listDrives()) ?? null : undefined,
   );

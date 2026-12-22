@@ -204,7 +204,7 @@ export function useStorageLine(): StatusLine {
   const status = used ? o.storage.used(formatBytes(used)) : o.storage.unknown;
   return {
     id: 'storage',
-    to: settingsPath('allgemein', 'recently-deleted'),
+    to: settingsPath('sync', 'recently-deleted'),
     icon: 'disk',
     title: v3.tiles.storage,
     status,

@@ -7,7 +7,7 @@ import type { SettingsCategoryId, SettingsSectionDef } from './types';
 
 /** Group ids per category, in display order (texts: `tSettings2.groups`). */
 export const CATEGORY_GROUPS: Partial<Record<SettingsCategoryId, readonly string[]>> = {
-  allgemein: ['profile', 'manage', 'input', 'data'],
+  allgemein: ['profile', 'manage', 'input'],
   darstellung: ['look', 'more'],
   // Switching AI off for good comes after setting it up; the usage sits in the fold below.
   ki: ['providers', 'switch', 'usage'],
@@ -22,8 +22,6 @@ const SECTION_GROUP: Readonly<Record<string, string>> = {
   'settings-transfer': 'manage',
   'settings-history': 'manage',
   shortcuts: 'input',
-  'recently-deleted': 'data',
-  storage: 'data',
   appearance: 'look',
   favourites: 'look',
   advanced: 'more',
@@ -39,7 +37,6 @@ const SECTION_GROUP: Readonly<Record<string, string>> = {
   network: 'network',
   localapi: 'network',
   about: 'app',
-  'about-updates': 'app',
   supporter: 'app',
   links: 'legal',
   'legal-imprint': 'legal',
