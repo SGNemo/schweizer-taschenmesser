@@ -5,13 +5,13 @@ import { now } from '@/core/time/now';
 import { deleteWithUndo } from '@/core/undo/withToast';
 import { t } from '@/strings';
 import { saveStatusText, type SaveStatus } from '../saveStatus';
-import { Icon, IconButton, Skeleton } from '@/ui';
+import { Icon, IconButton, ReaderView, Skeleton } from '@/ui';
 import { randomId } from '@/core/db/util';
 import { useUiStore } from '@/stores/ui';
 import { createAutosaver } from '../editor/autosave';
 import type { EditorApi } from '../editor/EditorSurface';
 import { clearDraft, loadDraft, saveDraft } from '../editor/draft';
-import { wordCount } from '../editor/markdown';
+import { markdownToPlain, wordCount } from '../editor/markdown';
 import { recordVersion, type Version } from '../editor/versions';
 import { SCRATCH_ID } from '../logic';
 import { noteRepo } from '../repo';
@@ -94,6 +94,8 @@ export function NotePane(props: NotePaneProps) {
   const [pinned, setPinned] = useState(existing?.pinned ?? false);
   const [error, setError] = useState('');
   const [historyOpen, setHistoryOpen] = useState(false);
+  /** The text „Fokus-Lesen“ shows, as it stood when it was opened; undefined while closed. */
+  const [reading, setReading] = useState<string>();
   const readBody = useRef<() => string>(() => initial.body);
   const titleRef = useRef(initial.title);
   const wantFocus = useRef(false);
@@ -288,6 +290,15 @@ export function NotePane(props: NotePaneProps) {
         )}
         <div className={styles.actions}>
           {/* History, writing mode, full screen and „Schmierzettel leeren“ are in the head's ⋯ (QA 7 M8). */}
+          {/* Nothing to read, no button; the text comes from the editor, so unsaved words are in it. */}
+          {words > 0 ? (
+            <IconButton
+              label={tNotes.focusRead}
+              onClick={() => setReading(markdownToPlain(readBody.current()))}
+            >
+              <Icon name="book" size={20} />
+            </IconButton>
+          ) : null}
           {!scratch && pageId ? (
             <IconButton label={tNotes.pin} aria-pressed={pinned} onClick={() => void togglePin()}>
               <Icon name="pin" size={20} />
@@ -362,6 +373,12 @@ export function NotePane(props: NotePaneProps) {
           ))}
         </nav>
       ) : null}
+      <ReaderView
+        open={reading !== undefined}
+        onClose={() => setReading(undefined)}
+        title={scratch ? tNotes.scratch : title.trim() || tNotes.untitled}
+        text={reading ?? ''}
+      />
       {pageId ? (
         <HistoryDialog
           open={historyOpen}

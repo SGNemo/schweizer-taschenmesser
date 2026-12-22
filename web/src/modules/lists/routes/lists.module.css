@@ -1,11 +1,38 @@
-/* The add field is the last row of the list: no label, a quiet button, the list's own surface. */
+/* The add field is the last row of the list: no label, a quiet button, the list's own surface. On a long list it stays
+   at the lower edge of the view (on the phone above the bottom bar) until its own place is reached. */
 .add {
+  position: sticky;
+  bottom: calc(-1 * var(--frame-bleed-bottom, 0px));
+  /* Over the rows, below the page's head and its open menu (`--z-sticky`). */
+  z-index: var(--z-raised);
   display: flex;
   gap: var(--space-2);
   align-items: center;
   min-height: var(--row-h);
   padding: var(--space-2) var(--space-3);
   border-top: 1px solid var(--border);
+  background: var(--surface-raised);
+}
+/* Rows never end up behind the field when the keyboard or a new entry scrolls to them. */
+.paper :is(li, button, input),
+.sheet :is(li, button, input) {
+  scroll-margin-block-end: calc(var(--row-h) + 2 * var(--space-3));
+}
+/* Toasts ("Rückgängig" after a tick) stand above the field, never over it. */
+:global(body:has([data-lists-add])) {
+  --toast-lift: 64px;
+}
+@media (max-width: 899px) {
+  .add {
+    /* `--kb-inset`: over an on-screen keyboard that covers the page (core/shell/keyboardInset.ts). */
+    bottom: max(calc(var(--bottom-nav-h) + env(safe-area-inset-bottom)), var(--kb-inset, 0px));
+  }
+  .paper :is(li, button, input),
+  .sheet :is(li, button, input) {
+    scroll-margin-block-end: calc(
+      var(--bottom-nav-h) + env(safe-area-inset-bottom) + var(--row-h) + 2 * var(--space-3)
+    );
+  }
 }
 .add > :first-child {
   flex: 1;
@@ -19,7 +46,8 @@
 .sheet {
   border-radius: var(--radius-lg);
   background: var(--surface-raised);
-  overflow: hidden;
+  /* `clip`, not `hidden`: a scroll container of its own would keep the add field from sticking to the view. */
+  overflow: clip;
 }
 .sheet ul {
   background: transparent;

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { useAiConfig } from '@/core/ai/config';
 import { localModelGap } from '@/core/ai/local/availability';
@@ -49,6 +49,8 @@ export type ModelChoice =
 export interface ModelsHubProps {
   /** Shown as a link above the title. */
   back?: { label: string; to: string };
+  /** The page as one view of a module: the module's title and tabs instead of its own title. */
+  frame?: { title: string; views: ReactNode };
   /** What is "Aktiv" in this context; default: the device default (`prefs.file`). */
   activeChoice?: { kind: 'builtin'; id: string } | { kind: 'ollama'; model: string };
   /** Default `models.actions.use`. */
@@ -89,7 +91,7 @@ const FIT_ORDER: Record<Fit, number> = { good: 1, tight: 2, unknown: 3, tooBig: 
  * The models page: what this device can run, the built-in models to find, load and use, and the
  * models of a local Ollama. Shared by `/models` and the chat's own models page (`onUse` there).
  */
-export function ModelsHub({ back, activeChoice, useLabel, onUse, ownUse }: ModelsHubProps) {
+export function ModelsHub({ back, frame, activeChoice, useLabel, onUse, ownUse }: ModelsHubProps) {
   const m = tAi.models;
   const prefs = useLocalPrefs();
   const {
@@ -318,7 +320,7 @@ export function ModelsHub({ back, activeChoice, useLabel, onUse, ownUse }: Model
           {back.label}
         </Link>
       ) : null}
-      <PageHeader title={m.title} />
+      <PageHeader title={frame?.title ?? m.title} views={frame?.views} />
       <p className={styles.intro}>{kind === 'android' ? m.introPhone : m.intro}</p>
 
       <DeviceStrip facts={facts} status={status} />

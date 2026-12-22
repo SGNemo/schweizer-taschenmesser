@@ -25,6 +25,7 @@ export const deNotes = {
   edit: 'Notiz bearbeiten',
   body: 'Text',
   pin: 'Oben anheften',
+  focusRead: 'Fokus-Lesen',
   scratch: 'Schmierzettel',
   scratchHint: 'Für Zwischendurch, immer oben.',
   scratchClear: 'Schmierzettel leeren',

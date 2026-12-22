@@ -119,7 +119,7 @@ export default function ListsPage() {
   /** The add field is the list's last row; the "⋯" entry and `?new=1` lead to it on a long list. */
   const focusAdd = () => {
     const input = form.current?.querySelector('input');
-    input?.scrollIntoView({ block: 'center' });
+    input?.scrollIntoView({ block: 'nearest' });
     input?.focus({ preventScroll: true });
   };
 
@@ -140,6 +140,8 @@ export default function ListsPage() {
   // „In Vorräte übernehmen“ is running: the ref stops a second tap in the same moment, the state greys the button.
   const movingRef = useRef(false);
   const [moving, setMoving] = useState(false);
+  // The entry just added, until its row is painted and scrolled into view.
+  const [reveal, setReveal] = useState<string>();
   // `?share=<text>` (the share sheet's "Auf eine Liste"): each line becomes an entry of the list the reader picks.
   const shared = useMemo(() => sharedEntries(params.get('share') ?? ''), [params]);
   const closeShare = () => {
@@ -322,7 +324,18 @@ export default function ListsPage() {
       );
     }
     setText('');
+    // The field stays at the foot while the entry may land far above or below: bring its row into view.
+    const id = findOpen(await itemsOf(current.id), parseEntry(entry).name)?.id;
+    if (id) setReveal(id);
   }
+
+  useEffect(() => {
+    if (!reveal) return;
+    const row = form.current?.parentElement?.querySelector(`[data-row-tick="${reveal}"]`);
+    if (!row) return; // not painted yet: the next read of the items brings it
+    row.closest('li')?.scrollIntoView?.({ block: 'nearest' });
+    setReveal(undefined);
+  }, [reveal, shown]);
 
   const groups = groupItems(shown, isShopping ? 'section' : 'category');
   const groupLabel = (id: string) =>
@@ -342,7 +355,12 @@ export default function ListsPage() {
         className={styles.itemRow}
         lead={
           // The shared done tick: tinted with the module hue once done, never the accent (the page's one action, B7).
-          <DoneTick label={i.name} checked={i.done} onChange={(on) => tick(i, on)} data-row-tick />
+          <DoneTick
+            label={i.name}
+            checked={i.done}
+            onChange={(on) => tick(i, on)}
+            data-row-tick={i.id}
+          />
         }
         end={
           <span className={styles.meta}>
@@ -412,14 +430,16 @@ export default function ListsPage() {
   };
 
   const openCount = shown.filter((i) => !i.done).length;
-  // An empty list's next step is its first entry (follow-up (a) of 0b-8): the field's own button carries the verb and
-  // is the page's filled action on the desktop; "Neue Liste" steps back. On the phone the plus stays "Neue Liste"
-  // (decided), so the field's button is outlined there. One way in: no second button in the empty state.
+  // An empty list's next step is its first entry (follow-up (a) of 0b-8): the field's own button is the page's filled
+  // action on the desktop and the head's action steps back; on the phone the plus is the filled one, so the field's
+  // button is outlined there. No button in the empty state itself.
   // Only once the list is painted (`read`) and its items are in: before that the head keeps its usual emphasis.
   const isEmpty = !!current && read && items !== undefined && shown.length === 0;
   const submitVariant = !isEmpty ? 'ghost' : phone ? 'secondary' : 'primary';
-  // In every state: the phone keeps the field wide with the short verb (the placeholder says what goes in).
-  const submitLabel = isShopping && !phone ? tLists.emptyAction : tLists.addSubmit;
+  // The head's action adds to the open list; only without a list it starts one. While the lists load it already is the
+  // usual one, so it does not change its name under the reader's finger.
+  const noList = !!lists && !current;
+  const addsArticle = !current || isShopping;
   const clearBought = () => {
     if (!current) return;
     const id = current.id;
@@ -472,8 +492,7 @@ export default function ListsPage() {
   ) : undefined;
   const pageMenu = current
     ? [
-        // On an empty list the field stands right under the empty state: no second way to it.
-        ...(isEmpty ? [] : [{ id: 'add-item', label: tLists.addItem, onSelect: focusAdd }]),
+        { id: 'new-list', label: tLists.newList, onSelect: () => setListTarget('new') },
         ...(isShopping && doneCount > 0
           ? [{ id: 'clear-bought', label: tLists.clearBought(doneCount), onSelect: clearBought }]
           : []),
@@ -602,17 +621,28 @@ export default function ListsPage() {
           ) : undefined
         }
       >
-        {/* Rule 4: items are added in the list's last row; the head's action (the plus on the phone) is a new
-            list, as `e2e/mobile-layout.spec.ts` pins it. */}
-        <PageAction
-          short={t.nav.plusThings.list}
-          plusName={tLists.newList}
-          onClick={() => setListTarget('new')}
-          variant={isEmpty ? 'secondary' : 'primary'}
-        >
-          <Icon name="plus" size={18} />
-          {tLists.newList}
-        </PageAction>
+        {/* Rule 4: the head's action (the plus on the phone) is what one does here every day, an entry for the open
+            list; a new list is rare and lies in the "⋯" menu. Without any list the action starts one. */}
+        {noList ? (
+          <PageAction
+            short={t.nav.plusThings.list}
+            plusName={tLists.newList}
+            onClick={() => setListTarget('new')}
+          >
+            <Icon name="plus" size={18} />
+            {tLists.newList}
+          </PageAction>
+        ) : (
+          <PageAction
+            short={addsArticle ? t.nav.plusThings.article : t.nav.plusThings.entry}
+            plusName={addsArticle ? tLists.addArticle : tLists.newEntry}
+            onClick={focusAdd}
+            variant={isEmpty ? 'secondary' : 'primary'}
+          >
+            <Icon name="plus" size={18} />
+            {addsArticle ? tLists.addArticle : tLists.newEntry}
+          </PageAction>
+        )}
         {/* Everything occasional: templates, editing, sharing, clearing a packing list. */}
         <StartDataMenu moduleId="lists" items={pageMenu} />
       </PageHeader>
@@ -699,7 +729,7 @@ export default function ListsPage() {
             />
           ) : null}
           {isEmpty ? (
-            // M10: the next step is the field right below, with its verb button (`submitLabel`). The wrapper keeps
+            // M10: the next step is the field right below, with its verb button. The wrapper keeps
             // the empty state from taking the page's free height (it pushed the field to the bottom edge).
             <div className={styles.emptyHold}>
               <EmptyState
@@ -737,8 +767,14 @@ export default function ListsPage() {
                 }))}
               />
             )}
-            {/* Rule 4: the add field stays, as the quiet last row of the list. */}
-            <form ref={form} onSubmit={add} className={styles.add} data-testid="lists-add">
+            {/* Rule 4: the add field is the list's last row and stays in view at the foot of a long list (`.add`). */}
+            <form
+              ref={form}
+              onSubmit={add}
+              className={styles.add}
+              data-testid="lists-add"
+              data-lists-add
+            >
               <TextField
                 label={tLists.addItem}
                 labelHidden
@@ -760,7 +796,7 @@ export default function ListsPage() {
                 />
               ) : null}
               <Button type="submit" variant={submitVariant}>
-                {submitLabel}
+                {tLists.addSubmit}
               </Button>
             </form>
             <datalist id="lists-categories">

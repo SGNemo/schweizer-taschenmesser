@@ -239,15 +239,21 @@ export function DayField({ hint, min, ...props }: DayProps) {
 }
 
 /** A time field in the app's own format ("14:30", "2:30 PM"); reads "9", "930", "9.30", "9:30 pm". The value is `HH:mm`. */
-export function TimeField(props: Props) {
+export function TimeField({
+  example = '09:30',
+  ...props
+}: Props & {
+  /** The time the empty field shows as its example (`HH:mm`), e.g. one after the start in an "Ende" field. */
+  example?: string;
+}) {
   const tx = tFields.use();
   return (
     <ParsedField
       {...props}
       format={formatTimeInput}
       parse={parseTimeInput}
-      placeholder={formatTimeInput('09:30')}
-      invalid={`${tx.invalidTime} ${formatTimeInput('09:30')}`}
+      placeholder={formatTimeInput(example)}
+      invalid={`${tx.invalidTime} ${formatTimeInput(example)}`}
       inputMode="text"
     />
   );

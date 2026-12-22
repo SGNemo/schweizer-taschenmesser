@@ -66,7 +66,10 @@ describe('long list name (F3)', () => {
   it('the new-list field stops at the limit', async () => {
     await listRepo.create({ name: 'Einkauf', kind: 'shopping', order: 0 }, { id: 'a' });
     draw('/lists');
-    await userEvent.click(await screen.findByRole('button', { name: /^(Neue Liste|Neu: Liste)$/ }));
+    // The page's action adds to the open list; a new list lies in the "⋯" menu.
+    expect(await screen.findByRole('button', { name: 'Artikel eintragen' })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Weitere Aktionen' }));
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Neue Liste' }));
     const dialog = await screen.findByRole('dialog');
     expect(within(dialog).getByLabelText('Name der Liste')).toHaveAttribute(
       'maxLength',

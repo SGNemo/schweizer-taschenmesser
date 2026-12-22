@@ -74,9 +74,12 @@ test('create a profile, try it against the base model, use it in a chat', async 
   await page.reload();
   await expect(page.locator('main h1')).toBeVisible();
 
-  // The playground is a visible button in the chat's head, not hidden in „⋯“.
+  // Chats, models and playground are the tabs of the chat's head; „Chats“ is the way back.
   await go(page, '/chat');
-  await page.getByTestId('chat-open-playground').click();
+  const tabs = page.getByRole('navigation', { name: 'Bereiche des KI-Chats' });
+  await tabs.getByRole('button', { name: 'Modelle' }).click();
+  await expect(page.getByTestId('models-hub')).toBeVisible();
+  await tabs.getByRole('button', { name: 'Playground' }).click();
   // Empty list: one next step.
   await expect(page.getByTestId('playground-empty')).toBeVisible();
   await page.getByTestId('playground-new').click();
