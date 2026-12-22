@@ -635,6 +635,21 @@ span.areaToggle {
   gap: var(--space-2);
   margin-bottom: var(--space-3);
 }
+/* Edit mode: sizes and buttons stay one row; in a head too narrow for them beside the title they wrap below it together. */
+.headEdit {
+  flex-wrap: wrap;
+}
+.headTools {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-2);
+  max-width: 100%;
+  margin-inline-start: auto;
+}
+.headTools > [role='group'] {
+  flex: none;
+}
 /* Widget frame (identity 4.0): the card is a tone step (`Card`, `--surface-raised`) without a tinted head, a pattern or a
    wash behind the text. The module shows in the icon plate and in the signature mark at the end of the head. */
 .chip {
@@ -835,18 +850,6 @@ span.areaToggle {
   display: grid;
   gap: var(--space-2);
 }
-
-.linkButton {
-  min-height: var(--touch);
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--text-muted);
-  font: inherit;
-  text-decoration: underline;
-  text-underline-offset: 0.2em;
-  cursor: pointer;
-}
 /* N05: the signature mark at the right end of the head, in every variant; ink, not hue (readable without colour). It
    ends where the card's content ends (flush with the amounts and dates below), in a box of a token's size. */
 /* A widget's own head control (`WidgetDef.headAction`), before the signature mark. */
@@ -917,39 +920,6 @@ span.areaToggle {
   font-size: var(--text-sm);
   font-variant-numeric: var(--font-num);
   text-decoration: none;
-}
-/* The "Läuft gerade" line: the weather line's look; the controls are quiet text buttons. */
-.nowPlaying {
-  composes: weather;
-  flex-wrap: wrap;
-}
-.nowPlayingText {
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-.nowPlayingText a {
-  color: inherit;
-}
-.nowPlayingControls {
-  display: inline-flex;
-  gap: var(--space-1);
-}
-.weatherLink {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  min-height: var(--touch);
-  color: inherit;
-  text-decoration: none;
-}
-/* The weather line as a button: same look as the link it was, no button chrome. */
-.weatherButton {
-  width: 100%;
-  border: 0;
-  background: none;
-  font-family: inherit;
-  text-align: left;
-  cursor: pointer;
 }
 
 /* „Noch einzurichten“ under the cards (QA round 7 H1); it waits for the grid like the row above. */

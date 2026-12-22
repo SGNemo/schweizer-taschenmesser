@@ -40,7 +40,12 @@ const leadAt = (date: string, time: string, minutes: number): number =>
 const source: NotificationSource = async ({ from, to }) => {
   const prefs = await getSettings('module.calendar', settingsSchema, settings.defaults as never);
   const focus = await getFocusSettings();
-  const fromDate = toDateString(new Date(from));
+  // The repeats of a reminder may run past midnight (up to `repeatMax × repeatMinutes`), so an occurrence of an
+  // earlier day can still have one in this window; `inRange` keeps its other notifications out.
+  const followUpDays = focus.followUp
+    ? Math.ceil((focus.repeatMax * focus.repeatMinutes) / DAY_MIN)
+    : 0;
+  const fromDate = addDaysStr(toDateString(new Date(from)), -followUpDays);
   const toDate = addDaysStr(toDateString(new Date(to)), MAX_LEAD_DAYS);
   // Through the `startDate` index: an event that starts after the window has no occurrence in it.
   const events = (

@@ -3,33 +3,9 @@
  * ends, a limit's share of one month, spending rolled up to top-level categories, and the totals of the
  * head. No React, no database: `data.ts` feeds them, the page draws them with `@/ui/charts`.
  */
-import { daysBetween } from '@/core/time/dates';
 import type { BudgetPeriod } from './schema';
 
 type Cat = { id: string; parentId?: string };
-
-export interface DailyRate {
-  /** Cents per day still free; 0 when nothing is left. */
-  perDay: number;
-  /** Days left including today (≥ 1 while the period runs). */
-  daysLeft: number;
-}
-
-/**
- * What can still be spent per day until `to` (inclusive): the free amount spread over the days left,
- * today included. Rounded down, so the days together never exceed what is free. None before or after
- * the period: a closed month has no "per day" any more.
- */
-export function dailyRate(
-  free: number,
-  from: string,
-  to: string,
-  today: string,
-): DailyRate | undefined {
-  if (today < from || today > to) return undefined;
-  const daysLeft = daysBetween(today, to) + 1;
-  return { perDay: Math.max(0, Math.floor(free / daysLeft)), daysLeft };
-}
 
 /** A limit as an amount per month: a quarter's limit counts a third, a year's a twelfth (rounded). */
 export const monthlyShare = (limit: number, period: BudgetPeriod): number =>

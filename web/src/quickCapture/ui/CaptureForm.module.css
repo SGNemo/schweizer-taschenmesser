@@ -125,9 +125,6 @@ textarea.input {
   .lineHint {
     display: block;
   }
-  .desktopHint {
-    display: none;
-  }
 }
 .rows {
   display: flex;

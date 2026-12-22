@@ -237,9 +237,6 @@
   display: flex;
   gap: var(--space-2);
 }
-.heroTime {
-  font-variant-numeric: tabular-nums;
-}
 .split {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr));

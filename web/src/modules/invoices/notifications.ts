@@ -2,7 +2,7 @@ import { notDeleted } from '@/core/db/repo';
 import { formatMoney } from '@/core/money';
 import type { NotificationSource } from '@/core/modules/types';
 import { getSettings } from '@/core/settings/settings';
-import { addDaysStr, toDateString, toEpoch } from '@/core/time/dates';
+import { addDaysStr, formatDay, toDateString, toEpoch } from '@/core/time/dates';
 import { remainingMinor } from './logic';
 import { invoiceRepo } from './repo';
 import { settings, settingsSchema } from './settings';
@@ -28,7 +28,7 @@ const source: NotificationSource = async ({ from, to }) => {
       title: tInvoices.dueTitle(i.payee),
       body: tInvoices.dueBody(
         formatMoney(remainingMinor(i), i.currency),
-        i.dueDate.split('-').reverse().join('.'),
+        formatDay(i.dueDate, 'dd.MM.yyyy'),
       ),
       url: '/invoices',
     }))

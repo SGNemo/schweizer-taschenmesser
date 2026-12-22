@@ -14,9 +14,6 @@ import type { ModuleManifest } from '@/core/modules/types';
 /** Which engine answers: the built-in local model or the configured providers (router). */
 export type AccessEngine = 'router' | 'local';
 
-/** Longest answer of the query layer in characters (about 700 tokens). */
-export const MAX_CONTEXT_CHARS = 2000;
-
 /** Characters a module's chat context may take with a cloud engine (about 2 300 tokens). */
 export const CLOUD_CONTEXT_CHARS = 8000;
 /** Output limit of a local answer while a module with answer instructions is attached (a plan is longer). */

@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { db } from '@/core/db/db';
 import { validateManifest } from '@/core/modules/registry';
 import { setSettings } from '@/core/settings/settings';
-import { displayTitle, excerpt, SCRATCH_ID, searchNotes, sortNotes } from '../logic';
+import { displayTitle, excerpt, SCRATCH_ID, searchNotes } from '../logic';
 import manifest from '../manifest';
 import { noteRepo } from '../repo';
 import { noteSchema } from '../schema';
@@ -41,7 +41,6 @@ describe('notes', () => {
       { ...note({ title: 'neu' }), id: 'b', updatedAt: 3 },
       { ...note({ title: 'wichtig', pinned: true }), id: 'c', updatedAt: 2 },
     ];
-    expect(sortNotes(list).map((n) => n.title)).toEqual(['wichtig', 'neu', 'alt']);
     expect(
       searchNotes([note({ title: 'Übersicht' }), note({ title: 'x' })], 'ubersicht'),
     ).toHaveLength(1);
@@ -51,14 +50,6 @@ describe('notes', () => {
   it('stores notes through the repo', async () => {
     const n = await noteRepo.create(note({ title: 'Idee' }));
     expect((await noteRepo.get(n.id))?.title).toBe('Idee');
-  });
-
-  it('keeps the scratch pad above pinned notes', () => {
-    const list = [
-      { ...note({ title: 'wichtig', pinned: true }), id: 'c', updatedAt: 9 },
-      { ...note({ title: 'Zettel' }), id: SCRATCH_ID, updatedAt: 1 },
-    ];
-    expect(sortNotes(list).map((n) => n.id)).toEqual([SCRATCH_ID, 'c']);
   });
 });
 

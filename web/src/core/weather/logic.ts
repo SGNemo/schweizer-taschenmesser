@@ -75,9 +75,6 @@ export function dayRows(forecast: Forecast, today: string): DayRow[] {
   return (forecast.days ?? []).filter((d) => d.date >= today).slice(0, PREVIEW_DAYS);
 }
 
-/** True when the preview data is there (values cached before the preview have none). */
-export const hasPreview = (forecast: Forecast): boolean => !!forecast.hours && !!forecast.days;
-
 /**
  * The place's local time now (`YYYY-MM-DDTHH:mm`): the time of the fetched values plus what has passed
  * since, so a place in another time zone is not read with this device's clock. Falls back to the device
@@ -139,16 +136,6 @@ export const rateHour = (h: HourRow): Rating =>
 
 export const rateDay = (d: DayRow): Rating =>
   rate({ group: d.group, rain: d.rain, wind: d.wind, gust: d.gust, temp: d.feelsMax ?? d.max });
-
-/** The rating of the current values (no chance of rain is known for "now": the word decides). */
-export const rateNow = (f: Forecast): Rating =>
-  rate({
-    group: f.group,
-    rain: 0,
-    wind: f.now?.wind,
-    gust: f.now?.gust,
-    temp: f.now?.feels ?? f.temp,
-  });
 
 /**
  * The longest daytime stretch of at least two hours rated "good" (the earlier one on a tie) as `HH` of its first

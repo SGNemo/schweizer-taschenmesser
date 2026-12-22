@@ -16,12 +16,6 @@
   border-right: 1px solid var(--border);
   overflow-y: auto;
 }
-.listHead {
-  display: flex;
-}
-.listHead > * {
-  flex: 1;
-}
 .paneHost {
   flex: 1;
   min-width: 0;

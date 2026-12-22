@@ -492,6 +492,26 @@
   cursor: pointer;
   font-weight: var(--weight-semibold);
 }
+/* The chevron of a fold: `display: flex` drops the browser's own triangle, so the line says itself that it opens. */
+.advancedSummary::after {
+  content: '';
+  flex: none;
+  width: 0.5rem;
+  height: 0.5rem;
+  margin-inline: auto var(--space-1);
+  border: solid var(--text-3);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+  transition: transform var(--dur-fast) var(--ease-out);
+}
+.advanced[open] > .advancedSummary::after {
+  transform: rotate(-135deg);
+}
+@media (prefers-reduced-motion: reduce) {
+  .advancedSummary::after {
+    transition: none;
+  }
+}
 .advancedHint {
   color: var(--text-3);
   font-size: var(--text-meta);

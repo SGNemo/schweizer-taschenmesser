@@ -249,7 +249,6 @@ export const WIND_LIMITS: readonly { level: Level; wind: number; gust: number }[
 export const FROST_C = 0;
 export const HARD_FROST_C = -5;
 export const HEAT_C = 30;
-export const SNOW_LIES_M = 0.01;
 /** Minutes of the twilight phases (CONCEPT §2). */
 export const DAWN_MIN = 40;
 export const GOLDEN_MORNING_MIN = 45;

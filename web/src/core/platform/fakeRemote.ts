@@ -30,8 +30,6 @@ const GRANT_FLAG = 'tm-e2e-remote-grant';
 const POWER_FLAG = 'tm-e2e-remote-power';
 const PRESENT_FLAG = 'tm-e2e-remote-present';
 const PROGRAMS_FLAG = 'tm-e2e-remote-programs';
-/** The demo PC's name (the phone knows its PC by the name it shows for sync). */
-export const FAKE_PC_NAME = 'PC-Sven';
 const STEP = 2;
 
 /** The fake and its test hooks (unit tests use them directly). */

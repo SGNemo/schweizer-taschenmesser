@@ -417,9 +417,6 @@ section.sheet .headEnd button.openDay:hover:not(:disabled) {
   gap: var(--space-3);
   min-width: 0;
 }
-.sheetBar {
-  grid-column: 1 / -1;
-}
 .whyLine {
   grid-column: 1 / -1;
   margin: var(--space-2) 0 0;
@@ -512,10 +509,6 @@ section.lateFold {
   font-weight: var(--weight-semibold);
 }
 /* „Danach · 5 · 1 h 20“ and „22 weitere“: folds, 44 px to hit. */
-/* „Zuerst“ keeps the air from the bar that the groups keep from each other. */
-.groupFirst {
-  margin-top: var(--space-2);
-}
 .fold {
   display: inline-flex;
   align-items: center;
@@ -1384,17 +1377,6 @@ section.sheet .headEnd button[aria-expanded='true'],
 }
 .pileOffer > span {
   margin-right: auto;
-}
-/* Planner day room (package 1a): the room's own controls under its head – previous / next day, „Zur Woche“. Existing
-   parts only (icon buttons, a text link); no new visual idea until the design chat's look. */
-.sheetHead .roomNav {
-  grid-column: 1 / -1;
-  /* Its own row under the capacity: the 44 px target above it is never overlapped. */
-  margin-top: var(--space-1);
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-1) var(--space-2);
 }
 
 /* ── The day room (planner-day-look LOOK §1). Tone steps only: the page's ground, white cards, the sunken grey of fixed
