@@ -4,7 +4,7 @@
  */
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useNavigate } from 'react-router';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { getMeta, setMeta } from '@/core/db/metaKv';
 import { getLang } from '@/core/i18n/lang';
 import { knownLists, knownShoppingNames } from '@/quickCapture/targets/lookup';
@@ -37,7 +37,7 @@ import type { Pending } from './constants';
 import type { BoardBase } from './useBoardBase';
 
 export function useBoardMeta(c: BoardBase) {
-  const { addRef, data, location, mode, now, params, phone, room, states, text } = c;
+  const { addRef, data, location, mode, now, params, phone, room, states } = c;
 
   const lookSinceRef = useRef<number | undefined>(undefined);
   const holdFocusRef = useRef<{ key: string; until: number } | undefined>(undefined);
@@ -196,7 +196,6 @@ export function useBoardMeta(c: BoardBase) {
     },
     [],
   );
-  const [plainFor, setPlainFor] = useState<string | undefined>();
   // „Vorbereiten …“ / „Danach …“ (package 9): the lead chip A2 before the field's input; page state only.
   const [lead, setLead] = useState<FieldLead | undefined>();
   // A4 and the place beside the blocker (package 9): the rows' appointment links, read once for the page.
@@ -214,29 +213,23 @@ export function useBoardMeta(c: BoardBase) {
   );
   const kindItems = useMemo(() => (board ? instructionItems(board) : undefined), [board]);
   const horizonDays = data?.settings.horizonDays;
-  const kindReading = useMemo(() => {
-    const day = data?.today ?? today();
-    if (!kindsOn || !states || text === plainFor) return undefined;
-    return fieldKind(text, {
-      now: new Date(nowMs()),
-      today: day,
-      until: addDaysStr(day, Number(horizonDays ?? 14) - 1),
-      on: (id) => !!states[id],
-      ...(knownNames ? { known: knownNames } : {}),
-      ...(knownListNames ? { lists: knownListNames } : {}),
-      ...(kindItems ? { items: kindItems } : {}),
-    });
-  }, [
-    text,
-    plainFor,
-    kindsOn,
-    states,
-    knownNames,
-    knownListNames,
-    kindItems,
-    data?.today,
-    horizonDays,
-  ]);
+  const boardToday = data?.today;
+  const kindOf = useCallback(
+    (text: string) => {
+      if (!kindsOn || !states) return undefined;
+      const day = boardToday ?? today();
+      return fieldKind(text, {
+        now: new Date(nowMs()),
+        today: day,
+        until: addDaysStr(day, Number(horizonDays ?? 14) - 1),
+        on: (id) => !!states[id],
+        ...(knownNames ? { known: knownNames } : {}),
+        ...(knownListNames ? { lists: knownListNames } : {}),
+        ...(kindItems ? { items: kindItems } : {}),
+      });
+    },
+    [kindsOn, states, knownNames, knownListNames, kindItems, boardToday, horizonDays],
+  );
   const todayDay = board?.days[0];
 
   // The local stage reads the shell's status once (the desktop app with AI on; nowhere else).
@@ -287,7 +280,7 @@ export function useBoardMeta(c: BoardBase) {
     holdFocusRef,
     isOffered,
     keeping,
-    kindReading,
+    kindOf,
     laterList,
     lead,
     lookSinceRef,
@@ -318,7 +311,6 @@ export function useBoardMeta(c: BoardBase) {
     setLead,
     setPasting,
     setPending,
-    setPlainFor,
     setReading,
     setRevealThen,
     setSayLine,
