@@ -74,7 +74,19 @@ describe('no double booking with a repeating booking', () => {
     const stop = start();
     await bus.emit('invoice.paid', paid);
     stop();
-    expect(await transactionRepo.active().count()).toBe(1); // only the rent itself
+    // The start may have booked October's rent meanwhile; the invoice itself is never booked.
+    expect(await transactionRepo.table.get('inv-i1')).toBeUndefined();
+  });
+
+  it('finds the series at every moment while its next entry is being booked', async () => {
+    await rent();
+    let running = true;
+    const run = bookDueRepeats().finally(() => (running = false));
+    const seen: boolean[] = [];
+    while (running) seen.push(await coveredByRepeatingBooking(paid));
+    expect(await run).toBe(1);
+    expect(seen.length).toBeGreaterThan(1);
+    expect(seen).not.toContain(false);
   });
 
   it('books when the amount or payee differ, or the booking does not repeat', async () => {

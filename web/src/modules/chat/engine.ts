@@ -16,7 +16,7 @@ import { formatChat } from '@/core/ai/local/prompts/v1';
 import { withLocalModel } from '@/core/ai/local/state';
 import { isAiOn } from '@/core/ai/switch';
 import { recordUsage } from '@/core/ai/usage';
-import { notDeleted } from '@/core/db/repo';
+import { live } from '@/core/db/live';
 import type { Stored } from '@/core/db/types';
 import { getPlatform } from '@/core/platform';
 import type { CompletionRequest } from '@/core/ai/providers/types';
@@ -84,11 +84,7 @@ export type ReplyOptions = AccessReplyOptions;
 /** Messages of a chat in order. */
 export async function messagesOf(threadId: string): Promise<Stored<Message>[]> {
   // Index `threadId`: only this chat's messages are read, not every message of every chat.
-  const rows = await messageRepo.table
-    .where('threadId')
-    .equals(threadId)
-    .filter(notDeleted)
-    .toArray();
+  const rows = await live(messageRepo.table.where('threadId').equals(threadId)).toArray();
   return rows.sort(byTime);
 }
 
