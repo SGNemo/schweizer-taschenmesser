@@ -1,6 +1,13 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { backDepth, onPageBack, pushBack, releaseBack, resetBackStack } from './backStack';
+import {
+  backDepth,
+  onPageBack,
+  pushBack,
+  releaseBack,
+  resetBackStack,
+  watchBackFirst,
+} from './backStack';
 
 const popped = () =>
   new Promise<void>((r) => window.addEventListener('popstate', () => r(), { once: true }));
@@ -140,6 +147,21 @@ describe('backStack and the router', () => {
     expect(backDepth()).toBe(0);
     // The entry below showed `?new=1`; it now shows what the router had made of ours.
     expect(location.pathname + location.search).toBe('/bookmarks');
+  });
+
+  it('the router never reads the address of the entry below ours again (`?new=1`: the sheet would reopen)', async () => {
+    resetBackStack();
+    watchBackFirst(); // as `main.tsx` does, before the router starts
+    const read: string[] = [];
+    const router = () => read.push(location.search);
+    window.addEventListener('popstate', router);
+    history.replaceState({ idx: 3 }, '', '/planner?new=1');
+    pushBack('a', () => undefined);
+    history.replaceState({ idx: 3 }, '', '/planner');
+    releaseBack('a');
+    await settle();
+    window.removeEventListener('popstate', router);
+    expect(read).toEqual(['']);
   });
 
   it('a page the router pushed after the entry is left alone', async () => {
