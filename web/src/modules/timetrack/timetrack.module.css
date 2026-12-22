@@ -1,37 +1,3 @@
-.viewBar {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-  margin-bottom: var(--space-4);
-}
-/* Phone: one row that scrolls sideways with a fade at the edge. */
-@media (max-width: 899px) {
-  .viewBar {
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    scrollbar-width: none;
-    mask-image: linear-gradient(90deg, #000 calc(100% - 2rem), transparent);
-  }
-}
-.chip {
-  flex: none;
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  min-height: var(--touch);
-  padding: 0 var(--space-3);
-  border: 0;
-  border-radius: var(--radius-full);
-  background: none;
-  color: var(--text-muted);
-  cursor: pointer;
-}
-/* A chosen filter is a surface and a weight (B7), never a frame. */
-.chip[aria-pressed='true'] {
-  background: var(--surface-raised);
-  color: var(--text);
-  font-weight: var(--weight-semibold);
-}
 .dot {
   width: 0.75rem;
   height: 0.75rem;
@@ -324,11 +290,6 @@
 .idle h2 {
   margin: 0 0 var(--space-1);
   font-size: var(--text-md);
-}
-.swatches {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
 }
 
 /* Head: hour strip with today's sessions and the one main action. */

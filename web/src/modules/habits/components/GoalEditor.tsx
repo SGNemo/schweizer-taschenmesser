@@ -21,6 +21,8 @@ import {
   Switch,
   TextField,
   TimeField,
+  Chip,
+  Chips,
 } from '@/ui';
 import { entryRepo, goalRepo } from '../repo';
 import { nextTurn } from '../logic';
@@ -298,25 +300,22 @@ function Fields({
             onChange={(e) => setWeekly(e.target.value)}
           />
         ) : (
-          <div role="group" aria-label={tHabits.form.weekdays}>
+          <div>
             <p className={styles.meta}>
               {tHabits.form.weekdays} · {tHabits.form.weekdaysHint}
             </p>
-            <div className={styles.days}>
+            <Chips label={tHabits.form.weekdays}>
               {[1, 2, 3, 4, 5, 6, 7].map((d) => (
-                <button
+                <Chip
                   key={d}
-                  type="button"
-                  className={styles.chip}
-                  aria-pressed={weekdays.includes(d)}
+                  label={weekdayShort(d)}
+                  selected={weekdays.includes(d)}
                   onClick={() =>
                     setWeekdays((w) => (w.includes(d) ? w.filter((x) => x !== d) : [...w, d]))
                   }
-                >
-                  {weekdayShort(d)}
-                </button>
+                />
               ))}
-            </div>
+            </Chips>
           </div>
         )}
         {plannerOn ? (

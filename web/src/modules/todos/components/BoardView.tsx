@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import type { Stored } from '@/core/db/types';
-import { formatDay, relativeDayLabel } from '@/core/time/dates';
+import { pastDay, relativeDayLabel } from '@/core/time/dates';
 import { useUiStore } from '@/stores/ui';
 import { Button, MetaChips, Progress, RowMenu, type RowMenuItem } from '@/ui';
 import { ListDot } from './ListDot';
@@ -148,7 +148,7 @@ function Card({
   const passed = !!task.dueDate && task.dueDate < day && !task.done;
   const dueLabel = task.dueDate
     ? passed
-      ? tTodos.board.wasDue(formatDay(task.dueDate, 'EEE, d. MMM'))
+      ? tTodos.board.wasDue(pastDay(task.dueDate, day))
       : relativeDayLabel(task.dueDate, day)
     : undefined;
   const items: RowMenuItem[] = TODO_VIEWS.filter((v) => v !== view).map((v) => ({
@@ -170,8 +170,12 @@ function Card({
         {task.title}
       </button>
       <span className={styles.cardFacts}>
-        {list ? <ListDot id={task.listId} name={list} /> : null}
-        {dueLabel ? <MetaChips items={[{ icon: 'calendar', label: dueLabel }]} /> : null}
+        {list || dueLabel ? (
+          <MetaChips
+            lead={list ? <ListDot id={task.listId} name={list} /> : undefined}
+            items={dueLabel ? [{ icon: 'calendar', label: dueLabel }] : []}
+          />
+        ) : null}
         {steps.total > 0 ? (
           <span className={styles.cardSteps}>
             {tidy ? null : (

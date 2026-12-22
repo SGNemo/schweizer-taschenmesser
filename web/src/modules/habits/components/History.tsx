@@ -14,7 +14,7 @@ import {
   trackedSince,
 } from '../logic';
 import type { Entry, Goal } from '../schema';
-import { DayDots, Icon, IconButton, LeadPlate } from '@/ui';
+import { DayDots, Icon, IconButton, LeadPlate, Chip, Chips } from '@/ui';
 import { weekDots } from './GoalCard';
 import styles from '../habits.module.css';
 import { tHabits } from '@/strings.habits';
@@ -40,19 +40,16 @@ export function History({
     <div>
       <WeekMatrix goals={goals} entries={entries} weekStart={weekStart} />
       <h2 className={`${styles.sectionTitle} ${styles.singleTitle}`}>{tHabits.history.single}</h2>
-      <div className={styles.viewBar} role="group" aria-label={tHabits.history.pick}>
+      <Chips label={tHabits.history.pick}>
         {goals.map((g) => (
-          <button
+          <Chip
             key={g.id}
-            type="button"
-            className={styles.chip}
-            aria-pressed={g.id === goal.id}
+            label={g.name}
+            selected={g.id === goal.id}
             onClick={() => setPick(g.id)}
-          >
-            {g.name}
-          </button>
+          />
         ))}
-      </div>
+      </Chips>
       <GoalHistory goal={goal} entries={entries} weekStart={weekStart} />
     </div>
   );

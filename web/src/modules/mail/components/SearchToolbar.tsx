@@ -22,6 +22,7 @@ import styles from './mail.module.css';
 export function SearchToolbar({
   accounts,
   accountKey,
+  first,
   wide,
   inQueue,
   query,
@@ -39,6 +40,8 @@ export function SearchToolbar({
 }: {
   accounts: MailAccountRef[];
   accountKey: string;
+  /** The toolbar is the page's first row: on the phone the page's "⋯" lies beside its first picker. */
+  first: boolean;
   wide: boolean;
   inQueue: boolean;
   query: string;
@@ -60,7 +63,7 @@ export function SearchToolbar({
   return (
     <>
       <form
-        className={styles.toolbar}
+        className={first ? `${styles.toolbar} ${styles.firstRow}` : styles.toolbar}
         ref={searchForm}
         onSubmit={(e) => {
           e.preventDefault();

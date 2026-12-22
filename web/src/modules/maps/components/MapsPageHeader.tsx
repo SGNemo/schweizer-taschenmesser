@@ -2,18 +2,20 @@ import { StartDataMenu } from '@/core/importer/StartDataMenu';
 import { t } from '@/strings';
 import { tMaps } from '@/strings.maps';
 import { Icon, PageAction, PageHeader } from '@/ui';
-import type { ListTab } from '../pageShared';
+import { addItems, type ListTab } from '../pageShared';
 
 /** The page's head: the primary follows the list (U14), the other way to add and the import in its "⋯". */
 export function MapsPageHeader({
   list,
   primary,
+  phone,
   onAddPlace,
   onAddRoute,
 }: {
   list: ListTab;
   /** False while a picked point waits to be saved: its card has the one primary then. */
   primary: boolean;
+  phone: boolean;
   onAddPlace: () => void;
   onAddRoute: () => void;
 }) {
@@ -40,21 +42,11 @@ export function MapsPageHeader({
           {tMaps.add.route}
         </PageAction>
       )}
-      {/* QA 7 (HD3): the other way to add, and the import, in the head's ⋯ beside the gear. */}
-      <StartDataMenu
-        moduleId="maps"
-        items={
-          list === 'places'
-            ? [
-                {
-                  id: 'route',
-                  label: tMaps.add.route,
-                  onSelect: onAddRoute,
-                },
-              ]
-            : [{ id: 'place', label: tMaps.add.place, onSelect: onAddPlace }]
-        }
-      />
+      {/* QA 7 (HD3): the other way to add, and the import, in the head's ⋯ beside the gear. On the phone the map's own
+          controls stand at the right edge, so they are in the one ⋯ of the sheet (`SwitchRow`). */}
+      {phone ? null : (
+        <StartDataMenu moduleId="maps" items={addItems(list, onAddPlace, onAddRoute)} />
+      )}
     </PageHeader>
   );
 }

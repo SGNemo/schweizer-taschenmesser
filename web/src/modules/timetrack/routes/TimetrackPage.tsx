@@ -177,9 +177,9 @@ export default function TimetrackPage() {
     <>
       <PageHeader
         title={tTimetrack.title}
-        // Phone: the "⋯" menu lies beside the report's range, not on a row of its own. The stage on "Heute" and the
-        // project rows reach the right edge: there the menu keeps its row.
-        besideContent={view === 'report'}
+        // Phone: the stage on "Heute" and the project rows reach the right edge, so the "⋯" menu lies beside the tabs,
+        // in every view at the same place.
+        besideViews
         views={
           <Tabs
             label={tTimetrack.tabs.label}

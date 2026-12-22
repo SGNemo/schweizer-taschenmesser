@@ -146,6 +146,7 @@ export default function MailPage() {
       unread={summary && summary.total > 0 ? summary.unread : undefined}
       onCompose={newMail}
       onSettings={() => setPanel(true)}
+      besideContent={!!account && !threadId}
     />
   );
   const settingsPanel = <MailSettingsPanel open={panel} onClose={() => setPanel(false)} />;
@@ -272,10 +273,11 @@ export default function MailPage() {
 
   const listPane = (
     <>
-      {demo ? <p className={styles.notice}>{t.mail.page.demo}</p> : null}
+      {demo ? <p className={`${styles.notice} ${styles.besideMenu}`}>{t.mail.page.demo}</p> : null}
       <SearchToolbar
         accounts={accounts}
         accountKey={account.key}
+        first={!demo}
         wide={wide}
         inQueue={inQueue}
         query={query}

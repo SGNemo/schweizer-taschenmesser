@@ -3,7 +3,7 @@ import { useMemo, useRef, useState, type CSSProperties } from 'react';
 import type { Stored } from '@/core/db/types';
 import { useSettings } from '@/core/settings/settings';
 import { tMaps } from '@/strings.maps';
-import { useOpenParam, useSplitView } from '@/ui';
+import { PHONE_QUERY, useMediaQuery, useOpenParam, useSplitView } from '@/ui';
 import { MapOverlay } from '../components/MapOverlay';
 import { MapSheet } from '../components/MapSheet';
 import { MapsHead } from '../components/MapsHead';
@@ -50,6 +50,7 @@ export default function MapsPage() {
   const showProgress = showBuildProgressOf(prefs as { showBuildProgress?: unknown } | undefined);
   // K1a: one view. Wide enough → the list beside the map; else the list is a sheet over it.
   const split = useSplitView();
+  const phone = useMediaQuery(PHONE_QUERY);
   const { ref: stageRef, height: stageHeight } = useStageHeight(split ? 448 : 416);
 
   const [ready, setReady] = useState(false);
@@ -188,6 +189,9 @@ export default function MapsPage() {
       onSort={setSort}
       sortOpen={sortOpen}
       onSortOpen={setSortOpen}
+      withPageMenu={phone}
+      onAddPlace={addPlace}
+      onAddRoute={addRoute}
     />
   );
 
@@ -242,6 +246,7 @@ export default function MapsPage() {
       {places ? <MapsHead count={places.length} last={lastPlace(places)?.name} /> : null}
       <MapsPageHeader
         list={list}
+        phone={phone}
         primary={!(selected && !selected.place)}
         onAddPlace={addPlace}
         onAddRoute={addRoute}

@@ -387,9 +387,9 @@ export default function FitnessPage() {
     <>
       <PageHeader
         title={t.fitness.meta.name}
-        // „Woche“ and „Übungen“ start with a short row at the left (the week switch, the search): the phone's "⋯" menu
-        // lies beside it. „Training“ and „Essen“ start with their full-width stage (F2), so the menu keeps its own row.
-        besideContent={view === 'week' || view === 'exercises'}
+        // „Training“ and „Essen“ start with their full-width stage (F2): the phone's "⋯" menu lies beside the tabs, in
+        // every view at the same place.
+        besideViews
         views={
           // The tabs depend on the preferences („Essen“ only with calorie tracking), so they wait for them.
           prefs && view ? (
