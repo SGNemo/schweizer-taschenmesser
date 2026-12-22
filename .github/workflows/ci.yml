@@ -881,13 +881,21 @@ jobs:
       - name: Home widgets plugin rules (Kotlin, JVM)
         working-directory: web/src-tauri/plugins/home-widgets/android/rules-test
         run: gradle test --no-daemon
+      # The self-update's rules: where it may download from, checksum, size limit, own package only.
+      - name: APK installer plugin rules (Kotlin, JVM)
+        working-directory: web/src-tauri/plugins/apk-installer/android/rules-test
+        run: gradle test --no-daemon
+      # How the secure store keeps a secret: bound to its name, a changed value does not open.
+      - name: Secure store plugin rules (Kotlin, JVM)
+        working-directory: web/src-tauri/plugins/secure-store/android/rules-test
+        run: gradle test --no-daemon
       # Gradle passes a test task that found no test class: each project must report at least one executed test.
       - name: Kotlin rules ran tests
         # Only after the gradle steps ran: a red Rust step skips them and would read as "no test" here.
         working-directory: web/src-tauri/plugins
         run: |
           set -euo pipefail
-          for p in share-intent payment-notes clip-clear home-widgets; do
+          for p in share-intent payment-notes clip-clear home-widgets apk-installer secure-store; do
             n="$( { cat "$p"/android/rules-test/build/test-results/test/*.xml 2>/dev/null || true; } \
               | sed -n 's/.*<testsuite [^>]*tests="\([0-9]*\)" skipped="\([0-9]*\)".*/\1 \2/p' \
               | awk '{ s += $1 - $2 } END { print s + 0 }')"

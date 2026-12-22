@@ -76,7 +76,8 @@ class SecureWindowArgs {
  *  - `has`: yes/no only (never the value),
  *  - `setSecureWindow`: FLAG_SECURE (no screenshots / blank app-switcher preview).
  *
- * Nothing here is verified by unit tests (needs a device) – see the manual checklist in CLAUDE.md.
+ * The stored format ([SealedValues]) has JVM tests (`rules-test`). The Keystore keys, the biometric
+ * prompt and FLAG_SECURE need a device – see the manual checklist in CLAUDE.md.
  */
 @TauriPlugin
 class SecureStorePlugin(private val activity: Activity) : Plugin(activity) {
@@ -87,6 +88,7 @@ class SecureStorePlugin(private val activity: Activity) : Plugin(activity) {
 
     private fun b64(bytes: ByteArray): String = Base64.encodeToString(bytes, Base64.NO_WRAP)
     private fun unb64(text: String): ByteArray = Base64.decode(text, Base64.NO_WRAP)
+    private val sealed = SealedValues(::b64, ::unb64)
 
     private fun secretKey(alias: String, authRequired: Boolean): SecretKey {
         (keyStore.getKey(alias, null) as? SecretKey)?.let { return it }
@@ -133,11 +135,10 @@ class SecureStorePlugin(private val activity: Activity) : Plugin(activity) {
     fun set(invoke: Invoke) {
         try {
             val args = invoke.parseArgs(SetArgs::class.java)
-            val cipher = Cipher.getInstance(TRANSFORM)
+            val cipher = Cipher.getInstance(SealedValues.TRANSFORM)
             cipher.init(Cipher.ENCRYPT_MODE, secretKey(SECRETS_ALIAS, false))
-            cipher.updateAAD(args.name.toByteArray())
-            val ct = cipher.doFinal(args.value.toByteArray())
-            prefs.edit().putString("s:${args.name}", "${b64(cipher.iv)}:${b64(ct)}").apply()
+            val text = sealed.seal(cipher, args.name, args.value.toByteArray())
+            prefs.edit().putString("s:${args.name}", text).apply()
             invoke.resolve()
         } catch (e: Exception) {
             invoke.reject(e.message ?: e.javaClass.simpleName)
@@ -151,11 +152,10 @@ class SecureStorePlugin(private val activity: Activity) : Plugin(activity) {
             val ret = JSObject()
             val stored = prefs.getString("s:${args.name}", null)
             if (stored != null) {
-                val (iv, ct) = stored.split(":", limit = 2).map { unb64(it) }
-                val cipher = Cipher.getInstance(TRANSFORM)
-                cipher.init(Cipher.DECRYPT_MODE, secretKey(SECRETS_ALIAS, false), GCMParameterSpec(128, iv))
-                cipher.updateAAD(args.name.toByteArray())
-                ret.put("value", String(cipher.doFinal(ct)))
+                val parts = sealed.parts(stored)
+                val cipher = Cipher.getInstance(SealedValues.TRANSFORM)
+                cipher.init(Cipher.DECRYPT_MODE, secretKey(SECRETS_ALIAS, false), GCMParameterSpec(SealedValues.TAG_BITS, parts.iv))
+                ret.put("value", String(sealed.open(cipher, args.name, parts.ciphertext)))
             }
             invoke.resolve(ret)
         } catch (e: Exception) {
@@ -172,11 +172,10 @@ class SecureStorePlugin(private val activity: Activity) : Plugin(activity) {
             val stored = prefs.getString("s:${args.name}", null)
             var present = false
             if (stored != null) {
-                val (iv, ct) = stored.split(":", limit = 2).map { unb64(it) }
-                val cipher = Cipher.getInstance(TRANSFORM)
-                cipher.init(Cipher.DECRYPT_MODE, secretKey(SECRETS_ALIAS, false), GCMParameterSpec(128, iv))
-                cipher.updateAAD(args.name.toByteArray())
-                val plain = cipher.doFinal(ct)
+                val parts = sealed.parts(stored)
+                val cipher = Cipher.getInstance(SealedValues.TRANSFORM)
+                cipher.init(Cipher.DECRYPT_MODE, secretKey(SECRETS_ALIAS, false), GCMParameterSpec(SealedValues.TAG_BITS, parts.iv))
+                val plain = sealed.open(cipher, args.name, parts.ciphertext)
                 present = plain.isNotEmpty()
                 plain.fill(0.toByte())
             }
@@ -242,15 +241,14 @@ class SecureStorePlugin(private val activity: Activity) : Plugin(activity) {
         try {
             val args = invoke.parseArgs(SealArgs::class.java)
             val secret = unb64(args.secret)
-            val cipher = Cipher.getInstance(TRANSFORM)
+            val cipher = Cipher.getInstance(SealedValues.TRANSFORM)
             cipher.init(Cipher.ENCRYPT_MODE, secretKey(BIOMETRIC_ALIAS, true))
             authenticate(
                 args.title, args.subtitle, args.cancel, cipher,
                 onSuccess = { authed ->
                     try {
-                        authed.updateAAD(args.name.toByteArray())
-                        val ct = authed.doFinal(secret)
-                        prefs.edit().putString("b:${args.name}", "${b64(authed.iv)}:${b64(ct)}").apply()
+                        val text = sealed.seal(authed, args.name, secret)
+                        prefs.edit().putString("b:${args.name}", text).apply()
                         invoke.resolve()
                     } catch (e: Exception) {
                         invoke.reject(e.message ?: e.javaClass.simpleName)
@@ -291,15 +289,14 @@ class SecureStorePlugin(private val activity: Activity) : Plugin(activity) {
             return
         }
         try {
-            val (iv, ct) = stored.split(":", limit = 2).map { unb64(it) }
-            val cipher = Cipher.getInstance(TRANSFORM)
-            cipher.init(Cipher.DECRYPT_MODE, secretKey(BIOMETRIC_ALIAS, true), GCMParameterSpec(128, iv))
+            val parts = sealed.parts(stored)
+            val cipher = Cipher.getInstance(SealedValues.TRANSFORM)
+            cipher.init(Cipher.DECRYPT_MODE, secretKey(BIOMETRIC_ALIAS, true), GCMParameterSpec(SealedValues.TAG_BITS, parts.iv))
             authenticate(
                 args.title, args.subtitle, args.cancel, cipher,
                 onSuccess = { authed ->
                     try {
-                        authed.updateAAD(args.name.toByteArray())
-                        answer("ok", authed.doFinal(ct))
+                        answer("ok", sealed.open(authed, args.name, parts.ciphertext))
                     } catch (e: AEADBadTagException) {
                         // Sealed under another key (or tampered with): stale, never reusable.
                         invalidated()
@@ -454,7 +451,6 @@ class SecureStorePlugin(private val activity: Activity) : Plugin(activity) {
 
         /** How long the presence prompt waits for the person before it gives up. */
         const val CONFIRM_WAIT_MS = 120_000L
-        const val TRANSFORM = "AES/GCM/NoPadding"
         const val SECRETS_ALIAS = "taschenmesser.secrets.v1"
         const val BIOMETRIC_ALIAS = "taschenmesser.biometric.v1"
     }
