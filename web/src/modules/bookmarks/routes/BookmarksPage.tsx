@@ -24,6 +24,7 @@ import {
   TextField,
   useOpenParam,
   type RowMenuItem,
+  SectionTitle,
 } from '@/ui';
 import { usePlanMarks } from '@/core/entitylinks/PlanMark';
 import { BookmarkCard } from '../components/BookmarkCard';
@@ -434,7 +435,7 @@ export default function BookmarksPage() {
               className={styles.linkGroup}
               aria-label={group || tBookmarks.noGroup}
             >
-              <h2>{group || tBookmarks.noGroup}</h2>
+              <SectionTitle>{group || tBookmarks.noGroup}</SectionTitle>
               <ItemList layout="grid" label={group || tBookmarks.noGroup}>
                 {list.map((i) => {
                   const link = linkOf(i.url);

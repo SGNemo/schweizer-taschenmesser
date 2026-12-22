@@ -32,8 +32,6 @@
 /* Heading of the bookings beside the overview (wide pages). */
 .asideTitle {
   margin: 0 0 var(--space-3);
-  font-size: var(--text-md);
-  font-weight: var(--weight-semibold);
 }
 .kpis {
   container: kpis / inline-size;
@@ -76,8 +74,6 @@
   white-space: nowrap;
 }
 .chartTitle {
-  font-size: var(--text-md);
-  font-weight: var(--weight-semibold);
   /* A chart's value axis starts at its top edge: room under the heading so its top label never touches it. */
   margin: 0 0 var(--space-4);
 }
@@ -148,8 +144,6 @@
   white-space: nowrap;
 }
 .sectionTitle {
-  font-size: var(--text-md);
-  font-weight: var(--weight-semibold);
   margin: var(--space-5) 0 var(--space-2);
 }
 .form {

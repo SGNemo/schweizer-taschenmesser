@@ -8,7 +8,7 @@ import { useValuesMasked } from '@/core/focus/reveal';
 import { formatMoney } from '@/core/money';
 import { useSettings } from '@/core/settings/settings';
 import { t } from '@/strings';
-import { Button, Card } from '@/ui';
+import { Button, Card, SectionTitle } from '@/ui';
 import { asksForBalance, balanceAccountId } from '../emptyHead';
 import { CHECK_READY } from '../flags';
 import type { FreeInput, FreeResult } from '../free';
@@ -23,7 +23,6 @@ import { AccountEditor, TransactionEditor, type AccountTarget } from './Editors'
 import { FreeFigure, freeLine } from './FreeParts';
 import { IncomeNote } from './IncomeNote';
 import cardStyles from '../widgets/FreeWidget.module.css';
-import styles from './pageBlocks.module.css';
 import { tFinance } from '@/strings.finance';
 
 /** The visible name of a view ("Heute", "Woche", "bis 1. Dez."). */
@@ -88,7 +87,7 @@ export function FreeBlock({
   if (free.state === 'noAccount')
     return (
       <Card data-testid="free-block" data-state={free.state}>
-        <h2 className={styles.blockH}>{tFinance.page.freeBlock}</h2>
+        <SectionTitle>{tFinance.page.freeBlock}</SectionTitle>
         <p className={cardStyles.meta}>{t.finance.card.empty}</p>
         <div>
           <Button variant="primary" onClick={() => setAccount({ draft: true, order: 0 })}>
@@ -107,9 +106,9 @@ export function FreeBlock({
     return (
       <Card data-testid="free-block" data-state="noBalance">
         <div className={cardStyles.card}>
-          <h2 className={styles.blockH} id="free-block-title" ref={title} tabIndex={-1}>
+          <SectionTitle id="free-block-title" ref={title} tabIndex={-1}>
             {tFinance.page.freeBlock}
-          </h2>
+          </SectionTitle>
           <p className={cardStyles.meta} data-testid="free-no-balance">
             {t.finance.card.noBalance}
           </p>
@@ -169,9 +168,9 @@ export function FreeBlock({
           />
         ) : null}
         <div className={cardStyles.freeHead}>
-          <h2 className={styles.blockH} id="free-block-title" ref={title} tabIndex={-1}>
+          <SectionTitle id="free-block-title" ref={title} tabIndex={-1}>
             {waiting ? t.finance.free.waitingLabel : tFinance.page.freeBlock}
-          </h2>
+          </SectionTitle>
           {waiting ? null : viewSwitch ? (
             <div className={cardStyles.seg}>{viewSwitch}</div>
           ) : (

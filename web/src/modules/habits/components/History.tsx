@@ -14,7 +14,7 @@ import {
   trackedSince,
 } from '../logic';
 import type { Entry, Goal } from '../schema';
-import { DayDots, Icon, IconButton, LeadPlate, Chip, Chips } from '@/ui';
+import { DayDots, Icon, IconButton, LeadPlate, Chip, Chips, SectionTitle } from '@/ui';
 import { weekDots } from './GoalCard';
 import styles from '../habits.module.css';
 import { tHabits } from '@/strings.habits';
@@ -39,7 +39,7 @@ export function History({
   return (
     <div>
       <WeekMatrix goals={goals} entries={entries} weekStart={weekStart} />
-      <h2 className={`${styles.sectionTitle} ${styles.singleTitle}`}>{tHabits.history.single}</h2>
+      <SectionTitle className={styles.singleTitle}>{tHabits.history.single}</SectionTitle>
       <Chips label={tHabits.history.pick}>
         {goals.map((g) => (
           <Chip
@@ -93,9 +93,7 @@ export function WeekMatrix({
   return (
     <section className={styles.weekSection} aria-labelledby={titleId}>
       <div className={styles.weekHead}>
-        <h2 id={titleId} className={styles.sectionTitle}>
-          {tHabits.history.week}
-        </h2>
+        <SectionTitle id={titleId}>{tHabits.history.week}</SectionTitle>
         <span className={styles.weekPager}>
           <IconButton label={tHabits.history.prevWeek} onClick={() => setBack(back + 1)}>
             <Icon name="chevronLeft" size={20} />
@@ -166,14 +164,14 @@ export function GoalHistory({
   // In the detail panel the goal's name is the h2; the sections lie one level below it.
   // On the page each block is a tone step; in the panel they already lie on its surface.
   const card = compact ? styles.section : `${styles.section} ${styles.historyCard}`;
-  const Heading = compact ? 'h3' : 'h2';
+  const level = compact ? 'h3' : 'h2';
   // The first week shows no numbers: they would only count the days before the habit existed.
   const young = daysTracked(goal.createdAt, map, day) < HISTORY_AFTER_DAYS;
   return (
     <>
       {compact ? null : (
         <section className={card} aria-label={tHabits.history.grid}>
-          <h2 className={styles.sectionTitle}>{tHabits.history.grid}</h2>
+          <SectionTitle>{tHabits.history.grid}</SectionTitle>
           <div ref={heatRef} className={styles.heat} role="img" aria-label={tHabits.history.grid}>
             {grid.flat().map((c) => (
               <span
@@ -207,7 +205,7 @@ export function GoalHistory({
 
       {young ? null : (
         <section className={card}>
-          <Heading className={styles.sectionTitle}>{tHabits.history.last30}</Heading>
+          <SectionTitle as={level}>{tHabits.history.last30}</SectionTitle>
           <p data-testid="habit-rate">
             {last30
               ? goal.period === 'week'
@@ -221,7 +219,7 @@ export function GoalHistory({
 
       {goal.period === 'day' && !young ? (
         <section className={card}>
-          <Heading className={styles.sectionTitle}>{tHabits.history.perWeekday}</Heading>
+          <SectionTitle as={level}>{tHabits.history.perWeekday}</SectionTitle>
           <ul className={styles.weekdays}>
             {per.map((share, i) => (
               <li key={i} className={styles.weekdayRow}>

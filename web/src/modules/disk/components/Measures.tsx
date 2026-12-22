@@ -6,7 +6,7 @@ import type {
   StartupItem,
   TweakState,
 } from '@/core/platform/optimize';
-import { Button, Icon } from '@/ui';
+import { Button, Icon, SectionTitle } from '@/ui';
 import type { AnsehenRow, MachineGuide, PlayRow, PlayState, WindowsRow } from '../logic/optimize';
 import { enabledCount, groupStartup } from '../logic/startup';
 import { MeasureFacts, MeasureGroup } from './MeasureGroup';
@@ -91,9 +91,7 @@ export function Measures({
   return (
     <section className={tabStyles.section} aria-labelledby={title}>
       <div className={tabStyles.head}>
-        <h2 id={title} className={tabStyles.title}>
-          {o.measures.title}
-        </h2>
+        <SectionTitle id={title}>{o.measures.title}</SectionTitle>
       </div>
       <MeasureGroup id="start" name={o.group.start} open={folds.start[0]} onToggle={folds.start[1]}>
         <li className={styles.row} data-testid="measure-autostart">

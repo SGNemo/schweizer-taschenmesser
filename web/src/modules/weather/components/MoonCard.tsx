@@ -1,4 +1,5 @@
 import { dateTimeFormat, numberFormat } from '@/core/i18n/format';
+import { SectionTitle } from '@/ui';
 import type { CardEvent } from '@/core/sky/events';
 import type { MoonNow } from '@/core/sky/moonDay';
 import { tWeather } from '@/strings.weather';
@@ -51,9 +52,9 @@ export function MoonCard({
       data-testid="weather-moon"
       aria-labelledby="weather-moon-title"
     >
-      <h3 id="weather-moon-title" className={styles.title}>
+      <SectionTitle as="h3" id="weather-moon-title" className={styles.title}>
         {tp.moonTitle}
-      </h3>
+      </SectionTitle>
       {sun ? (
         <p className={styles.line} data-testid="weather-moon-sun">
           {sun}

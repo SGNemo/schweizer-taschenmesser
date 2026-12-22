@@ -3,7 +3,7 @@
  * QA 8 F3 and X5 on the lists page: a long list name is cut in its tab with „…“ while the page title keeps it whole
  * and the name field has a `maxLength`; after ticking, „In Vorräte übernehmen“ stands beside „Gekauftes entfernen“.
  */
-import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -199,5 +199,20 @@ describe('sharing and duplicates', () => {
     expect((await itemRepo.active().toArray()).map((i) => i.quantity)).toEqual(['5']);
     await userEvent.type(field, 'Milch{Enter}');
     await waitFor(() => expect(lastToast()).toBe(tLists.alreadyOnList('Milch')));
+  });
+});
+
+describe('adding quickly', () => {
+  it('keeps what is typed while the entry before is still being stored', async () => {
+    await listRepo.create({ name: 'Einkauf', kind: 'shopping', order: 0 }, { id: 'a' });
+    draw('/lists?list=a');
+    const field = within(await screen.findByTestId('lists-add')).getAllByRole('textbox')[0]!;
+    fireEvent.change(field, { target: { value: 'Milch' } });
+    fireEvent.submit(field.closest('form')!);
+    // the next words come before the write is through
+    fireEvent.change(field, { target: { value: 'Brot' } });
+    expect(await screen.findByText('Milch')).toBeInTheDocument();
+    await act(() => new Promise((r) => setTimeout(r, 50)));
+    expect(field).toHaveValue('Brot');
   });
 });

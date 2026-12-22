@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { SectionTitle } from '@/ui';
 import { Link } from 'react-router';
 import type { MediaItem, Playlist } from '@/core/connectors/types';
 import { settingsPath } from '@/core/settings/registry/paths';
@@ -64,9 +65,9 @@ export function StartView({
     <div className={styles.start} data-testid="music-start">
       {going.length > 0 ? (
         <section aria-labelledby="music-continue">
-          <h2 id="music-continue" className={styles.sectionTitle}>
+          <SectionTitle id="music-continue" className={styles.sectionTitle}>
             {tm.continueTitle}
-          </h2>
+          </SectionTitle>
           <div className={styles.recentRow} role="list" data-testid="music-continue">
             {going.map((c) => (
               <div role="listitem" key={`${c.kind}:${c.id}`}>
@@ -94,9 +95,9 @@ export function StartView({
       ) : null}
       <section aria-labelledby="music-recent">
         <div className={styles.sectionHead}>
-          <h2 id="music-recent" className={styles.sectionTitle}>
+          <SectionTitle id="music-recent" className={styles.sectionTitle}>
             {tm.startRecent}
-          </h2>
+          </SectionTitle>
           {hasHistory && Array.isArray(recent) && recent.length > 0 ? (
             <button
               type="button"
@@ -137,9 +138,9 @@ export function StartView({
       </section>
       <section aria-labelledby="music-playlists">
         {/* No "Alle Playlists" here: the tab "Playlists" is that way (stimulus budget, focus checklist 9). */}
-        <h2 id="music-playlists" className={styles.sectionTitle}>
+        <SectionTitle id="music-playlists" className={styles.sectionTitle}>
           {tm.startPlaylists}
-        </h2>
+        </SectionTitle>
         {!hasPlaylists ? (
           <p className={styles.note}>
             {tm.startNeedsPlaylists} <Link to={CONNECTIONS}>{tx.settings}</Link>

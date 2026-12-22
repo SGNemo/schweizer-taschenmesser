@@ -1,7 +1,7 @@
 import { useId, useRef, useState } from 'react';
 import { formatTimestamp } from '@/core/i18n/format';
 import type { CareEntry, CareTool, TweakState } from '@/core/platform/optimize';
-import { Button, Card, Icon } from '@/ui';
+import { Button, Card, Icon, SectionTitle } from '@/ui';
 import {
   lastProfileEntry,
   profilePlan,
@@ -65,9 +65,7 @@ export function Profiles({
       <div className={tabStyles.head}>
         <div className={tabStyles.headText}>
           <span className={tabStyles.eyebrow}>{p.eyebrow}</span>
-          <h2 id={title} className={tabStyles.title}>
-            {p.title}
-          </h2>
+          <SectionTitle id={title}>{p.title}</SectionTitle>
         </div>
       </div>
       <p className={tabStyles.note}>{p.note}</p>

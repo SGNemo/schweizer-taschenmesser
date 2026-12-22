@@ -6,7 +6,7 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useId, type ReactNode } from 'react';
 import { getMeta, setMeta } from '@/core/db/metaKv';
-import { Card, Icon } from '@/ui';
+import { Card, Icon, SectionTitle } from '@/ui';
 import { FormulaBody, type FormulaProps } from './FormulaSheet';
 import styles from './pageBlocks.module.css';
 
@@ -29,7 +29,7 @@ export function FoldCard({
   const body = useId();
   return (
     <Card className={styles.fold} data-testid={testId}>
-      <h2 className={styles.blockH}>
+      <SectionTitle>
         <button
           type="button"
           className={styles.foldHead}
@@ -41,7 +41,7 @@ export function FoldCard({
           <Icon name={open ? 'chevronDown' : 'chevronRight'} size={16} />
           {title}
         </button>
-      </h2>
+      </SectionTitle>
       <div id={body} className={styles.foldBody} hidden={!open}>
         {open ? children : null}
       </div>

@@ -5,7 +5,16 @@ import { getPlatform } from '@/core/platform';
 import type { TorrentInfo } from '@/core/platform/torrent';
 import { useUiStore } from '@/stores/ui';
 import { t } from '@/strings';
-import { Button, HelpHint, Icon, IconButton, LeadPlate, Switch, type MetaChip } from '@/ui';
+import {
+  Button,
+  HelpHint,
+  Icon,
+  IconButton,
+  LeadPlate,
+  Switch,
+  type MetaChip,
+  SectionTitle,
+} from '@/ui';
 import type { IconName } from '@/ui/icons';
 import { useDevicePrefs } from '../devicePrefs';
 import { percent } from '../lib/format';
@@ -225,7 +234,7 @@ export function TorrentSection({
           <LeadPlate icon="network" />
           <div className={styles.statusTitle}>
             <span className={styles.titleRow}>
-              <h2 id={`${hintId}-title`}>{t.downloads.torrent.title}</h2>
+              <SectionTitle id={`${hintId}-title`}>{t.downloads.torrent.title}</SectionTitle>
               <HelpHint
                 text={on ? t.downloads.torrent.intro : t.downloads.torrent.off.body}
                 label={tDownloads.torrentTile.help(t.downloads.torrent.title)}

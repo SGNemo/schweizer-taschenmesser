@@ -1,0 +1,5 @@
+/* The one size of a section's title on a page (h2) or inside a card (h3): the weight and margin come from the global
+   heading. Space around it belongs to the page (`className`); a list group's quiet label is `GroupedList`'s. */
+.title {
+  font-size: var(--text-md);
+}

@@ -15,6 +15,7 @@ import {
   SelectField,
   SkeletonRows,
   TextField,
+  SectionTitle,
 } from '@/ui';
 import { addFolder, moveToFolder, renameFolder } from '../folders';
 import { readAccount, readAllPlaylists } from '../library';
@@ -128,9 +129,9 @@ export function PlaylistsView({ api }: { api: PlayerApi }) {
     <section className={styles.lib} aria-labelledby="music-lib-title" data-testid="music-lib">
       <div className={styles.libHead}>
         <div className={styles.libTitle}>
-          <h2 id="music-lib-title" className={styles.sectionTitle}>
+          <SectionTitle id="music-lib-title" className={styles.sectionTitle}>
             {tm.tabPlaylists}
-          </h2>
+          </SectionTitle>
           {/* The count is announced when search or filter change it (the heading stays the same). */}
           <span className={styles.libCount} role="status" data-testid="music-lib-count">
             {Array.isArray(lists)

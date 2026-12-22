@@ -2,7 +2,7 @@ import { useMemo, type ReactNode } from 'react';
 import { formatMoney } from '@/core/money';
 import { useCurrency } from '../currency';
 import { t } from '@/strings';
-import { Amount, Card } from '@/ui';
+import { Amount, Card, SectionTitle } from '@/ui';
 import { monthSummary, monthlyTrend } from '../logic';
 import { compareMonths, topCategoryTotals, type Delta } from '../analysis';
 import { ForecastCard } from './ForecastCard';
@@ -239,7 +239,7 @@ export function OverviewTab({
       <div className={`${styles.visuals} ${narrow ? styles.visualsOne : ''}`}>
         {curve.length >= 2 ? (
           <Card>
-            <h2 className={styles.chartTitle}>{tFinance.balanceCurve}</h2>
+            <SectionTitle className={styles.chartTitle}>{tFinance.balanceCurve}</SectionTitle>
             <DayBalanceChart
               points={curve}
               title={tFinance.balanceCurve}
@@ -250,7 +250,7 @@ export function OverviewTab({
         ) : null}
         {/* One chart for the month's categories (the ring and a bar chart said the same twice and disagreed). */}
         <Card>
-          <h2 className={styles.chartTitle}>{tFinance.ringTitle}</h2>
+          <SectionTitle className={styles.chartTitle}>{tFinance.ringTitle}</SectionTitle>
           <CategoryDonut rows={byCategory} title={tFinance.ringTitle} />
         </Card>
       </div>

@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { formatMinutes, formatNumber } from '@/core/i18n/format';
 import { t } from '@/strings';
 import { useUiStore } from '@/stores/ui';
-import { Icon, StepDots, type DotState, type IconName } from '@/ui';
+import { Icon, StepDots, type DotState, type IconName, SectionTitle } from '@/ui';
 import { patternOf, type Pattern } from '../catalog';
 import { ExercisePicto } from '../components/ExercisePicto';
 import { kcalLine, kcalText } from '../data';
@@ -251,7 +251,7 @@ export function DayRing({
         </div>
       )}
       <div className={styles.foodText}>
-        <h2 className={styles.foodTitle}>{tidy ? kcalLine(kcal, goal) : f.ring}</h2>
+        <SectionTitle>{tidy ? kcalLine(kcal, goal) : f.ring}</SectionTitle>
         {parts.length ? (
           <ul className={styles.legend}>
             {parts.map((p) => (

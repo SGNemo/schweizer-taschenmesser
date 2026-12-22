@@ -9,11 +9,6 @@
   min-height: var(--touch);
   margin-bottom: var(--space-2);
 }
-.title {
-  margin: 0;
-  font-size: var(--text-lg);
-  font-weight: var(--weight-semibold);
-}
 .headAction {
   margin-left: auto;
 }

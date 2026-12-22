@@ -1,6 +1,6 @@
 import { useId } from 'react';
 import type { DriveInfo } from '@/core/platform/disk';
-import { Card } from '@/ui';
+import { Card, SectionTitle } from '@/ui';
 import { troubledDrives } from '../logic/advice';
 import styles from './Advice.module.css';
 import { tDisk } from '@/strings.disk';
@@ -18,9 +18,9 @@ export function Advice({ drives }: { drives: DriveInfo[] }) {
   const a = tDisk.advice;
   return (
     <section className={styles.advice} aria-labelledby={titleId}>
-      <h2 id={titleId} className={styles.title}>
+      <SectionTitle id={titleId} className={styles.title}>
         {a.title}
-      </h2>
+      </SectionTitle>
       <Card as="div">
         <ul className={styles.list}>
           {troubled.map((d) => (

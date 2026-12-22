@@ -18,6 +18,7 @@ import {
   RowMenu,
   Tabs,
   useOpenParam,
+  SectionTitle,
 } from '@/ui';
 import { SortableList } from '@/ui/SortableList';
 import { HeroFigure, HeroSlot, SignatureMark } from '@/ui/identity';
@@ -172,9 +173,9 @@ export default function ClockPage() {
 
       {view === 'places' && list.length > 0 ? (
         <section aria-labelledby="clock-list-head">
-          <h2 id="clock-list-head" className={styles.listHead}>
+          <SectionTitle id="clock-list-head" className={styles.listHead}>
             {t.clock.list}
-          </h2>
+          </SectionTitle>
           {full ? <p className={styles.note}>{t.clock.full(MAX_PLACES)}</p> : null}
           {/* SortableList wraps each row in a div, so the list semantics are roles. */}
           <div className={styles.list} role="list" data-testid="clock-list">

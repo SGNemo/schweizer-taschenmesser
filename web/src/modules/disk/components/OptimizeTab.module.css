@@ -32,11 +32,6 @@
   text-transform: uppercase;
   letter-spacing: 0.04em;
 }
-.title {
-  margin: 0;
-  font-size: var(--text-lg);
-  font-weight: var(--weight-semibold);
-}
 .meta {
   display: flex;
   flex-wrap: wrap;
