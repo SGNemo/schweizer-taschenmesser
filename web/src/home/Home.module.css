@@ -635,6 +635,21 @@ span.areaToggle {
   gap: var(--space-2);
   margin-bottom: var(--space-3);
 }
+/* Edit mode: sizes and buttons stay one row; in a head too narrow for them beside the title they wrap below it together. */
+.headEdit {
+  flex-wrap: wrap;
+}
+.headTools {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-2);
+  max-width: 100%;
+  margin-inline-start: auto;
+}
+.headTools > [role='group'] {
+  flex: none;
+}
 /* Widget frame (identity 4.0): the card is a tone step (`Card`, `--surface-raised`) without a tinted head, a pattern or a
    wash behind the text. The module shows in the icon plate and in the signature mark at the end of the head. */
 .chip {

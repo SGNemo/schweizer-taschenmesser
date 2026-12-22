@@ -17,6 +17,6 @@ for (const [path, heading] of [
     await page.goto(path);
     await expect(page.locator('main h1')).toHaveText(heading);
     await expect(page).toHaveURL(new RegExp(`${path}(\\?.*)?$`));
-    await expect(page.getByText('Dieses Modul ist nicht aktiv.')).toHaveCount(0);
+    await expect(page.getByText(/ist ausgeschaltet\.$/)).toHaveCount(0);
   });
 }

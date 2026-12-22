@@ -2,6 +2,6 @@ import type { Strings } from '@/strings';
 
 export const errors: Strings['errors'] = {
   notFound: 'Page not found',
-  moduleDisabled: 'This module is not active.',
+  moduleDisabled: (name: string) => `“${name}” is switched off.`,
   generic: 'Something went wrong.',
 };

@@ -32,6 +32,7 @@ import { watchNoticeAnswers } from '@/core/notifications/nativeAnswers';
 import { BottomNav, BOTTOM_AREA_SLOTS } from './BottomNav';
 import { MoreSheet } from './MoreSheet';
 import { useNavTree } from './useNavItems';
+import { useTabTitle } from './useTabTitle';
 import { useShortcuts } from './useShortcuts';
 import { CockpitBar } from './CockpitBar';
 import { CockpitPanel } from './CockpitPanel';
@@ -76,6 +77,7 @@ export function AppShell() {
   useEffect(() => watchNoticeAnswers(getPlatform().share), []);
   useLaunchOpen();
   useShortcuts();
+  useTabTitle();
   useVoiceKey();
   // Windows app: the system-wide snip key of the screenshot tool (off unless set).
   useSnipKey();

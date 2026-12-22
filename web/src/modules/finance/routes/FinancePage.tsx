@@ -599,6 +599,9 @@ export default function FinancePage() {
               {tab === 'transactions' ? <SuggestionGroup data={view} /> : null}
               {tab === 'transactions' ? <ImportLines /> : null}
               {tab === 'transactions' ? (
+                <h2 className="sr-only">{tFinance.tabs.transactions}</h2>
+              ) : null}
+              {tab === 'transactions' ? (
                 <TransactionsTab
                   data={view}
                   month={month}

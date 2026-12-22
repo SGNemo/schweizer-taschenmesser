@@ -232,10 +232,21 @@ export function Split({ children }: { children: ReactNode }) {
   return <div className={styles.split}>{children}</div>;
 }
 
+/** Moves the focus to the form's first field with an error, unless the person is in such a field already. */
+function focusFirstError(form: HTMLFormElement): void {
+  if (!form.isConnected || document.activeElement?.matches('[aria-invalid="true"]')) return;
+  form
+    .querySelector<HTMLElement>(
+      'input[aria-invalid="true"], textarea[aria-invalid="true"], select[aria-invalid="true"]',
+    )
+    ?.focus();
+}
+
 /**
  * An editor form. When `onSubmit` returns a promise, submits are ignored until it has settled (no double save):
  * pass the save function itself (`onSubmit={save}`), never `() => void save()` (`modules/editorSubmit.test.ts`).
  * An empty required field says so in its own error line (the fields of `./Fields`), not in the browser's bubble.
+ * A save that stops at a field's `error` puts the focus into the first such field, like the native check does.
  * `id` lets a button outside the form submit it (`<Button type="submit" form={id}>` in a dialog's footer).
  */
 export function Form({
@@ -254,7 +265,11 @@ export function Form({
       className={styles.form}
       onSubmit={(e) => {
         e.preventDefault();
-        void submit();
+        const form = e.currentTarget;
+        // A frame later the error a refused save has set is drawn.
+        void Promise.resolve(submit()).then(() =>
+          requestAnimationFrame(() => focusFirstError(form)),
+        );
       }}
     >
       {children}

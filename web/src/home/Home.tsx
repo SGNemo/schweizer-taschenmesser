@@ -1520,7 +1520,13 @@ function SortableWidget({
       data-compact={compact ? '' : undefined}
     >
       <Card>
-        <div className={[styles.head, !editing && settingsTo ? styles.withGear : ''].join(' ')}>
+        <div
+          className={[
+            styles.head,
+            editing ? styles.headEdit : '',
+            !editing && settingsTo ? styles.withGear : '',
+          ].join(' ')}
+        >
           {manifest ? (
             <span className={styles.chip} aria-hidden="true">
               <Icon name={manifest.icon} size={16} />
@@ -1561,7 +1567,7 @@ function SortableWidget({
             </span>
           ) : null}
           {editing ? (
-            <>
+            <span className={styles.headTools}>
               {entry.sizes.length > 1 ? (
                 <Segmented
                   label={t.homeEdit.size(entry.title)}
@@ -1596,7 +1602,7 @@ function SortableWidget({
               >
                 <Icon name="grip" />
               </IconButton>
-            </>
+            </span>
           ) : null}
         </div>
         {hidden && editing ? (
