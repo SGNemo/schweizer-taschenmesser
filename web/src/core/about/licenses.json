@@ -3,9 +3,9 @@
   "npm": [
     {
       "name": "@anthropic-ai/sdk",
-      "version": "1.21.0",
+      "version": "1.24.0",
       "license": "Apache-2.0",
-      "url": "https://www.npmjs.com/package/@anthropic-ai/sdk/v/1.21.0"
+      "url": "https://www.npmjs.com/package/@anthropic-ai/sdk/v/1.24.0"
     },
     {
       "name": "@babel/runtime",
@@ -369,9 +369,9 @@
     },
     {
       "name": "@types/react",
-      "version": "19.3.3",
+      "version": "19.3.4",
       "license": "MIT",
-      "url": "https://www.npmjs.com/package/@types/react/v/19.3.3"
+      "url": "https://www.npmjs.com/package/@types/react/v/19.3.4"
     },
     {
       "name": "@types/react-dom",
@@ -573,9 +573,9 @@
     },
     {
       "name": "lucide-react",
-      "version": "1.92.0",
+      "version": "1.95.0",
       "license": "ISC",
-      "url": "https://www.npmjs.com/package/lucide-react/v/1.92.0"
+      "url": "https://www.npmjs.com/package/lucide-react/v/1.95.0"
     },
     {
       "name": "marked",
@@ -723,9 +723,9 @@
     },
     {
       "name": "react-router",
-      "version": "8.5.4",
+      "version": "8.5.5",
       "license": "MIT",
-      "url": "https://www.npmjs.com/package/react-router/v/8.5.4"
+      "url": "https://www.npmjs.com/package/react-router/v/8.5.5"
     },
     {
       "name": "rope-sequence",
@@ -759,15 +759,15 @@
     },
     {
       "name": "tldts",
-      "version": "7.6.8",
+      "version": "7.6.10",
       "license": "MIT",
-      "url": "https://www.npmjs.com/package/tldts/v/7.6.8"
+      "url": "https://www.npmjs.com/package/tldts/v/7.6.10"
     },
     {
       "name": "tldts-core",
-      "version": "7.6.8",
+      "version": "7.6.10",
       "license": "MIT",
-      "url": "https://www.npmjs.com/package/tldts-core/v/7.6.8"
+      "url": "https://www.npmjs.com/package/tldts-core/v/7.6.10"
     },
     {
       "name": "ts-algebra",

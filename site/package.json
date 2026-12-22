@@ -29,10 +29,19 @@
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.12",
-    "@lhci/cli": "^0.17.0",
+    "@lhci/cli": "^0.18.0",
     "axe-core": "^4.14.0",
     "linkinator": "^8.1.0",
-    "playwright-core": "^1.66.0",
+    "playwright-core": "^1.66.1",
     "typescript": "^5.9.0"
+  },
+  "overrides": {
+    "linkinator": {
+      "glob": "^14.0.9"
+    },
+    "svgo": {
+      "css-what": "^8.1.0",
+      "css-select": "^7.0.0"
+    }
   }
 }
