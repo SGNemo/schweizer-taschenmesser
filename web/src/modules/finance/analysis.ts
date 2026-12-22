@@ -126,22 +126,6 @@ export function compareMonths(txs: readonly Tx[], month: string): MonthCompariso
   };
 }
 
-/** Per-category change against the previous month (top categories, in cents). */
-export function categoryDeltas(
-  txs: readonly Tx[],
-  month: string,
-  categories: readonly Cat[],
-): Map<string | undefined, Delta> {
-  const cur = rollupExpenses(txs, month, categories);
-  const prev = new Map(
-    rollupExpenses(txs, addMonthsToMonth(month, -1), categories).map((r) => [
-      r.categoryId,
-      r.amountMinor,
-    ]),
-  );
-  return new Map(cur.map((r) => [r.categoryId, delta(r.amountMinor, prev.get(r.categoryId) ?? 0)]));
-}
-
 /* ---------- year ---------- */
 
 export interface YearSummary {

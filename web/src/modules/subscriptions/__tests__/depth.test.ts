@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { monthlyEquivalent, paletteIndex, subscriptionStatus, trialDaysLeft } from '../logic';
+import { monthlyEquivalent, subscriptionStatus, trialDaysLeft } from '../logic';
 import { subscriptionSchema } from '../schema';
 
 const sub = (over: Record<string, unknown> = {}) =>
@@ -67,17 +67,5 @@ describe('status (expectation table)', () => {
     expect(trialDaysLeft({ trialEndsOn: '2026-03-10' }, '2026-03-10')).toBe(0);
     expect(trialDaysLeft({ trialEndsOn: '2026-03-09' }, '2026-03-10')).toBeUndefined();
     expect(trialDaysLeft({}, '2026-03-10')).toBeUndefined();
-  });
-});
-
-describe('service tile helpers', () => {
-  it('the same name always picks the same palette entry, inside the palette', () => {
-    expect(paletteIndex('Netflix', 10)).toBe(paletteIndex(' netflix ', 10));
-    for (const n of ['a', 'Spotify', 'Streaming Plus', 'Ünïcödé', '']) {
-      const i = paletteIndex(n, 10);
-      expect(i).toBeGreaterThanOrEqual(0);
-      expect(i).toBeLessThan(10);
-    }
-    expect(paletteIndex('x', 0)).toBe(0);
   });
 });

@@ -6,24 +6,10 @@
   height: min(80dvh, 52rem);
   font-variant-numeric: var(--font-num);
 }
-.shell {
-  display: grid;
-  grid-template-columns: 16rem minmax(0, 1fr);
-  gap: var(--space-4);
-  min-height: 0;
-}
-.nav,
 .main {
   min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
-}
-.nav {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-  padding-right: var(--space-2);
-  border-right: 1px solid var(--border);
 }
 .main {
   display: flex;
@@ -57,12 +43,8 @@
   text-align: left;
   cursor: pointer;
 }
-.navItem:hover,
-.navOn {
+.navItem:hover {
   background: var(--surface-2);
-}
-.navOn {
-  font-weight: var(--weight-medium);
 }
 .navName {
   flex: 1;
@@ -70,10 +52,6 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-.navCount {
-  color: var(--text-muted);
-  font-size: var(--text-meta);
 }
 .sub {
   margin: var(--space-3) 0 var(--space-1);
@@ -300,74 +278,11 @@
   flex: 1;
 }
 
-/* Bottom bar. */
-.bar {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) minmax(0, 1fr);
-  align-items: center;
-  gap: var(--space-4);
-  padding-top: var(--space-3);
-  border-top: 1px solid var(--border);
-}
-.barNow {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  min-width: 0;
-}
-.barCover {
-  display: grid;
-  flex: none;
-  place-items: center;
-  width: 3.5rem;
-  height: 3.5rem;
-  overflow: hidden;
-  border-radius: var(--radius-sm);
-  background: var(--surface-2);
-  color: var(--text-3);
-}
-.barCover img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-.barText {
-  min-width: 0;
-}
-.barTitle,
-.barSub {
-  margin: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.barTitle a {
-  color: inherit;
-}
-.barSub {
-  color: var(--text-muted);
-  font-size: var(--text-sm);
-}
-.barMid {
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  gap: var(--space-1);
-}
-.controls {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-}
-.seek,
 .volume {
   display: flex;
   align-items: center;
   gap: var(--space-3);
 }
-.seek input,
 .volume input {
   flex: 1;
   min-height: var(--touch);
@@ -379,22 +294,9 @@
   font-size: var(--text-meta);
   text-align: center;
 }
-.barRight {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: var(--space-2);
-}
 .volume {
   flex: 1;
   max-width: 12rem;
-}
-.devices {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
-  margin-left: var(--space-2);
-  color: var(--text-muted);
 }
 
 /* Narrow screens (phone): one pane at a time, a compact bar, no cover in the header, no volume (hardware keys). */
@@ -402,17 +304,6 @@
   .player {
     height: 68dvh;
     gap: var(--space-2);
-  }
-  .shell {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .shell[data-pane='nav'] .main,
-  .shell[data-pane='main'] .nav {
-    display: none;
-  }
-  .nav {
-    padding-right: 0;
-    border-right: 0;
   }
   .back {
     display: block;
@@ -438,32 +329,8 @@
   .head > span:first-child {
     padding-left: calc(2rem + var(--space-2));
   }
-  .bar {
-    grid-template-columns: minmax(0, 1fr) auto;
-    grid-template-areas:
-      'now right'
-      'mid mid';
-    gap: var(--space-1) var(--space-2);
-    padding-top: var(--space-2);
-  }
-  .barNow {
-    grid-area: now;
-  }
-  .barMid {
-    grid-area: mid;
-  }
-  .barRight {
-    grid-area: right;
-  }
-  .barCover {
-    width: 2.75rem;
-    height: 2.75rem;
-  }
   .volume {
     display: none;
-  }
-  .controls {
-    gap: 0;
   }
 }
 

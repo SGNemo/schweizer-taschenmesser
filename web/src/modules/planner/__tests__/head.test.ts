@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { BoardRow } from '../board';
-import { capacityLabel, capacityShort, capacityState, capacityTile } from '../components/capacity';
+import { capacityLabel, capacityShort, capacityState } from '../components/capacity';
 import { firstDayWithRows, plannerHead } from '../head';
 
 const row = (key: string, title = key): BoardRow =>
@@ -125,13 +125,11 @@ describe('capacity: more planned than fits is a state of its own', () => {
     expect(capacityState(over)).toBe('over');
     expect(capacityLabel(over)).toBe('40 Min mehr als planbar');
     expect(capacityShort(over)).toBe('+ 40 Min mehr');
-    expect(capacityTile(over)).toBe('+ 40 Min mehr');
     expect(capacityState({ ...over, planned: 60, over: 0 })).toBe('full');
     expect(capacityState({ ...over, off: true })).toBe('off');
   });
   it('the wide tile names the free time, the compact form the figure alone', () => {
     const free = { off: false, usable: 192, planned: 155, free: 37 };
-    expect(capacityTile(free)).toBe('37 Min frei');
     expect(capacityShort(free)).toBe('37 Min');
   });
 });

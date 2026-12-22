@@ -35,10 +35,6 @@ export function findOpen<T extends Pick<Item, 'name' | 'done'>>(
   return items.find((i) => !i.done && i.name.trim().toLowerCase() === key);
 }
 
-export function isDuplicate(items: readonly Pick<Item, 'name' | 'done'>[], name: string): boolean {
-  return findOpen(items, name) !== undefined;
-}
-
 /**
  * The quantity of an open shopping entry after the same thing is typed again: amounts with the same unit add up
  * ("2" + "3" = "5", "500 g" + "250 g" = "750 g"; an entry without amount counts as 1), different units stand side

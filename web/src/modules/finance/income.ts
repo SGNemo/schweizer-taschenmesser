@@ -1,6 +1,6 @@
 /**
  * The main income waits for "Ist da" (CONCEPT §1.3): the repeat service no longer books it; its next occurrence is
- * computed (`pendingOccurrence`), and settling books it with the id `rep-<root>-<due>` (booking date today, the next
+ * computed, and settling books it with the id `rep-<root>-<due>` (booking date today, the next
  * due date follows the id). Settling also stores the period rest device-local (`_meta` `finance.periodRest`).
  */
 import { deleteMeta, getMeta, setMeta } from '@/core/db/metaKv';
@@ -9,7 +9,7 @@ import type { Stored } from '@/core/db/types';
 import { addDaysStr, today as todayStr } from '@/core/time/dates';
 import { mainIncomeOf, periodRestAt } from './free';
 import { loadFreeInput } from './freeData';
-import { currenciesOf, nextRepeatDate, occurrenceDue, seriesAnchor, seriesAnchors } from './logic';
+import { currenciesOf, occurrenceDue } from './logic';
 import { accountRepo, transactionRepo } from './repo';
 import type { Account, Transaction } from './schema';
 
@@ -28,15 +28,6 @@ export const occurrenceId = (root: string, due: string): string => `rep-${root}-
 /** The series head of `root` (the booking that carries `repeat`), or undefined. */
 export function seriesHead(txs: readonly Stored<Transaction>[], root: string) {
   return txs.find((x) => x.repeat && (x.repeatOf ?? x.id) === root);
-}
-
-/** The next occurrence of a series that has not arrived: the date after the head's due date. */
-export function pendingOccurrence(
-  head: Stored<Transaction>,
-  txs: readonly Stored<Transaction>[],
-): string | undefined {
-  if (!head.repeat) return undefined;
-  return nextRepeatDate(occurrenceDue(head), head.repeat, seriesAnchor(head, seriesAnchors(txs)));
 }
 
 /** Root of the main income's series in the main currency, from all accounts (the repeat service skips it). */

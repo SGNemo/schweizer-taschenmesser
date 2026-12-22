@@ -1,13 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-  ageDays,
-  ageIndex,
-  ageShares,
-  disjointBytes,
-  lastUse,
-  oldBytes,
-  sumBytes,
-} from '../logic/age';
+import { ageDays, ageIndex, ageShares, disjointBytes, lastUse, oldBytes } from '../logic/age';
 import { tDisk } from '@/strings.disk';
 
 const NOW_MS = 1_749_945_600_000;
@@ -38,7 +30,6 @@ describe('age of entries', () => {
       [0, 100, 0.1],
     ]);
     expect(oldBytes(node)).toBe(850);
-    expect(sumBytes([{ bytes: 5 }, { bytes: 7 }])).toBe(12);
   });
 
   it('says how long ago in plain German', () => {

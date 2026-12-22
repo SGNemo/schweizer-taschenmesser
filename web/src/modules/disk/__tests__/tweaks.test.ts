@@ -6,7 +6,6 @@ import { entryText } from '../components/HistoryTab';
 import {
   changedHere,
   choiceLabel,
-  groupTweaks,
   isMicrosoftSource,
   joinNames,
   resetMessage,
@@ -48,19 +47,6 @@ const entry = (over: Partial<CareEntry>): CareEntry => ({
 });
 
 describe('tweak logic', () => {
-  it('groups in a fixed order and hides what does not exist on this Windows', () => {
-    const groups = groupTweaks([
-      tweak({ id: 'powerPlan', group: 'power' }),
-      tweak({ id: 'advertisingId', group: 'privacy', applicable: false }),
-      tweak({ id: 'hiddenFiles', group: 'explorer' }),
-      tweak({ id: 'animations' }),
-      tweak({ id: 'fileExtensions', group: 'explorer' }),
-    ]);
-    expect(groups.map((g) => g.group)).toEqual(['appearance', 'explorer', 'power']);
-    expect(groups[1]!.items.map((x) => x.id)).toEqual(['hiddenFiles', 'fileExtensions']);
-    expect(groupTweaks([])).toEqual([]);
-  });
-
   it('knows three honest states of a switch without a known state', () => {
     expect(switchState(tweak({ on: true }))).toBe('on');
     expect(switchState(tweak({ on: false }))).toBe('off');
