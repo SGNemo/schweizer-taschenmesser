@@ -1,5 +1,4 @@
 import type { CalendarItem, CalendarSource } from '@/core/modules/types';
-import { notDeleted } from '@/core/db/repo';
 import { datesInRange } from '@/core/recurrence/expand';
 import { nextDueDate, nextRecurrence } from './logic';
 import { today } from '@/core/time/now';
@@ -31,7 +30,7 @@ const source: CalendarSource = async (range) => {
   const inRange = (d: string | undefined) => !!d && d >= range.from && d <= range.to;
   // one read: the plan can move a task into the range from a due date outside it (no index on `plannedFor`), and the
   // recurring ones below need every open task anyway
-  const all = (await taskRepo.table.filter(notDeleted).toArray()).filter((t) => !t.someday);
+  const all = (await taskRepo.active().toArray()).filter((t) => !t.someday);
   const tasks = all.filter((t) => inRange(calendarDate(t, day)));
   const items: CalendarItem[] = tasks.map((t) => ({
     id: t.id,

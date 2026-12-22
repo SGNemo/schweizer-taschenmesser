@@ -9,6 +9,7 @@
  * invoice carries (the mail it came from, the reminder's mail) are handed over for display. Switch: `showInPlan`.
  */
 import { doneAtOn } from '@/core/plan/doneAt';
+import { live } from '@/core/db/live';
 import { notDeleted, untouchedSinceCreated } from '@/core/db/repo';
 import { linkEntries } from '@/core/entitylinks';
 import { formatMoney } from '@/core/money';
@@ -102,11 +103,10 @@ const source: PlannableSource = {
   async list(ctx) {
     const prefs = await getSettings('module.invoices', settings.schema, settings.defaults);
     if (!prefs.showInPlan) return [];
-    const open = await invoiceRepo.table
-      .where('dueDate')
-      .belowOrEqual(ctx.until)
-      .filter((i) => notDeleted(i) && i.status === 'open')
-      .toArray();
+    const open = await live(
+      invoiceRepo.table.where('dueDate').belowOrEqual(ctx.until),
+      (i) => i.status === 'open',
+    ).toArray();
     const items: PlannableItem[] = [];
     for (const i of open) {
       // Display only: where the invoice came from and which mail the reminder was (two indexed reads each).

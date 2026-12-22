@@ -1,4 +1,3 @@
-import { notDeleted } from '@/core/db/repo';
 import type { CalendarItem, CalendarSource } from '@/core/modules/types';
 import { today } from '@/core/time/dates';
 import { tDeadline } from '@/strings.deadline';
@@ -20,7 +19,7 @@ const endKind = (category: string) =>
  * promises no title on the overview (C04). The titles are one tap away in the module.
  */
 const source: CalendarSource = async (range) => {
-  const all = (await documentRepo.table.filter(notDeleted).toArray()).filter((d) => endOf(d));
+  const all = (await documentRepo.active().toArray()).filter((d) => endOf(d));
   const inRange = (d: string | undefined): d is string => !!d && d >= range.from && d <= range.to;
   const groups = new Map<
     string,
