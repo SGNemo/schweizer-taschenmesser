@@ -311,8 +311,13 @@ export default function ListsPage() {
     e.preventDefault();
     if (!current) return;
     const entry = text;
+    // Empty at once, not after the write: whoever types on meanwhile would lose the next entry.
+    setText('');
     const result = await addItem(current.id, entry, current.kind, {
       category: isPacking ? category.trim() : '',
+    }).catch((err: unknown) => {
+      setText((now) => now || entry); // not stored: the words come back
+      throw err;
     });
     if (result === 'exists' || result === 'merged') {
       const { name } = parseEntry(entry);
@@ -323,7 +328,6 @@ export default function ListsPage() {
           : tLists.alreadyOnList(open?.name ?? name),
       );
     }
-    setText('');
     // The field stays at the foot while the entry may land far above or below: bring its row into view.
     const id = findOpen(await itemsOf(current.id), parseEntry(entry).name)?.id;
     if (id) setReveal(id);
