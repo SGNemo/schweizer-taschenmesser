@@ -69,7 +69,6 @@ export default function MapsPage() {
   const finder = useMapSearch({
     initialQuery: params.get('q') ?? '',
     searchUrl,
-    offlineOnly,
     builder,
     onNote: setNote,
     onReady: () => setReady(true),
