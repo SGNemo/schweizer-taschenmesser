@@ -33,14 +33,12 @@ export function useBoardNav(c: BoardOpen) {
     canLater,
     canMove,
     data,
-    dayChosen,
+    dayPick,
     dayClosed,
     days,
     doneButton,
-    endDayPick,
     giveTopic,
     grid,
-    keeping,
     laterList,
     location,
     menuOpen,
@@ -51,19 +49,14 @@ export function useBoardNav(c: BoardOpen) {
     phone,
     pickedDay,
     room,
-    sayLine,
     setChecking,
     setChoice,
     setChooser,
     setChoosingRoutines,
     setCloseOpen,
-    setDayChosen,
-    setDayPicking,
-    setKeeping,
     setMenuOpen,
     setParams,
     setPasting,
-    setSayLine,
     setStatus,
     shownDay,
     start,
@@ -80,12 +73,12 @@ export function useBoardNav(c: BoardOpen) {
 
   /** „Auswählen“ on the day sheet: the bar (count, „Auf einen Tag …“, cancel) or, while nothing is chosen, „Alle“. */
   const daySelection = (day: BoardDay) => {
-    const rows = day.rows.filter((r) => canMove(r) && dayChosen.has(r.unitId));
+    const rows = day.rows.filter((r) => canMove(r) && dayPick.chosen.has(r.unitId));
     const label = `${dayName(day.date)} ${formatDay(day.date, 'd.')}`;
     const entries = [
       ...new Map(rows.flatMap((r) => (r.entry ? [[r.itemKey, r.entry] as const] : []))).values(),
     ];
-    if (keeping) {
+    if (dayPick.keeping) {
       // What stays is ticked; the rest is every other thing of the day that can move (in the sheet's order).
       const keep = [...new Set(rows.map((r) => r.itemKey))];
       const rest = [
@@ -109,29 +102,29 @@ export function useBoardNav(c: BoardOpen) {
                   keep,
                   rest,
                   later: rest.some((e) => canLater(e.moduleId)),
-                  onDone: endDayPick,
+                  onDone: dayPick.end,
                 })
               }
             >
               {tPlanner.keep.apply}
             </Button>
           ) : null}
-          <Button variant="ghost" onClick={endDayPick}>
+          <Button variant="ghost" onClick={dayPick.end}>
             {t.actions.cancel}
           </Button>
         </p>
       );
     }
     return rows.length > 0 ? (
-      <SelectionBar count={entries.length} onCancel={endDayPick}>
-        <Button onClick={() => setChoice({ kind: 'moveMany', entries, onDone: endDayPick })}>
+      <SelectionBar count={entries.length} onCancel={dayPick.end}>
+        <Button onClick={() => setChoice({ kind: 'moveMany', entries, onDone: dayPick.end })}>
           {tPlanner.open.moveSelected}
         </Button>
-        {doneButton(entries, endDayPick)}
+        {doneButton(entries, dayPick.end)}
         {(() => {
           const refs = entries.map(topicRefOf).filter((r): r is EntityRef => !!r);
           return refs.length ? (
-            <Button variant="secondary" onClick={() => void giveTopic(refs, endDayPick)}>
+            <Button variant="secondary" onClick={() => void giveTopic(refs, dayPick.end)}>
               {tPlanner.topic.menu}
             </Button>
           ) : null;
@@ -142,11 +135,11 @@ export function useBoardNav(c: BoardOpen) {
         <Button
           variant="ghost"
           aria-label={tPlanner.open.selectGroup(label)}
-          onClick={() => setDayChosen(new Set(day.rows.filter(canMove).map((r) => r.unitId)))}
+          onClick={() => dayPick.choose(day.rows.filter(canMove).map((r) => r.unitId))}
         >
           {tPlanner.open.selectGroupShort}
         </Button>
-        <Button variant="ghost" onClick={endDayPick}>
+        <Button variant="ghost" onClick={dayPick.end}>
           {t.actions.cancel}
         </Button>
       </p>
@@ -270,10 +263,7 @@ export function useBoardNav(c: BoardOpen) {
             id: 'select',
             label: tPlanner.open.select,
             onSelect: () => {
-              setDayChosen(new Set());
-              setKeeping(false);
-              setDayPicking(shownDay.date);
-              if (sayLine === tPlanner.keep.fromSentence) setSayLine(undefined);
+              dayPick.start(shownDay.date);
             },
           },
           // „Nur das hier …“ stands in the over line only (QA 7 P5, P15).

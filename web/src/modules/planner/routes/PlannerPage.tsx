@@ -1,15 +1,10 @@
 import { useSearchParams } from 'react-router';
 import { setMeta } from '@/core/db/metaKv';
-import { Icon, IconButton, PageAction, PageHeader, SplitView } from '@/ui';
-import { HeroFigure, HeroSlot } from '@/ui/identity';
-import { RoutinesChooser } from '../components/RoutinesChooser';
-import { CaptureDialog } from '../components/CaptureDialog';
+import { Icon, IconButton, PageHeader, SplitView } from '@/ui';
 import { PlanPageFoot } from '@/core/modules/PlanPanelHost';
 import { MeasureShown } from '../components/measureShown';
 import { PileContext } from '../components/pileContext';
 import { DayPage, DayPageLoading } from '../components/DayPage';
-import { TopicChooser } from '../components/TopicChooser';
-import { setTopic, setTopicFilter, type TopicChoice } from '../topic';
 import { AppointmentLinks } from '../components/appointmentLinks';
 import { LateRow } from '../components/LateGroup';
 import { PassedTrainings } from '../components/PassedTrainings';
@@ -17,20 +12,12 @@ import { WeekBand } from '../components/WeekBand';
 import { WeekGrid } from '../components/WeekGrid';
 import { WeekGoals } from '../components/WeekGoals';
 import { DragGhost } from '../components/DragGhost';
-import { DaySetup } from '../components/DaySetup';
-import { DaySheet } from '../components/DaySheet';
-import { PasteDialog } from '../components/PasteDialog';
-import { RowChoice } from '../components/RowChoice';
-import { SETUP_DAYS } from '../daySetup';
 import { dayEndLabel, dayEndOf } from '../settings';
-import { WeekCheck } from '../components/WeekCheck';
 import { HintLine } from '../components/DayRoom';
 import { PassView } from './PassView';
-import { CloseSheet } from '../components/CloseSheet';
 import styles from './planner.module.css';
 import { tPlanner } from '@/strings.planner';
 import { THEN_NARROW_KEY, THEN_WIDE_KEY, WEEK_CHECK_KEY } from '../pageKeys';
-import { SPAN } from './planner/constants';
 import { useBoardBase } from './planner/useBoardBase';
 import { useBoardMeta } from './planner/useBoardMeta';
 import { useBoardPreview } from './planner/useBoardPreview';
@@ -41,6 +28,8 @@ import { useBoardNav } from './planner/useBoardNav';
 import { useBoardWaiting } from './planner/useBoardWaiting';
 import { useBoardContext } from './planner/useBoardContext';
 import { useBoardRoom } from './planner/useBoardRoom';
+import { PlannerHead } from './planner/PlannerHead';
+import { PlannerDialogs } from './planner/PlannerDialogs';
 
 export { DAY_KEY, THEN_NARROW_KEY, THEN_WIDE_KEY, WEEK_CHECK_KEY } from '../pageKeys';
 
@@ -71,22 +60,14 @@ function PlannerBoard() {
     bandDays,
     bandRow,
     bandTiles,
-    biggest,
-    board,
     canMove,
     canPrev,
     capture,
     capturing,
-    checking,
-    choice,
-    chooser,
-    choosingRoutines,
-    closeOpen,
-    closeSheet,
     context,
     data,
     dayHints,
-    dayPicking,
+    dayPick,
     daySelection,
     days,
     dismissPass,
@@ -95,7 +76,6 @@ function PlannerBoard() {
     endArrival,
     grid,
     hasContext,
-    head,
     late,
     level,
     levelBar,
@@ -112,7 +92,6 @@ function PlannerBoard() {
     page,
     pageMenuButton,
     passOn,
-    pasting,
     phone,
     pick,
     pileData,
@@ -123,42 +102,23 @@ function PlannerBoard() {
     revealThen,
     room,
     roomBody,
-    roomStart,
-    setCapturing,
     setChecking,
-    setChoice,
-    setChooser,
-    setChoosingRoutines,
-    setCloseOpen,
-    setPasting,
     setRevealThen,
-    setSettingUp,
     setSheetDate,
-    settingUp,
-    sheetDate,
-    sheetLog,
     showAll,
     showRest,
     showSpread,
     showWeekLink,
     shownDate,
     shownDay,
-    startCapture,
     startKeep,
     status,
-    switchRoutines,
     tab,
     tabs,
     thenOpen,
     titleRef,
     titles,
-    todayDay,
-    topicCount,
-    topicEnded,
     topics,
-    typing,
-    undoSheetEntry,
-    viewWeek,
     waitingBlock,
     wide,
   } = c;
@@ -177,59 +137,7 @@ function PlannerBoard() {
     <PileContext.Provider value={pileData}>
       <AppointmentLinks.Provider value={appointmentLinks}>
         <MeasureShown.Provider value={data?.settings.measurePropose !== false}>
-          <PageHeader title={tPlanner.title}>
-            {/* While today's room offers „Anfangen“/„Los“, that is the view's one filled step and this steps back. */}
-            <PageAction
-              short={tPlanner.add.short}
-              onClick={startCapture}
-              variant={roomStart || typing ? 'secondary' : 'primary'}
-              testId="planner-head-add"
-            >
-              {tPlanner.add.headAction}
-            </PageAction>
-            {phone ? null : pageMenuButton}
-          </PageHeader>
-          {/* U01: the figure has no caps label, the frame's placeholder for a `kennzahl` head has one. Until the board is
-          read – and while no day holds a thing – the page holds the row itself, in the figure's own shape, unseen, so
-          the head keeps its height. */}
-          <HeroSlot area="figure">
-            {topics.filter ? (
-              // T4: the topic in place of the figure, how many of its things lie in the plan, „Alles zeigen“.
-              // Its own block, not the figure: a topic name is cut after one line (the figure's number never is); the
-              // full name stays its accessible name. On the phone „Alles zeigen“ stands on its own line under the head.
-              <div className={styles.topicHead} data-testid="planner-topic-head">
-                <span className={styles.topicHeadText}>
-                  <span
-                    className={styles.topicHeadName}
-                    data-testid="planner-head"
-                    title={tPlanner.topic.headTitle(topics.filter.title)}
-                  >
-                    {tPlanner.topic.headTitle(topics.filter.title)}
-                  </span>
-                  <span className={styles.topicHeadCount}>
-                    {tPlanner.topic.headCount(topicCount)}
-                  </span>
-                </span>
-                {phone ? null : showAll}
-              </div>
-            ) : head ? (
-              <HeroFigure
-                value={head.value}
-                unit={head.unit}
-                detail={head.detail}
-                type="sans"
-                testId="planner-head"
-              />
-            ) : (
-              <div
-                className={styles.headPending}
-                aria-hidden="true"
-                data-testid="planner-head-pending"
-              >
-                <HeroFigure value={' '} detail={' '} type="sans" />
-              </div>
-            )}
-          </HeroSlot>
+          <PlannerHead c={c} />
           {/* Outside the app frame (tests, a dialog) there is no notice slot: the sentence then stands in the page. */}
 
           {/* Day and plan changes for screen readers: the picked day with its capacity, a ticked thing. */}
@@ -341,7 +249,7 @@ function PlannerBoard() {
 
                     {!wide ? <LateRow rows={late} renderRow={renderLate} /> : null}
 
-                    {shownDay && dayPicking === shownDay.date ? daySelection(shownDay) : null}
+                    {shownDay && dayPick.date === shownDay.date ? daySelection(shownDay) : null}
                     {shownDay && days ? (
                       <DayPage
                         key={shownDay.date}
@@ -356,10 +264,10 @@ function PlannerBoard() {
                         // While choosing („Auswählen“, „Nur das hier …“) every row of the day is in reach.
                         thenOpen={
                           thenOpen ||
-                          dayPicking === shownDay.date ||
+                          dayPick.date === shownDay.date ||
                           (!!revealThen && shownDay.rows.some((r) => r.itemKey === revealThen))
                         }
-                        choosing={dayPicking === shownDay.date}
+                        choosing={dayPick.date === shownDay.date}
                         onThenToggle={(open) => {
                           setRevealThen(undefined);
                           void setMeta(phone ? THEN_NARROW_KEY : THEN_WIDE_KEY, open);
@@ -426,94 +334,7 @@ function PlannerBoard() {
             </SplitView>
           </div>
 
-          <RoutinesChooser
-            open={choosingRoutines}
-            onClose={() => setChoosingRoutines(false)}
-            onSwitch={switchRoutines}
-          />
-          {phone ? (
-            <CaptureDialog
-              open={capturing}
-              onClose={closeSheet}
-              entries={sheetLog}
-              onUndo={undoSheetEntry}
-              onAction={(entry) => {
-                // What it does shows in the page (a day, a toast): the sheet gives it back first.
-                setCapturing(false);
-                entry.action?.run();
-              }}
-            >
-              {capture(true)}
-              {answer}
-            </CaptureDialog>
-          ) : null}
-          {/* T4 said once when a topic is shown (always mounted, no button inside, no count that changes with every add). */}
-          <p role="status" className="sr-only">
-            {topics.filter
-              ? tPlanner.topic.headTitle(topics.filter.title)
-              : topicEnded
-                ? tPlanner.topic.allShown
-                : ''}
-          </p>
-          <TopicChooser
-            open={!!chooser}
-            mode={chooser?.mode ?? 'give'}
-            current={chooser?.mode === 'give' ? chooser.current : topics.filter?.id}
-            onClose={() => setChooser(undefined)}
-            onChoose={(choice: TopicChoice) => {
-              const open = chooser;
-              setChooser(undefined);
-              if (open?.mode === 'give')
-                void setTopic(open.things, choice).then(() => open.onDone?.());
-              else if (choice && 'id' in choice) void setTopicFilter(choice.id);
-            }}
-          />
-          {pasting !== undefined ? (
-            <PasteDialog
-              initial={pasting}
-              goals={Object.fromEntries(
-                (board?.days ?? []).flatMap((d) => (d.row?.note ? [[d.date, d.row.note]] : [])),
-              )}
-              titles={titles}
-              onClose={() => setPasting(undefined)}
-            />
-          ) : null}
-          <RowChoice
-            choice={choice}
-            days={days?.map((d) => d.date) ?? []}
-            titles={titles}
-            onClose={() => setChoice(undefined)}
-          />
-          {closeOpen && todayDay && room === now ? (
-            <CloseSheet
-              day={todayDay}
-              done={todayDay.done ?? []}
-              titles={titles}
-              onClose={() => setCloseOpen(false)}
-              onClosed={() => setCloseOpen(false)}
-            />
-          ) : null}
-          <DaySheet
-            day={board?.days.find((d) => d.date === sheetDate)}
-            titles={titles}
-            onClose={() => setSheetDate(undefined)}
-          />
-          {settingUp && board ? (
-            <DaySetup
-              days={board.days.slice(0, SETUP_DAYS)}
-              titles={titles}
-              dayEnd={data?.settings.dayEnd}
-              onClose={() => setSettingUp(false)}
-            />
-          ) : null}
-          {checking && board ? (
-            <WeekCheck
-              days={viewWeek ?? board.days.slice(0, SPAN)}
-              biggest={biggest}
-              titles={titles}
-              onClose={() => setChecking(false)}
-            />
-          ) : null}
+          <PlannerDialogs c={c} />
           {/* A module's quiet strip at the page's foot (`contributions.planPageFoot`, first user: mail in package 4c). */}
           <PlanPageFoot />
         </MeasureShown.Provider>

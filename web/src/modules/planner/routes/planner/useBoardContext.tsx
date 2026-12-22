@@ -41,7 +41,7 @@ export function useBoardContext(c: BoardWaiting) {
     canPrev,
     closeStage,
     data,
-    dayPicking,
+    dayPick,
     dayRows,
     days,
     dropSteps,
@@ -71,7 +71,7 @@ export function useBoardContext(c: BoardWaiting) {
     roundShown,
     roundTitle,
     rowOf,
-    selecting,
+    openPick,
     session,
     setRoundOpen,
     setSettingUp,
@@ -324,7 +324,7 @@ export function useBoardContext(c: BoardWaiting) {
           return;
         }
         // A preview or a selection in the room closes first (its own controls say „Verwerfen“, „Abbrechen“).
-        if (pending || dayPicking) return;
+        if (pending || dayPick.date) return;
         // A round, „Los“ or the round's choice folds to its row; the round keeps running (A11Y „Round in the room“).
         if (roundShown || stepUnit || askUnit) {
           e.preventDefault();
@@ -335,12 +335,12 @@ export function useBoardContext(c: BoardWaiting) {
         toWeek(room, levelOf(location.state)?.span4 ?? false);
       } else if ((e.key === 'w' || e.key === 'W') && !e.shiftKey) {
         // W (QA: two levels): the week above this day – after a round, a preview or a selection only.
-        if (openRow.open || pending || dayPicking || roundShown || stepUnit || askUnit) return;
+        if (openRow.open || pending || dayPick.date || roundShown || stepUnit || askUnit) return;
         e.preventDefault();
         toWeek(room, levelOf(location.state)?.span4 ?? false);
       } else if ((e.key === 'h' || e.key === 'H') && !e.shiftKey) {
         // H: „Heute“ of the view switch – after a round, a preview or a selection only, as W.
-        if (openRow.open || pending || dayPicking || roundShown || stepUnit || askUnit) return;
+        if (openRow.open || pending || dayPick.date || roundShown || stepUnit || askUnit) return;
         e.preventDefault();
         goToday();
       }
@@ -391,7 +391,7 @@ export function useBoardContext(c: BoardWaiting) {
       )
         return;
       if (toToday) {
-        if (pending || dayPicking || selecting) return;
+        if (pending || dayPick.date || openPick.on) return;
         // An open row closes first (as Esc and W).
         if (openRow.open) {
           openRow.close();
@@ -403,7 +403,7 @@ export function useBoardContext(c: BoardWaiting) {
       }
       // Esc and W (two levels): Esc back to the room this week was opened from; W into the day below the band.
       if (e.key === 'Escape' || week) {
-        if (pending || dayPicking) return;
+        if (pending || dayPick.date) return;
         // An open row closes first (as in the room).
         if (openRow.open) {
           openRow.close();
