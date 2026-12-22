@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
   applyBookingFilter,
-  categoryDeltas,
   compareMonths,
   delta,
   findPossibleDuplicate,
@@ -170,17 +169,6 @@ describe('comparison', () => {
     const c = compareMonths(rows, '2026-01');
     expect(c.expense).toEqual({ diffMinor: 500, percent: 50 });
     expect(c.income).toEqual({ diffMinor: 4000 });
-  });
-
-  it('per-category deltas', () => {
-    const rows = [
-      tx({ date: '2026-02-10', amountMinor: 2000, categoryId: 'home' }),
-      tx({ date: '2026-03-10', amountMinor: 2500, categoryId: 'home' }),
-      tx({ date: '2026-03-11', amountMinor: 700, categoryId: 'food' }),
-    ];
-    const d = categoryDeltas(rows, '2026-03', CATS);
-    expect(d.get('home')).toEqual({ diffMinor: 500, percent: 25 });
-    expect(d.get('food')).toEqual({ diffMinor: 700 });
   });
 });
 

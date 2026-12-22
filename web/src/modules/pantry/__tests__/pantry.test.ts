@@ -5,7 +5,6 @@ import { validateManifest } from '@/core/modules/registry';
 import { setNow } from '@/core/time/now';
 import {
   applyFilter,
-  countLabel,
   crossedMinimum,
   daysLeft,
   expiryState,
@@ -113,12 +112,6 @@ describe('calendar and reminders', () => {
 });
 
 describe('unit and automatic restock', () => {
-  it('shows the unit after the count and falls back to the pieces wording', () => {
-    const pieces = (n: number) => `${n} Stück`;
-    expect(countLabel(item({ count: 3, unit: 'kg' }), pieces)).toBe('3 kg');
-    expect(countLabel(item({ count: 3 }), pieces)).toBe('3 Stück');
-  });
-
   it('flags only the step that takes the stock down to the minimum', () => {
     const base = item({ count: 2, minCount: 1 });
     expect(crossedMinimum(base, 1)).toBe(true);

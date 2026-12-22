@@ -1,20 +1,4 @@
-import type { TweakGroup, TweakReset, TweakState } from '@/core/platform/optimize';
-
-/** The order of the groups on the page (calm first, the machine-wide power plan last). */
-export const GROUP_ORDER: readonly TweakGroup[] = ['appearance', 'explorer', 'privacy', 'power'];
-
-export interface TweakGroupList {
-  group: TweakGroup;
-  items: TweakState[];
-}
-
-/** Settings that exist on this Windows, by group; a group without any is left out. */
-export function groupTweaks(list: readonly TweakState[]): TweakGroupList[] {
-  return GROUP_ORDER.map((group) => ({
-    group,
-    items: list.filter((x) => x.applicable && x.group === group),
-  })).filter((g) => g.items.length > 0);
-}
+import type { TweakReset, TweakState } from '@/core/platform/optimize';
 
 /** Settings whose state from before is stored ("Alle zurücksetzen" would put them back). */
 export const changedHere = (list: readonly TweakState[]): TweakState[] =>

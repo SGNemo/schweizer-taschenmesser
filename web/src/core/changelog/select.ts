@@ -42,28 +42,6 @@ export interface AreaGroup {
   entries: ChangelogEntry[];
 }
 
-/** Highlights are shown on their own; the rest is grouped by area (alphabetical), breaking first. */
-export function groupForDisplay(
-  version: ChangelogVersion,
-  data: ChangelogData,
-  lang: string,
-): { highlights: ChangelogEntry[]; groups: AreaGroup[] } {
-  const l: 'de' | 'en' = lang === 'de' ? 'de' : 'en';
-  const label = (area: string) => data.areas[area]?.[l] ?? area;
-  const highlights = version.entries.filter((e) => e.highlight);
-  const rest = version.entries.filter((e) => !e.highlight);
-  const byArea = new Map<string, ChangelogEntry[]>();
-  for (const e of rest) byArea.set(e.area, [...(byArea.get(e.area) ?? []), e]);
-  const groups = [...byArea.entries()]
-    .map(([area, entries]) => ({
-      area,
-      label: label(area),
-      entries: [...entries].sort((a, b) => Number(b.breaking) - Number(a.breaking)),
-    }))
-    .sort((a, b) => a.label.localeCompare(b.label, l));
-  return { highlights, groups };
-}
-
 /** The entry text in the app language; every other language falls back to English. */
 export const entryText = (e: ChangelogEntry, lang: string): string => (lang === 'de' ? e.de : e.en);
 

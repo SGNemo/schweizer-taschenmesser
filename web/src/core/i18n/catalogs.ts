@@ -56,8 +56,6 @@ export function provideCatalog(lang: Lang, catalog: Catalog): void {
   loaded.set(lang, catalog);
 }
 
-export const isCatalogLoaded = (lang: Lang): boolean => lang === SOURCE_LANG || loaded.has(lang);
-
 /** Lookup order for a text: current language, English, German (the source itself is last). */
 export function catalogChain(): readonly unknown[] {
   const lang = getLang();

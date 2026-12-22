@@ -6,7 +6,7 @@ Start-data wizard of the Notes module (`modules/notes/{onboarding,importer}.ts`)
 | Importer | Input | Result |
 |---|---|---|
 | `text` "Markdown einfügen" | pasted Markdown | one note (first heading = title, else no title) |
-| `file` "Markdown-Dateien oder Google Keep" | several `.md`/`.markdown`/`.txt` and/or Keep `.json` at once (`ImporterMeta.multiple`, `pickTextFiles`) | one note per file / per Keep note |
+| `file` "Markdown-Dateien oder Google Keep" | several `.md`/`.markdown`/`.txt` and/or Keep `.json` at once (`ImporterMeta.multiple`) | one note per file / per Keep note |
 
 No ZIP handling (would be a dependency): unzip the Obsidian vault export or the Takeout archive first, choose the files.
 

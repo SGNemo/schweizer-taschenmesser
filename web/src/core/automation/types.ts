@@ -135,6 +135,5 @@ export const ruleSchema = z.object({
 });
 export type Rule = z.infer<typeof ruleSchema>;
 
-export const DEFAULT_LIMIT_PER_HOUR = 3;
 /** Rules that cause rules that cause rules …: deeper chains are not run. */
 export const MAX_DEPTH = 3;
