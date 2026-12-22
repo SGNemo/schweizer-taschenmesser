@@ -2,7 +2,7 @@
  * PlannerBoard, stage: The previews („Rest verteilen“, spread, a sentence) with „Übernehmen“ and „Verwerfen“, the mode's redirect and the URL words read once.
  * Code moved verbatim from `PlannerPage.tsx`; each stage takes the stages before it and hands on what later ones use.
  */
-import { useEffect } from 'react';
+import { useEffect, useEffectEvent } from 'react';
 import { undoEntry } from '@/core/undo';
 import { dayName } from '@/core/plan/explain';
 import {
@@ -213,18 +213,19 @@ export function useBoardPreview(c: BoardMeta) {
     if (room) rememberRoom(room, now);
   }, [room, now]);
   const redirectTo = mode.kind === 'redirect' ? mode.search : undefined;
+  // The router state stays: an explicit „Los“ (`STEPS_FRESH`) arrives without a day.
+  const redirect = useEffectEvent((to: string) =>
+    setParams(new URLSearchParams(to), { replace: true, state: location.state }),
+  );
   useEffect(() => {
-    if (redirectTo === undefined || !prefs) return;
-    // The router state stays: an explicit „Los“ (`STEPS_FRESH`) arrives without a day.
-    setParams(new URLSearchParams(redirectTo), { replace: true, state: location.state });
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- the state of the entry being replaced, read at that moment
-  }, [redirectTo, prefs, setParams]);
+    if (redirectTo !== undefined && prefs) redirect(redirectTo);
+  }, [redirectTo, prefs]);
 
   // The words that are read once and then go (the mode's own words – `day`, `week`, `span`, `at` – stay):
   // `?new=1` (quick add) focuses the one field; `?rest=1` opens the preview of „Rest verteilen“; `?check=1`,
   // `?start=1` were read into their sheets; `?item=` is looked for once (also when the page is already there – a row
   // of the overview links into its day's room).
-  useEffect(() => {
+  const readWords = useEffectEvent(() => {
     if (mode.kind === 'redirect') return;
     const next = new URLSearchParams(params);
     const item = params.get('item');
@@ -268,8 +269,9 @@ export function useBoardPreview(c: BoardMeta) {
     // The level state (`room.ts`, `LevelState`) stays with the entry.
     if (next.toString() !== params.toString())
       setParams(next, { replace: true, state: location.state });
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- `showRest` reads the board this effect waits for
-  }, [params, setParams, board, mode.kind, closedStored]);
+  });
+  // Again when the address changes, or when the board or the closed day a word waits for is read.
+  useEffect(() => readWords(), [params, board, mode.kind, closedStored]);
 
   async function apply() {
     if (!pending) return;
