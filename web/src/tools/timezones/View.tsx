@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { now } from '@/core/time/now';
-import { today } from '@/core/time/dates';
+import { formatDay, today } from '@/core/time/dates';
 import { t } from '@/strings';
 import { Button, Icon, IconButton, SelectField, TextField } from '@/ui';
 import { readStored, writeStored } from '../shared';
@@ -137,7 +137,7 @@ export default function TimezonesTool() {
                   {r.time}
                 </span>
                 <span className={styles.muted}>
-                  {r.offset} · {r.date.split('-').reverse().join('.')} {s.dayDiff(r.dayDiff)}
+                  {r.offset} · {formatDay(r.date, 'dd.MM.yyyy')} {s.dayDiff(r.dayDiff)}
                 </span>
               </li>
             ))}
