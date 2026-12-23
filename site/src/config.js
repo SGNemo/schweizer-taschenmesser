@@ -2,10 +2,15 @@
  * Site-wide constants. Plain JS (not TS) so astro.config.mjs can import it too.
  *
  * SITE_URL: the public origin (production). Cloudflare Pages may override it with the SITE_URL
- * environment variable; preview deployments fall back to Cloudflare's CF_PAGES_URL so canonical
- * links point at the preview itself.
+ * environment variable; preview deployments use Cloudflare's CF_PAGES_URL so canonical links point
+ * at the preview itself. Cloudflare sets CF_PAGES_URL in production too (to the address of that one
+ * deployment), so it must not count there.
  */
-export const SITE_URL = process.env.SITE_URL || process.env.CF_PAGES_URL || 'https://nemo-adhd-helper.online';
+export function siteUrl(env = process.env) {
+  const preview = env.CF_PAGES === '1' && env.CF_PAGES_BRANCH !== (env.PRODUCTION_BRANCH || 'main');
+  return env.SITE_URL || (preview && env.CF_PAGES_URL) || 'https://nemo.nemo-adhd-helper.online';
+}
+export const SITE_URL = siteUrl();
 
 export const REPO = 'SGNemo/schweizer-taschenmesser';
 export const REPO_URL = `https://github.com/${REPO}`;

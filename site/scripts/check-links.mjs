@@ -57,7 +57,7 @@ const result = await checker.check({
   retryErrors: true,
   retryErrorsCount: 3,
   timeout: 20_000,
-  linksToSkip: ['^mailto:', '^https?://[^/]*example\\.com', '^https://nemo-adhd-helper\\.online(/|$)'],
+  linksToSkip: ['^mailto:', '^https?://[^/]*example\\.com', '^https://nemo\\.nemo-adhd-helper\\.online(/|$)'],
 });
 server.close();
 console.log(`check-links: ${result.links.length} links, ${broken.length} broken`);

@@ -5,7 +5,7 @@ Sessions cannot change repository settings. Paste these on GitHub → repository
 | Field | Value |
 |---|---|
 | Description | Nemo – a calm, local-first everyday app for Windows and Android: calendar, to-dos, money, passwords and more. Made with ADHD in mind. Your data stays on your device. |
-| Website | `https://nemo-adhd-helper.online` (until the domain is live: `https://github.com/SGNemo/schweizer-taschenmesser/releases/latest`) |
+| Website | `https://nemo.nemo-adhd-helper.online` (until the domain is live: `https://github.com/SGNemo/schweizer-taschenmesser/releases/latest`) |
 | Topics | `local-first`, `offline-first`, `privacy`, `pwa`, `tauri`, `react`, `typescript`, `rust`, `android`, `windows`, `personal-finance`, `todo`, `calendar`, `password-manager`, `self-hosted`, `productivity`, `adhd` |
 | Social preview | Settings → General → Social preview → upload `docs/brand/social-preview.png` (English claim; German copy `social-preview.de.png`); regenerate with `npm run gen:social` in `web/` after new screenshots |
 | Security | Settings → Code security → enable *Private vulnerability reporting* (SECURITY.md points to it) |
