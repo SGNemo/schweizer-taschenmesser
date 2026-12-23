@@ -25,7 +25,7 @@
   <a href="https://app.nemo-adhd-helper.online"><img src="https://img.shields.io/badge/Browser-open_web_app-F97316?style=for-the-badge&logo=googlechrome&logoColor=white" alt="Browser: open the web app"></a>
 </p>
 
-<p align="center"><a href="https://nemo-adhd-helper.online/en">Website</a> · <a href="https://app.nemo-adhd-helper.online">Web app</a> · <a href="https://develop.nemo-app.pages.dev">Dev web app</a> (untested, own data)</p>
+<p align="center"><a href="https://nemo.nemo-adhd-helper.online/en">Website</a> · <a href="https://app.nemo-adhd-helper.online">Web app</a> · <a href="https://develop.nemo-app.pages.dev">Dev web app</a> (untested, own data)</p>
 
 > **Stable or Dev preview?** The buttons give you the latest **stable** version. Beta versions and all changes are on the [Releases](https://github.com/SGNemo/schweizer-taschenmesser/releases) page. The Dev preview (see *Details* below) is an untested build of the development branch: a separate app with its own data.
 
@@ -236,7 +236,7 @@ More: [FAQ](docs/user/faq.md).
 
 ## More
 
-- Website: [Deutsch](https://nemo-adhd-helper.online) · [English](https://nemo-adhd-helper.online/en)
+- Website: [Deutsch](https://nemo.nemo-adhd-helper.online) · [English](https://nemo.nemo-adhd-helper.online/en)
 - [Documentation](docs/README.md) for users and developers
 - [Roadmap](docs/ROADMAP.md) with ideas for later versions
 - [Changelog](CHANGELOG.md)

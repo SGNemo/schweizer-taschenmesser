@@ -87,7 +87,7 @@ scripts/               fetch-release, copy-brand, check-links, check-downloads, 
 3. Environment variables:
    - **Node** is pinned in the repository (`site/.node-version`, read from the root directory, the same
      file CI uses). `NODE_VERSION` = `22` is only a fallback if the build log shows another version.
-   - `SITE_URL` defaults to `https://nemo-adhd-helper.online` (`src/config.js`); previews use
+   - `SITE_URL` defaults to `https://nemo.nemo-adhd-helper.online` (`src/config.js`); previews use
      Cloudflare's own URL.
    - **Imprint details in Production:** `IMPRESSUM_NAME`, `IMPRESSUM_STREET`,
      `IMPRESSUM_POSTCODE_CITY` (optional `IMPRESSUM_COUNTRY`). They are read by `src/legal.js` and are
@@ -136,7 +136,7 @@ triggered by `workflow_run` on the release workflow. Needs secrets in GitHub, so
   environment variables for **Production** (2026-11-04); Production branch is `main` since 2026-12-14.
 - Deploy hook `release` must build branch `main` (it was `develop`); its URL goes into the secret
   `CF_PAGES_DEPLOY_HOOK` of the GitHub environment `release-signing`.
-- Cloudflare Pages project, custom domain `nemo-adhd-helper.online` (+ `www` redirect) and the
+- Cloudflare Pages project, custom domain `nemo.nemo-adhd-helper.online` and the
   deploy-hook secret `CF_PAGES_DEPLOY_HOOK` (steps above).
 - `public/.well-known/security.txt`: renew `Expires` before 2027-10-01.
 - Ko-fi link stays `https://ko-fi.com/nemojr` (pinned to the app's `supporterLinks.ts`); change
