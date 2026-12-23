@@ -7,7 +7,7 @@
  * deployment), so it must not count there.
  */
 export function siteUrl(env = process.env) {
-  const preview = env.CF_PAGES === '1' && env.CF_PAGES_BRANCH !== 'main';
+  const preview = env.CF_PAGES === '1' && env.CF_PAGES_BRANCH !== (env.PRODUCTION_BRANCH || 'main');
   return env.SITE_URL || (preview && env.CF_PAGES_URL) || 'https://nemo.nemo-adhd-helper.online';
 }
 export const SITE_URL = siteUrl();
