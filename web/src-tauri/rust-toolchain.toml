@@ -2,4 +2,4 @@
 # CI installs it through .github/actions/rust-toolchain (reads this file); Dependabot (rust-toolchain) proposes bumps.
 # A bump PR carries the label full-ci (Dependabot sets it; add it by hand otherwise): clippy lints can change with the version.
 [toolchain]
-channel = "1.100.1"
+channel = "1.101.0"
